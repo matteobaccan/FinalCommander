@@ -27,7 +27,7 @@ libc = "0.2"
 # `GetDiskFreeSpaceW` for the cluster, `GlobalMemoryStatusEx` for the memory. Microsoft's own
 # bindings, MIT, and already in the tree under `rustix` and `mio`.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Storage_FileSystem",
   "Win32_System_SystemInformation",
