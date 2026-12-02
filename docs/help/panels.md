@@ -209,7 +209,8 @@ sets the width (0: two panels at any width).
 `Ctrl+F2` hide the left or the right one to give the other the whole screen, and `Ctrl+O`
 takes both off to show what the commands have printed. With the panels off everything else
 still works — the command line, the menus, the keys — and `PgUp` and `PgDn` turn pages through
-the output; `Ctrl+O` brings the panels back. What needs a panel on the screen does not reach
+the output, while `Up` and `Down` walk the command history, empty line or not, as at a shell's
+prompt; `Ctrl+O` brings the panels back. What needs a panel on the screen does not reach
 the hidden one: `Enter` on an empty line does nothing, as in FAR, rather than open whatever the
 cursor was left on. `Ctrl+Shift+F` finds text in that output: the
 newest line that has it is shown, marked, with the panels out of the way, and asking again for

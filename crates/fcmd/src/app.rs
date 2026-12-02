@@ -12753,6 +12753,17 @@ impl App {
                     self.user_scroll = self.user_scroll.saturating_sub(step);
                     return;
                 }
+                // And the arrows walk the command history, empty line or not: there is no
+                // panel cursor on screen for them to move, and the line is what one is
+                // looking at — a shell's prompt, which is what `Ctrl+O` turned the screen into.
+                KeyCode::Up if self.cfg.ui.command_line => {
+                    self.run(Command::CmdHistoryPrev);
+                    return;
+                }
+                KeyCode::Down if self.cfg.ui.command_line => {
+                    self.run(Command::CmdHistoryNext);
+                    return;
+                }
                 _ => {}
             }
         }
@@ -48123,6 +48134,28 @@ five
                 "{name} {mode:?}: the match is not shown ({cells} cells)"
             );
         }
+    }
+
+    /// With the panels off (`Ctrl+O`) the arrows walk the command history even on an empty
+    /// line: there is no panel cursor on screen for them to move.
+    #[test]
+    fn with_the_panels_off_the_arrows_walk_the_history() {
+        let mut app = app();
+        app.cmd.remember("ls -la");
+        app.cmd.remember("git status");
+        app.panels_off = true;
+        assert!(app.cmd.text.is_empty());
+        press(&mut app, "Up");
+        assert_eq!(app.cmd.text, "git status");
+        press(&mut app, "Up");
+        assert_eq!(app.cmd.text, "ls -la");
+        press(&mut app, "Down");
+        assert_eq!(app.cmd.text, "git status");
+        // With the panels on, an empty line leaves the arrows to the panel.
+        app.panels_off = false;
+        app.cmd.clear();
+        press(&mut app, "Up");
+        assert!(app.cmd.text.is_empty());
     }
 
     #[test]

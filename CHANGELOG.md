@@ -8,6 +8,8 @@ Notable changes, newest first. The format follows
 
 ### Changed
 
+- With the panels off (`Ctrl+O`), `Up` and `Down` walk the command history even on an empty
+  line, as at a shell's prompt: there is no panel cursor on screen for them to move.
 - The match a search has just landed on is drawn in a colour of its own, black on yellow, in
   the viewer and in the editor; the other hits on the screen keep the colour they had, which
   was also the status line's, so `Shift+F7` is now seen to move. Theme keys `viewer.found.*`

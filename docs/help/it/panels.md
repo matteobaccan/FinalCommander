@@ -224,7 +224,8 @@ riferisce. `panel.single_below` fissa la larghezza (0: due pannelli a qualsiasi 
 `Ctrl+F2` nascondono quello di sinistra o di destra per dare all'altro tutto lo schermo, e
 `Ctrl+O` li toglie entrambi per mostrare quello che hanno stampato i comandi. Con i pannelli
 spenti tutto il resto funziona ancora — la riga di comando, i menu, i tasti — e `PgSu` e
-`PgGiù` girano le pagine dell'output; `Ctrl+O` riporta i pannelli. Quello che ha bisogno di un
+`PgGiù` girano le pagine dell'output, mentre `Su` e `Giù` scorrono la cronologia dei comandi,
+con la riga vuota o no, come al prompt di una shell; `Ctrl+O` riporta i pannelli. Quello che ha bisogno di un
 pannello sullo schermo non arriva a quello nascosto: `Invio` sulla riga vuota non fa niente,
 come in FAR, invece di aprire quello su cui era rimasto il cursore. `Ctrl+Shift+F` cerca un
 testo in quell'output: la riga più recente che lo contiene viene mostrata, evidenziata, con i
