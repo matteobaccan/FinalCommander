@@ -2269,3 +2269,9 @@ reg-not-a-reg-file = { $file } nie jest czytelnym plikiem .reg ({ $error })
 sites-import-where = Ustaw kursor na eksporcie .reg lub pliku WinSCP.ini w panelu lokalnym
 sites-import-failed = Nie można zaimportować { $file }: { $why }
 sites-imported = { $from }: dodano { $added }, już zapisane { $already }, pominięto { $skipped }; zapisano haseł { $kept }, niezapisanych { $lost } (plik sekretów nie jest otwarty)
+
+btn-import = Importuj
+history-import-title = Zaimportować historię poleceń FAR?
+history-import-body = { $count } wierszy poleceń z FAR, { $new } jeszcze nie ma w tej historii. Trafią przed istniejące, z datami FAR.
+history-import-warning = Wiersz wpisany w wierszu poleceń może zawierać hasło: jeśli to możliwe, najpierw sprawdź plik.
+history-imported = Zaimportowano wierszy historii poleceń FAR: { $count }

@@ -329,6 +329,12 @@ Le cartelle di FAR e i prefissi `ETICHETTA:` diventano gruppi. Una password salv
 nel file dei segreti se quel file è aperto, e solo lì; altrimenti, e per WinSCP, la password viene
 chiesta la prima volta che si apre la sessione.
 
+Un export dell'intera chiave di FAR (`Software\Far`) porta anche la cronologia dei comandi di
+FAR (`SavedHistory`): dopo le sessioni una domanda dice quante righe ci sono e quante sono
+nuove, e con *Importa* vanno prima della cronologia di questo programma, dalla più vecchia,
+con le date tenute da FAR. Una riga scritta a un prompt può contenere una password, ed è per
+questo che lo chiede.
+
 # L'indirizzo di una sessione
 
 `Ctrl+Ins` su una sessione salvata nella lista NetBox copia il suo indirizzo —

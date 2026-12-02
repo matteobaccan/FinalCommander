@@ -2274,3 +2274,9 @@ reg-not-a-reg-file = { $file } nėra perskaitomas .reg failas ({ $error })
 sites-import-where = Užveskite žymeklį ant .reg eksporto arba WinSCP.ini vietiniame skydelyje
 sites-import-failed = Nepavyko importuoti { $file }: { $why }
 sites-imported = { $from }: pridėta { $added }, jau išsaugota { $already }, praleista { $skipped }; slaptažodžių išsaugota { $kept }, neišsaugota { $lost } (paslapčių failas neatidarytas)
+
+btn-import = Importuoti
+history-import-title = Importuoti FAR komandų istoriją?
+history-import-body = { $count } komandų eilučių iš FAR, { $new } iš jų dar nėra šioje istorijoje. Jos bus prieš esamas, su FAR datomis.
+history-import-warning = Komandų eilutėje įvestoje eilutėje gali būti slaptažodis: jei taip gali būti, pirmiausia peržiūrėkite failą.
+history-imported = Importuota FAR komandų istorijos eilučių: { $count }

@@ -312,6 +312,11 @@ FAR folders and `LABEL:` prefixes become groups. A password FAR saved is kept in
 file if that file is open, and only there; otherwise, and for WinSCP, the password is asked for
 the first time the session is opened.
 
+An export of FAR's whole key (`Software\Far`) also brings FAR's command history
+(`SavedHistory`): after the sessions a question says how many lines there are and how many
+are new, and on *Import* they go before this program's own history, oldest first, with the
+dates FAR kept. A line typed at a prompt can hold a password, which is why it asks.
+
 # A session's address
 
 `Ctrl+Ins` on a stored session in the NetBox list copies its address — `sftp://user@host:22/folder`

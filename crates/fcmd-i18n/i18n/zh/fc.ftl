@@ -2160,3 +2160,9 @@ reg-not-a-reg-file = { $file } 不是可读取的 .reg 文件（{ $error }）
 sites-import-where = 请在本地面板中将光标放在 .reg 导出文件或 WinSCP.ini 上
 sites-import-failed = 无法导入 { $file }：{ $why }
 sites-imported = { $from }：新增 { $added } 个，已存在 { $already } 个，跳过 { $skipped } 个；已保存密码 { $kept } 个，未保存 { $lost } 个（密钥文件未打开）
+
+btn-import = 导入
+history-import-title = 导入 FAR 的命令历史？
+history-import-body = 来自 FAR 的 { $count } 条命令，其中 { $new } 条尚不在本历史中。它们会排在已有条目之前，并保留 FAR 的日期。
+history-import-warning = 在提示符中输入的命令可能包含密码：如有可能，请先检查该文件。
+history-imported = 已导入 FAR 命令历史 { $count } 条

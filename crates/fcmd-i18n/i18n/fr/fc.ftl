@@ -2238,3 +2238,9 @@ reg-not-a-reg-file = { $file } n'est pas un fichier .reg lisible ({ $error })
 sites-import-where = Placez le curseur sur un export .reg ou un WinSCP.ini dans un panneau local
 sites-import-failed = Impossible d'importer { $file } : { $why }
 sites-imported = { $from } : { $added } ajoutées, { $already } déjà présentes, { $skipped } écartées ; { $kept } mots de passe gardés, { $lost } non gardés (le fichier des secrets n'est pas ouvert)
+
+btn-import = Importer
+history-import-title = Importer l'historique des commandes de FAR ?
+history-import-body = { $count } lignes de commande de FAR, dont { $new } pas encore dans cet historique. Elles passent avant celles déjà présentes, avec les dates de FAR.
+history-import-warning = Une ligne tapée à une invite peut contenir un mot de passe : vérifiez d'abord le fichier si c'est possible.
+history-imported = { $count } lignes de l'historique des commandes de FAR importées

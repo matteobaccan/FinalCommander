@@ -2212,3 +2212,9 @@ reg-not-a-reg-file = { $file } — не читаемый файл .reg ({ $error
 sites-import-where = Поставьте курсор на экспорт .reg или WinSCP.ini в локальной панели
 sites-import-failed = Не удалось импортировать { $file }: { $why }
 sites-imported = { $from }: добавлено { $added }, уже есть { $already }, пропущено { $skipped }; паролей сохранено { $kept }, не сохранено { $lost } (файл секретов не открыт)
+
+btn-import = Импорт
+history-import-title = Импортировать историю команд FAR?
+history-import-body = { $count } строк команд из FAR, { $new } из них ещё нет в этой истории. Они встанут перед имеющимися, с датами FAR.
+history-import-warning = Строка, набранная в командной строке, может содержать пароль: если это возможно, сначала проверьте файл.
+history-imported = Импортировано строк истории команд FAR: { $count }

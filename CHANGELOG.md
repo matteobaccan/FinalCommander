@@ -6,6 +6,13 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- FAR's command history imported with the sessions (*Commands → Import sessions…* on a `.reg`
+  export of FAR's key, SPEC 04 §6.7): a question says how many lines and how many are new,
+  then they go before this program's history, oldest first, with FAR's dates. A line typed at
+  a prompt can hold a password, so nothing is taken without that question.
+
 ### Changed
 
 - With the panels off (`Ctrl+O`), `Up` and `Down` walk the command history even on an empty

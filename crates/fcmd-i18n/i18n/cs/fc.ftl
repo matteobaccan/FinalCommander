@@ -2269,3 +2269,9 @@ reg-not-a-reg-file = { $file } není čitelný soubor .reg ({ $error })
 sites-import-where = Umístěte kurzor na export .reg nebo WinSCP.ini v místním panelu
 sites-import-failed = Nelze importovat { $file }: { $why }
 sites-imported = { $from }: přidáno { $added }, již uloženo { $already }, vynecháno { $skipped }; uloženo hesel { $kept }, neuloženo { $lost } (soubor tajemství není otevřen)
+
+btn-import = Importovat
+history-import-title = Importovat historii příkazů FAR?
+history-import-body = { $count } řádků příkazů z FAR, { $new } z nich v této historii ještě není. Zařadí se před stávající, s daty z FAR.
+history-import-warning = Řádek napsaný do příkazového řádku může obsahovat heslo: pokud je to možné, soubor nejdřív zkontrolujte.
+history-imported = Importováno řádků historie příkazů FAR: { $count }

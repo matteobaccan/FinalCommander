@@ -489,6 +489,13 @@ connection's key, never in `fcmd.toml`. A value that does not decode to printabl
 FAR builds keep it another way — is dropped, and that session asks for its password when it is
 opened, as every imported session without one does. WinSCP's stored passwords are not read.
 
+FAR's command history (`…\Far\SavedHistory`, FAR 1.x and 2.x): `Lines`, a `REG_MULTI_SZ`
+newest first (UTF-16 from `regedit` 5, bytes from `REGEDIT4`), and `Times`, a FILETIME per
+line. After the sessions a confirmation names the count and how many are new; on yes the lines
+go before the program's own history, oldest first, each dated as FAR dated it in the history
+marks, a line already there left where it is, and the result trimmed to `ui.command_history`.
+FAR 3 keeps its history in a database and is not read.
+
 ## 7. Performance rules
 
 - `list` must yield the first chunk in under 100 ms on a warm local directory; providers that

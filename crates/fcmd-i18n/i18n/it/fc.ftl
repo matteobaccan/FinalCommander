@@ -2239,3 +2239,9 @@ reg-not-a-reg-file = { $file } non è un file .reg leggibile ({ $error })
 sites-import-where = Metti il cursore su un export .reg o un WinSCP.ini in un pannello locale
 sites-import-failed = Impossibile importare { $file }: { $why }
 sites-imported = { $from }: { $added } aggiunte, { $already } già presenti, { $skipped } escluse; { $kept } password salvate, { $lost } non salvate (il file dei segreti non è aperto)
+
+btn-import = Importa
+history-import-title = Importare la cronologia dei comandi di FAR?
+history-import-body = { $count } righe di comando da FAR, { $new } non ancora in questa cronologia. Vanno prima di quelle già presenti, con le date di FAR.
+history-import-warning = Una riga scritta a un prompt può contenere una password: se è possibile, controlla prima il file.
+history-imported = { $count } righe della cronologia dei comandi di FAR importate

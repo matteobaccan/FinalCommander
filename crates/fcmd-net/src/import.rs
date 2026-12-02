@@ -30,6 +30,10 @@ pub struct Imported {
     /// Passwords that came with a session: the index of its site in `sites`, and the
     /// password. For the secrets file only.
     pub passwords: Vec<(usize, String)>,
+    /// FAR's command history (`SavedHistory`), oldest first, each line with when it was last
+    /// run (seconds since 1970, 0 when FAR did not say). Lines typed on a command line can
+    /// hold anything, a password included, which is why the caller asks before taking them.
+    pub history: Vec<(String, i64)>,
 }
 
 /// FAR's FTP plugin's password cipher, undone: the first byte XOR the second, with `0x50`
@@ -155,7 +159,11 @@ fn parse_reg(text: &str) -> Vec<(String, Vec<(String, Value)>)> {
             u32::from_str_radix(hex.trim(), 16)
                 .map(Value::Number)
                 .unwrap_or(Value::Other)
-        } else if let Some(hex) = value.strip_prefix("hex:") {
+        } else if let Some(hex) = value.strip_prefix("hex:").or_else(|| {
+            value
+                .strip_prefix("hex(")
+                .and_then(|v| v.split_once("):").map(|(_, h)| h))
+        }) {
             if hex.ends_with('\\') {
                 continuing = true;
                 gathering = Some((name, hex_bytes(hex)));
@@ -213,6 +221,37 @@ fn from_registry(keys: &[(String, Vec<(String, Value)>)]) -> Imported {
                 _ => None,
             })
         };
+        // FAR's command history: `Lines`, the commands, newest first, and `Times`, a FILETIME
+        // for each. FAR 1.x and 2.x keep it here; FAR 3 keeps it in a database instead.
+        if lower.ends_with("\\savedhistory") && lower.contains("\\far") {
+            let bytes = |name: &str| {
+                values.iter().find_map(|(n, v)| match v {
+                    Value::Bytes(b) if n.eq_ignore_ascii_case(name) => Some(b.clone()),
+                    _ => None,
+                })
+            };
+            let lines = bytes("Lines").map(|b| multi_string(&b)).unwrap_or_default();
+            let times = bytes("Times").unwrap_or_default();
+            let when = |i: usize| -> i64 {
+                times
+                    .get(i * 8..i * 8 + 8)
+                    .map(|t| u64::from_le_bytes(t.try_into().unwrap_or([0; 8])))
+                    .filter(|&t| t > 116_444_736_000_000_000)
+                    .map(|t| ((t - 116_444_736_000_000_000) / 10_000_000) as i64)
+                    .unwrap_or(0)
+            };
+            let mut found: Vec<(String, i64)> = lines
+                .into_iter()
+                .enumerate()
+                .map(|(i, line)| (line, when(i)))
+                .collect();
+            found.reverse();
+            if !found.is_empty() {
+                out.history = found;
+                out.from.push("FAR history");
+            }
+            continue;
+        }
         if let Some(at) = lower.find("\\plugins\\ftp\\hosts\\") {
             // A folder of FAR's FTP plugin is a key of its own with `Folder` set; the sessions
             // under it keep its name as their group.
@@ -375,6 +414,30 @@ fn parse_ini_sessions(text: &str) -> Vec<(String, Vec<(String, String)>)> {
         }
     }
     out
+}
+
+/// A `REG_MULTI_SZ`'s strings: UTF-16 as `regedit` 5 writes it, or the system's 8-bit
+/// code page as `REGEDIT4` does (read byte for byte, as the file is), told apart by the NULs every
+/// other byte of UTF-16 text has. Empty strings are dropped.
+fn multi_string(bytes: &[u8]) -> Vec<String> {
+    let wide = bytes.len() >= 2
+        && bytes.iter().skip(1).step_by(2).filter(|&&b| b == 0).count() * 2 >= bytes.len() / 2;
+    let text = if wide {
+        let units: Vec<u16> = bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&c| u16::from_le_bytes(c))
+            .collect();
+        String::from_utf16_lossy(&units)
+    } else {
+        bytes.iter().map(|&b| char::from(b)).collect()
+    };
+    text.split('\0')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// `00,4f,a1,\` → the bytes; what is not a pair of hex digits is passed over.
@@ -641,6 +704,45 @@ FSProtocol=2\nPublicKeyFile=C:%5Ckeys%5Cid.ppk\nRemoteDirectory=/var/www\n\n\
         let found = sessions(&utf16(reg)).unwrap();
         assert_eq!(found.sites.len(), 1);
         assert_eq!(found.passwords, [(0, "SuperPassword".to_string())]);
+    }
+
+    /// FAR's command history: `Lines` newest first in UTF-16 (`hex(7)`), `Times` a FILETIME
+    /// each; it comes back oldest first with the dates, beside the sessions.
+    #[test]
+    fn far_command_history_is_read_oldest_first_with_its_dates() {
+        let wide = |s: &str| -> String {
+            s.encode_utf16()
+                .flat_map(|u| u.to_le_bytes())
+                .map(|b| format!("{b:02x}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        let lines = format!("{},00,00,{},00,00,00,00", wide("dir c:"), wide("ping host"));
+        // 2026-11-18 and 2026-11-27, as FILETIMEs.
+        let filetime = |unix: u64| (unix * 10_000_000 + 116_444_736_000_000_000).to_le_bytes();
+        let times: Vec<String> = filetime(1_795_803_132)
+            .iter()
+            .chain(filetime(1_794_990_260).iter())
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let reg = format!(
+            "Windows Registry Editor Version 5.00\r\n\r\n\
+[HKEY_CURRENT_USER\\Software\\Far\\SavedHistory]\r\n\
+\"Lines\"=hex(7):{lines}\r\n\
+\"Times\"=hex:{}\r\n\
+\"Position\"=dword:00000000\r\n",
+            times.join(",")
+        );
+        let found = sessions(&utf16(&reg)).unwrap();
+        assert_eq!(
+            found.history,
+            [
+                ("ping host".to_string(), 1_794_990_260),
+                ("dir c:".to_string(), 1_795_803_132)
+            ]
+        );
+        assert!(found.sites.is_empty());
+        assert_eq!(found.from, ["FAR history"]);
     }
 
     #[test]

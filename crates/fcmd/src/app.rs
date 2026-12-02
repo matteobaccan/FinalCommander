@@ -2504,6 +2504,9 @@ pub enum ConfirmAction {
     /// as it will be handed to the worker (SPEC 06 §17).
     #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
     Registry(Box<RegAsk>),
+    /// Put FAR's command history, oldest first with each line's time, before this program's
+    /// own (*Import sessions…* on a FAR registry export that holds it).
+    ImportHistory(Vec<(String, i64)>),
     /// Take an entry out of what starts at login (`Shift+F8` in the startup panel).
     RemoveStartup {
         side: usize,
@@ -2570,6 +2573,7 @@ impl ConfirmAction {
             ConfirmAction::ClearHistory { .. } => "btn-delete",
             ConfirmAction::TrashPurge { .. } => "btn-delete",
             ConfirmAction::RemoveStartup { .. } => "btn-delete",
+            ConfirmAction::ImportHistory(_) => "btn-import",
             #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
             ConfirmAction::Registry(ask) => match ask.work {
                 regpanel::RegWork::DeleteValue { .. } | regpanel::RegWork::DeleteKey { .. } => {
@@ -6870,6 +6874,7 @@ impl App {
                     ConfirmAction::ClearHistory { kind, side, filter } => {
                         self.clear_history(kind, side, &filter)
                     }
+                    ConfirmAction::ImportHistory(lines) => self.import_history(lines),
                     ConfirmAction::DiscardEdits => {
                         self.editor_parked = None;
                         self.remote_edit = None;
@@ -25247,7 +25252,7 @@ impl App {
         let found = std::fs::read(file.as_path())
             .map_err(|e| e.to_string())
             .and_then(|bytes| fcmd_net::import::sessions(&bytes));
-        let found = match found {
+        let mut found = match found {
             Ok(found) => found,
             Err(why) => {
                 let m = self.i18n.t_args(
@@ -25269,6 +25274,7 @@ impl App {
             })
             .collect();
         let first = found.sites.first().map(|s| s.id.clone());
+        let history = std::mem::take(&mut found.history);
         let skipped = found.skipped.len();
         let from = found.from.join(", ");
         let before = self.cfg.sites.len();
@@ -25311,6 +25317,59 @@ impl App {
                 ("lost", (lost as i64).into()),
             ],
         );
+        self.set_status(m);
+        // FAR's command history is asked about first: a line typed at a prompt can hold
+        // anything, a password among them, and it would end up in this program's history.
+        if !history.is_empty() {
+            let new = history
+                .iter()
+                .filter(|(line, _)| !self.cmd.history().contains(line))
+                .count();
+            let title = self.i18n.t("history-import-title");
+            let body = self.i18n.t_args(
+                "history-import-body",
+                &[
+                    ("count", (history.len() as i64).into()),
+                    ("new", (new as i64).into()),
+                ],
+            );
+            let warn = self.i18n.t("history-import-warning");
+            self.mode = Mode::Confirm(Confirm {
+                title,
+                lines: vec![body, warn],
+                action: ConfirmAction::ImportHistory(history),
+                button: 0,
+            });
+        }
+    }
+
+    /// FAR's command history, oldest first with when each line last ran, put before this
+    /// program's own — it is older — with a line already here kept where it is, and each
+    /// imported line dated as FAR dated it, so the history's list shows when.
+    fn import_history(&mut self, lines: Vec<(String, i64)>) {
+        let own = self.cmd.history().to_vec();
+        let mut merged: Vec<String> = Vec::with_capacity(lines.len() + own.len());
+        let mut added = 0;
+        for (line, when) in &lines {
+            if own.contains(line) || merged.contains(line) {
+                continue;
+            }
+            merged.push(line.clone());
+            let when = if *when > 0 {
+                *when
+            } else {
+                crate::history::now()
+            };
+            self.marks.touch(crate::history::COMMANDS, line, when);
+            added += 1;
+        }
+        merged.extend(own);
+        self.cmd.load_history(merged);
+        let locked = self.marks.locked_lines(crate::history::COMMANDS);
+        self.cmd.trim_history(self.cfg.ui.command_history, &locked);
+        let m = self
+            .i18n
+            .t_args("history-imported", &[("count", (added as i64).into())]);
         self.set_status(m);
     }
 
@@ -48156,6 +48215,54 @@ five
         app.cmd.clear();
         press(&mut app, "Up");
         assert!(app.cmd.text.is_empty());
+    }
+
+    /// FAR's command history in a registry export is asked about, then put before this
+    /// program's own history, oldest first, with a line already here left where it is.
+    #[test]
+    fn far_command_history_is_imported_after_a_question() {
+        let wide = |s: &str| -> String {
+            s.encode_utf16()
+                .flat_map(|u| u.to_le_bytes())
+                .map(|b| format!("{b:02x}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        // Newest first, as FAR keeps it.
+        let lines = format!(
+            "{},00,00,{},00,00,{},00,00,00,00",
+            wide("git status"),
+            wide("ping host"),
+            wide("dir c:")
+        );
+        let reg = format!(
+            "Windows Registry Editor Version 5.00\r\n\r\n\
+[HKEY_CURRENT_USER\\Software\\Far\\SavedHistory]\r\n\
+\"Lines\"=hex(7):{lines}\r\n"
+        );
+        let dir = tempfile::tempdir().expect("temp dir");
+        std::fs::write(dir.path().join("far.reg"), reg).unwrap();
+        let mut app = app_on_disk(dir.path());
+        app.cmd.remember("git status");
+        app.cmd.remember("cargo test");
+        let row = app.panels[0].listing.row_of_name("far.reg").unwrap();
+        app.panels[0].cursor_to(row);
+        app.run(Command::NetSitesImport);
+        let Mode::Confirm(confirm) = &app.mode else {
+            panic!("no question: {:?}", app.status)
+        };
+        assert!(confirm.lines[0].contains('3'), "{:?}", confirm.lines);
+        assert!(
+            confirm.lines[0].contains('2'),
+            "two are new: {:?}",
+            confirm.lines
+        );
+        press(&mut app, "Enter");
+        assert_eq!(
+            app.cmd.history(),
+            ["dir c:", "ping host", "git status", "cargo test"]
+        );
+        assert!(app.status.contains('2'), "{}", app.status);
     }
 
     #[test]

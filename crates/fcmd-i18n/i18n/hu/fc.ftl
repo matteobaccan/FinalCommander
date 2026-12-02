@@ -2248,3 +2248,9 @@ reg-not-a-reg-file = { $file } nem olvasható .reg fájl ({ $error })
 sites-import-where = Állítsa a kurzort egy .reg exportra vagy WinSCP.ini fájlra egy helyi panelen
 sites-import-failed = { $file } nem importálható: { $why }
 sites-imported = { $from }: { $added } hozzáadva, { $already } már tárolva, { $skipped } kihagyva; { $kept } jelszó mentve, { $lost } nem (a titkok fájlja nincs megnyitva)
+
+btn-import = Importálás
+history-import-title = Importálja a FAR parancselőzményeit?
+history-import-body = { $count } parancssor a FAR-ból, ebből { $new } még nincs ezekben az előzményekben. A meglévők elé kerülnek, a FAR dátumaival.
+history-import-warning = Egy parancssorba gépelt sor jelszót is tartalmazhat: ha ez lehetséges, előbb nézze át a fájlt.
+history-imported = { $count } sor importálva a FAR parancselőzményeiből
