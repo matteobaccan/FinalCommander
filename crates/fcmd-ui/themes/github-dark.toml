@@ -77,12 +77,16 @@ white = "#ffffff"
 "viewer.status.bg" = "surface"
 "viewer.selected.fg" = "white"
 "viewer.selected.bg" = "selection"
+"viewer.found.fg" = "#000000"
+"viewer.found.bg" = "#e3b341"
 "editor.fg" = "fg"
 "editor.bg" = "bg"
 "editor.status.fg" = "fg"
 "editor.status.bg" = "surface"
 "editor.selected.fg" = "white"
 "editor.selected.bg" = "selection"
+"editor.found.fg" = "#000000"
+"editor.found.bg" = "#e3b341"
 
 # The colours GitHub's own code view gives the same things: keywords red, names of types and
 # constants blue, strings light blue, functions purple, comments grey.

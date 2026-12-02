@@ -100,12 +100,16 @@ smoke = "#4a4336"
 "viewer.status.bg" = "amber"
 "viewer.selected.fg" = "bg"
 "viewer.selected.bg" = "amber"
+"viewer.found.fg" = "#000000"
+"viewer.found.bg" = "#7cfc8a"
 "editor.fg" = "fg"
 "editor.bg" = "bg"
 "editor.status.fg" = "bg"
 "editor.status.bg" = "amber"
 "editor.selected.fg" = "bg"
 "editor.selected.bg" = "amber"
+"editor.found.fg" = "#000000"
+"editor.found.bg" = "#7cfc8a"
 
 # Syntax, for the editor and the viewer: foregrounds only, on the editor's own
 # background, so a coloured run never changes the colour of the page behind it.

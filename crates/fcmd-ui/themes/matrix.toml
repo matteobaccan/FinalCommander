@@ -99,12 +99,16 @@ red = "#ff4444"
 "viewer.status.bg" = "fg"
 "viewer.selected.fg" = "bg"
 "viewer.selected.bg" = "fg"
+"viewer.found.fg" = "#000000"
+"viewer.found.bg" = "#ffff55"
 "editor.fg" = "fg"
 "editor.bg" = "bg"
 "editor.status.fg" = "bg"
 "editor.status.bg" = "fg"
 "editor.selected.fg" = "bg"
 "editor.selected.bg" = "fg"
+"editor.found.fg" = "#000000"
+"editor.found.bg" = "#ffff55"
 
 # Syntax, for the editor and the viewer: foregrounds only, on the editor's own
 # background, so a coloured run never changes the colour of the page behind it.

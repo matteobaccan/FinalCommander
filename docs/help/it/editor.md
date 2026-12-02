@@ -11,7 +11,8 @@ stessa riga.
 espressione regolare, maiuscole, parole intere, avanti o indietro — con un pulsante in più.
 **Tutte le occorrenze** elenca ogni riga che ne contiene una, con il suo numero: scrivendo si
 restringe l'elenco, `Enter` va alla riga, e `Shift+F7` prosegue da lì come dopo qualsiasi
-altra ricerca. *Solo parole intere* vuol dire che ciò che si trova non è un pezzo di una
+altra ricerca. Ciò che una ricerca trova è il blocco, disegnato nero su giallo finché non si
+sposta o non si marca un blocco a mano (`editor.found.fg`, `editor.found.bg`). *Solo parole intere* vuol dire che ciò che si trova non è un pezzo di una
 parola più lunga: subito prima e subito dopo non c'è una lettera, una cifra o un trattino
 basso. Vale per `set` in `set = 1` e non in `offset`, e funziona anche per qualcosa che una
 parola non è, come `++`.

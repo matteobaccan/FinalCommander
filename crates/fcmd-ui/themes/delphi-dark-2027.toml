@@ -83,12 +83,16 @@ amber = "#e0b060"
 "viewer.status.bg" = "blue"
 "viewer.selected.fg" = "ink"
 "viewer.selected.bg" = "selection"
+"viewer.found.fg" = "#000000"
+"viewer.found.bg" = "#ffd700"
 "editor.fg" = "code"
 "editor.bg" = "bg"
 "editor.status.fg" = "fg"
 "editor.status.bg" = "blue"
 "editor.selected.fg" = "ink"
 "editor.selected.bg" = "selection"
+"editor.found.fg" = "#000000"
+"editor.found.bg" = "#ffd700"
 
 # The IDE's syntax colours, for every language and not only Pascal: names and calls stay the
 # code's white, as they do there.

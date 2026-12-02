@@ -189,6 +189,9 @@ pub struct Editor {
     pub line_numbers: bool,
     /// Where the cursor lands on a match: at its start, or just past its end.
     pub cursor_after_match: bool,
+    /// The block the last search selected. While `block` is still that one it is a match
+    /// and is drawn as one; a block marked by hand, or moved, is just a block.
+    pub found: Option<Block>,
     /// May the cursor stand past the end of a line? Off, it is clamped to the last character,
     /// which is what a text editor does; on, the columns past the end are somewhere to be,
     /// and the line is padded with spaces only when something is actually typed there.
@@ -270,6 +273,7 @@ impl Editor {
             show_whitespace: false,
             line_numbers: false,
             cursor_after_match: false,
+            found: None,
             beyond_eol: false,
             trim_on_save: None,
             completion: None,
@@ -1837,6 +1841,7 @@ impl Editor {
             head: Position::new(hit.line, hit.end),
             kind: BlockKind::Stream,
         });
+        self.found = self.block;
     }
 
     /// Find `query` from just after the cursor (or before it, going backwards).

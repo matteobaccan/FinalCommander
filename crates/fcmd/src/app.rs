@@ -48023,6 +48023,108 @@ five
         assert!(app.status_error);
     }
 
+    /// The background of the `foo` of `line` (`one foo`, `three foo`) on the screen, or
+    /// `None` when that line is scrolled away. The status line says `foo` too, which is why
+    /// the line is named.
+    fn bg_of_foo(app: &mut App, line: &str) -> Option<fcmd_ui::Color> {
+        let mut buf = fcmd_ui::Buffer::new(60, 12);
+        crate::render::draw(app, &mut buf);
+        let text = buf.to_text();
+        let (y, x) = text.lines().enumerate().find_map(|(y, l)| {
+            l.find(line)
+                .map(|b| (y, l[..b + line.len() - 3].chars().count()))
+        })?;
+        Some(buf.get(x as u16, y as u16).unwrap().style.bg)
+    }
+
+    /// The match a search lands on is a colour of its own, apart from the other hits; and
+    /// `Shift+F7` moves that colour to the next one. The same in the editor, where the
+    /// match is the block the search selected.
+    #[test]
+    fn the_match_just_found_has_a_colour_of_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.txt"), b"one foo\ntwo\nthree foo\n").unwrap();
+        let mut app = app_on_disk(dir.path());
+        let found = app.theme.color("viewer.found.bg");
+        let other = app.theme.color("viewer.selected.bg");
+        assert_ne!(found, other);
+        press(&mut app, "Down");
+        press(&mut app, "F3");
+        press(&mut app, "F7");
+        type_text(&mut app, "foo");
+        press(&mut app, "Enter");
+        assert_eq!(bg_of_foo(&mut app, "one foo"), Some(found));
+        assert_eq!(bg_of_foo(&mut app, "three foo"), Some(other));
+        press(&mut app, "Shift+F7");
+        assert_eq!(bg_of_foo(&mut app, "three foo"), Some(found));
+        assert_ne!(bg_of_foo(&mut app, "one foo"), Some(found));
+
+        press(&mut app, "Esc");
+        press(&mut app, "F4");
+        press(&mut app, "F7");
+        type_text(&mut app, "foo");
+        press(&mut app, "Enter");
+        let found = app.theme.color("editor.found.bg");
+        assert_eq!(bg_of_foo(&mut app, "one foo"), Some(found));
+        press(&mut app, "Shift+F7");
+        assert_eq!(bg_of_foo(&mut app, "three foo"), Some(found));
+        assert_ne!(bg_of_foo(&mut app, "one foo"), Some(found));
+    }
+
+    /// `F7` then `Shift+F7` in every mode `F3` shows a file in: the search moves on, and the
+    /// match it landed on is on the screen in its own colour — in dump and hex too, where a
+    /// match is bytes, and in a laid-out Markdown file, which is searched as it reads.
+    #[test]
+    fn the_next_match_is_found_and_shown_in_every_mode_of_the_viewer() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("a.md"),
+            b"# Title\n\none foo here\n\ntwo\n\nthree foo there\n",
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("b.csv"), b"name,val\nfoo,1\nbar,2\nfoo,3\n").unwrap();
+        std::fs::write(
+            dir.path().join("d.txt"),
+            b"one foo\ntwo\nthree foo\nfour foo\n",
+        )
+        .unwrap();
+        for (name, keys, mode) in [
+            ("a.md", &[][..], fcmd_view::Mode::Markdown),
+            ("b.csv", &[][..], fcmd_view::Mode::Table),
+            ("d.txt", &[][..], fcmd_view::Mode::Text),
+            ("d.txt", &["F4"][..], fcmd_view::Mode::Dump),
+            ("d.txt", &["Shift+F4"][..], fcmd_view::Mode::Hex),
+        ] {
+            let mut app = app_on_disk(dir.path());
+            let row = app.panels[0].listing.row_of_name(name).unwrap();
+            app.panels[0].cursor_to(row);
+            press(&mut app, "F3");
+            for k in keys {
+                press(&mut app, k);
+            }
+            assert_eq!(app.mode.viewer().unwrap().mode, mode, "{name}");
+            press(&mut app, "F7");
+            type_text(&mut app, "foo");
+            press(&mut app, "Enter");
+            let first = app.mode.viewer().unwrap().last_match.expect(name).offset;
+            press(&mut app, "Shift+F7");
+            let next = app.mode.viewer().unwrap().last_match.expect(name).offset;
+            assert!(next > first, "{name} {mode:?}: {first} then {next}");
+            assert!(!app.status_error, "{name} {mode:?}: {}", app.status);
+            let mut buf = fcmd_ui::Buffer::new(60, 10);
+            crate::render::draw(&mut app, &mut buf);
+            let found = app.theme.color("viewer.found.bg");
+            let cells = (0..10)
+                .flat_map(|y| (0..60).map(move |x| (x, y)))
+                .filter(|&(x, y)| buf.get(x, y).unwrap().style.bg == found)
+                .count();
+            assert!(
+                cells >= 3,
+                "{name} {mode:?}: the match is not shown ({cells} cells)"
+            );
+        }
+    }
+
     #[test]
     fn searching_in_the_viewer_finds_and_reports() {
         let dir = tempfile::tempdir().unwrap();

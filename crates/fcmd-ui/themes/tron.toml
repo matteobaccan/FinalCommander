@@ -100,12 +100,16 @@ grey = "#3a5a72"
 "viewer.status.bg" = "neon"
 "viewer.selected.fg" = "bg"
 "viewer.selected.bg" = "neon"
+"viewer.found.fg" = "#000000"
+"viewer.found.bg" = "#ffd400"
 "editor.fg" = "fg"
 "editor.bg" = "bg"
 "editor.status.fg" = "bg"
 "editor.status.bg" = "neon"
 "editor.selected.fg" = "bg"
 "editor.selected.bg" = "neon"
+"editor.found.fg" = "#000000"
+"editor.found.bg" = "#ffd400"
 
 # Syntax, for the editor and the viewer: foregrounds only, on the editor's own
 # background, so a coloured run never changes the colour of the page behind it.

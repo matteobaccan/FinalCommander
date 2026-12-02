@@ -4,6 +4,24 @@ Notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [semantic versioning](https://semver.org/), which before 1.0 means anything may still move.
 
+## [Unreleased]
+
+### Changed
+
+- The match a search has just landed on is drawn in a colour of its own, black on yellow, in
+  the viewer and in the editor; the other hits on the screen keep the colour they had, which
+  was also the status line's, so `Shift+F7` is now seen to move. Theme keys `viewer.found.*`
+  and `editor.found.*`.
+
+### Fixed
+
+- A search in the viewer's dump (`F4`) and hex (`Shift+F4`) modes found the next match but
+  marked nothing, so it looked as if `F7` and `Shift+F7` did nothing there; the bytes found are
+  now marked, in the hex digits and in the printable column.
+- A search in a Markdown file laid out for reading went to an offset of the source, which is
+  not a row of the layout, and could leave the screen empty. It searches the text as it is
+  shown, as it already did for an office document.
+
 ## [0.48.1] — 2026-11-27
 
 A folder of another computer in a panel, and a release brought forward for it. (0.48.0 was

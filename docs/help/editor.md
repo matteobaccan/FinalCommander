@@ -9,7 +9,7 @@ line.
 `F7` opens the same search dialog the viewer has — text, hex or a regular expression, case,
 whole words, forwards or backwards — with one button more. **All matches** lists every line
 that has a hit, with its number: type to narrow the list, `Enter` goes to the line, and
-`Shift+F7` goes on from there like after any other search. *Whole words only* means the hit is
+`Shift+F7` goes on from there like after any other search. What a search found is the block, drawn black on yellow until it is moved or a block is marked by hand (`editor.found.fg`, `editor.found.bg`). *Whole words only* means the hit is
 not a piece of a longer word: no letter, digit or underscore stands right before it or right
 after it. That is true of `set` in `set = 1` and not in `offset`, and it works for something
 that is not a word at all, like `++`.

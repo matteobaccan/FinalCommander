@@ -207,12 +207,19 @@ const DEFAULTS: &[(&str, Color)] = &[
     ("viewer.status.bg", Color::Ansi(6)),
     ("viewer.selected.fg", Color::Ansi(0)),
     ("viewer.selected.bg", Color::Ansi(6)),
+    // The match a search has just landed on, apart from the other hits on the screen and
+    // from the status line, which share `selected`'s colour: what the eye is looking for.
+    ("viewer.found.fg", Color::Ansi(0)),
+    ("viewer.found.bg", Color::Ansi(11)),
     ("editor.fg", Color::Default),
     ("editor.bg", Color::Default),
     ("editor.status.fg", Color::Ansi(0)),
     ("editor.status.bg", Color::Ansi(6)),
     ("editor.selected.fg", Color::Ansi(0)),
     ("editor.selected.bg", Color::Ansi(6)),
+    // The block a search selected, until it is moved or a block is marked by hand.
+    ("editor.found.fg", Color::Ansi(0)),
+    ("editor.found.bg", Color::Ansi(11)),
     // Syntax. FAR's own editor has no colouring — its users install Colorer — so these are
     // not FAR's palette but the one every terminal editor has converged on, and they are
     // foregrounds only: the background stays the editor's, so nothing flickers between a

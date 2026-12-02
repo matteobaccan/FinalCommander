@@ -3094,10 +3094,11 @@ impl Viewer {
                     _ => '.',
                 })
                 .collect();
+            let hits = self.byte_hits(&bytes, |from, to| hex_cols(from, to, bpr));
             out.push(Row {
                 offset,
                 text: format!("{offset:08X}  {hex}|{printable}|"),
-                hits: Vec::new(),
+                hits,
                 kind: RowKind::Hex,
                 spans: Vec::new(),
             });
@@ -3128,16 +3129,79 @@ impl Viewer {
                     }
                 })
                 .collect();
+            let hits = self.byte_hits(&bytes, |from, to| self.dump_cols(&bytes, from, to));
             out.push(Row {
                 offset,
                 text,
-                hits: Vec::new(),
+                hits,
                 kind: RowKind::Dump,
                 spans: Vec::new(),
             });
             offset += bytes.len() as u64;
         }
         out
+    }
+
+    /// Every match inside a row of raw bytes (dump, hex), each turned into the columns it
+    /// takes by `cols`, which gets the match's first byte and the byte after it.
+    fn byte_hits(
+        &self,
+        bytes: &[u8],
+        cols: impl Fn(usize, usize) -> Vec<(usize, usize)>,
+    ) -> Vec<(usize, usize)> {
+        let Some(pattern) = &self.pattern else {
+            return Vec::new();
+        };
+        pattern
+            .matches_in(bytes)
+            .into_iter()
+            .flat_map(|m| {
+                let from = m.offset as usize;
+                cols(from, (from + m.len).min(bytes.len()))
+            })
+            .collect()
+    }
+
+    /// The columns of bytes `from..to` of a dump row, in the characters they decode to.
+    fn dump_cols(&self, bytes: &[u8], from: usize, to: usize) -> Vec<(usize, usize)> {
+        let start = self.codepage.decode(&bytes[..from]).chars().count();
+        let end = self.codepage.decode(&bytes[..to]).chars().count();
+        if end > start {
+            vec![(start, end - start)]
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Where the match the last search landed on is drawn in `row`, for dump and hex, whose
+    /// rows show bytes rather than characters: the columns, or `None` in any other mode
+    /// (there the screen finds it among the hits by the row's offset). `width` is the one
+    /// the rows were made for.
+    pub fn landed_cols(&mut self, row: &Row, width: u16) -> Option<Vec<(usize, usize)>> {
+        let m = self.last_match?;
+        let per_row = match self.mode {
+            Mode::Hex => self.hex_fit(width),
+            Mode::Dump => width.max(1) as usize,
+            _ => return None,
+        };
+        let (start, end) = (row.offset, row.offset + per_row as u64);
+        let (m_start, m_end) = (m.offset, m.offset + m.len as u64);
+        if m_end <= start || m_start >= end {
+            return Some(Vec::new());
+        }
+        let from = (m_start.max(start) - start) as usize;
+        let to = (m_end.min(end) - start) as usize;
+        Some(match self.mode {
+            Mode::Hex => hex_cols(from, to, per_row),
+            _ => {
+                let bytes = self
+                    .source
+                    .read_vec(row.offset, per_row)
+                    .unwrap_or_default();
+                let to = to.min(bytes.len());
+                self.dump_cols(&bytes, from.min(to), to)
+            }
+        })
     }
 
     /// Search hits inside one line, as character ranges in the decoded text.
@@ -3320,7 +3384,9 @@ impl Viewer {
         let Some(pattern) = self.pattern.clone() else {
             return false;
         };
-        if self.document.is_some() && self.mode == Mode::Markdown {
+        // Rendered text is searched as it is shown, a Markdown file as much as a document:
+        // the rows are laid-out lines, and an offset in the source is not one of them.
+        if self.mode == Mode::Markdown {
             return self.step_rendered(&pattern, backwards);
         }
         let from = match (self.last_match, backwards) {
@@ -3432,6 +3498,19 @@ fn clamp_offset(current: u64, delta: i64, len: u64) -> u64 {
 }
 
 /// Columns one hex row occupies for `bpr` bytes.
+/// The columns bytes `from..to` of a hex row take: each byte's two digits, and the run of
+/// them in the printable column, laid out as `rows_hex` writes the row.
+fn hex_cols(from: usize, to: usize, bpr: usize) -> Vec<(usize, usize)> {
+    // `00000000  ` before the digits; a byte is `XX `, with one more space after each eight.
+    let digit = |i: usize| 10 + i * 3 + i / 8;
+    let printable = 10 + bpr * 3 + bpr / 8 + 1;
+    let mut out: Vec<(usize, usize)> = (from..to).map(|i| (digit(i), 2)).collect();
+    if to > from {
+        out.push((printable + from, to - from));
+    }
+    out
+}
+
 fn hex_row_width(bpr: usize) -> u16 {
     // `00000000  ` + `XX ` each + a space every eight + `|` + the printables + `|`.
     (8 + 2 + bpr * 3 + bpr / 8 + 1 + bpr + 1) as u16

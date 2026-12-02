@@ -2042,6 +2042,12 @@ fn draw_editor(
     // `Editor.Text.Selected`: a marked block, which in FAR's palette is the status
     // line's colour rather than the panel cursor's.
     let selected = app.theme.fg_on("editor.selected.fg", "editor.selected.bg");
+    // A block a search put there is the match just found, in a colour of its own.
+    let selected = if editor.block.is_some() && editor.block == editor.found {
+        app.theme.fg_on("editor.found.fg", "editor.found.bg").bold()
+    } else {
+        selected
+    };
 
     // Where the text ended up, for the mouse: a click puts the caret there and the wheel
     // scrolls. The gutter is not part of it, so a click on a line's number moves nothing.
@@ -2777,6 +2783,30 @@ fn wrap_lines(text: &str, width: usize) -> Vec<String> {
     out
 }
 
+/// Which of the hits on the screen is the match at byte `at`: `(row, hit)`. The row is the
+/// last one starting at or before it; within the row, the hit whose start, counted in UTF-8
+/// bytes from the row's offset, is nearest — exact for UTF-8 and single-byte files, and
+/// close enough for the rest, where only one hit of a row is ever in question.
+fn current_hit(rows: &[fcmd_view::Row], at: u64) -> Option<(usize, usize)> {
+    let r = rows
+        .iter()
+        .rposition(|row| row.offset <= at && !row.hits.is_empty())?;
+    let row = &rows[r];
+    if rows.get(r + 1).is_some_and(|next| next.offset <= at) {
+        return None;
+    }
+    let h = row
+        .hits
+        .iter()
+        .enumerate()
+        .min_by_key(|(_, (start, _))| {
+            let bytes: usize = row.text.chars().take(*start).map(char::len_utf8).sum();
+            (row.offset + bytes as u64).abs_diff(at)
+        })?
+        .0;
+    Some((r, h))
+}
+
 /// The rows of a viewer in `body`, with everything F3 colours them with: the syntax, the
 /// runs of a rendered page, the bytes of a dump, a table's cursor and marks, the search hits.
 /// The viewer and the quick view both draw through it, so the two look the same.
@@ -2793,7 +2823,17 @@ fn draw_viewer_rows(
         .theme
         .fg_on("viewer.selected.fg", "viewer.selected.bg")
         .bold();
+    // The hit the last search landed on, apart from the others, so that `Shift+F7` is seen
+    // to have moved.
+    let found = app.theme.fg_on("viewer.found.fg", "viewer.found.bg").bold();
+    let landed = viewer.last_match.map(|m| m.offset);
     let rows = viewer.rows(body.w, body.h);
+    let current = landed.and_then(|at| current_hit(&rows, at));
+    // In dump and hex a match is bytes, and the viewer knows which columns they are.
+    let landed_cols: Vec<Option<Vec<(usize, usize)>>> = rows
+        .iter()
+        .map(|row| viewer.landed_cols(row, body.w))
+        .collect();
     // The syntax, where the file is one we recognise and the mode is the one that shows it
     // as text. What the first row starts inside is read from the lines above it, a bounded
     // stretch of them, so a block comment opened above the window — a form's binary data —
@@ -2895,11 +2935,16 @@ fn draw_viewer_rows(
                 }
             }
         }
-        for (start, len) in &row.hits {
+        for (h, (start, len)) in row.hits.iter().enumerate() {
             let text: String = row.text.chars().skip(*start).take(*len).collect();
             if text.is_empty() {
                 continue;
             }
+            let here = match &landed_cols[i] {
+                Some(cols) => cols.contains(&(*start, *len)),
+                None => current == Some((i, h)),
+            };
+            let hit = if here { found } else { hit };
             let x = row
                 .text
                 .chars()
