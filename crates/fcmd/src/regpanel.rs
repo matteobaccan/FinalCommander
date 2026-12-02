@@ -1196,6 +1196,28 @@ impl App {
         }
     }
 
+    /// The keys other programs keep their sessions and FAR its command history under,
+    /// written out as a `.reg` file in memory: what *Import sessions…* reads when there is no
+    /// export under the cursor (SPEC 04 §6.7). `None` when none of them is there.
+    pub(super) fn reg_sessions_export(&self) -> Option<Vec<u8>> {
+        const KEYS: [&str; 8] = [
+            r"HKEY_CURRENT_USER\Software\Far\Plugins\FTP\Hosts",
+            r"HKEY_CURRENT_USER\Software\Far2\Plugins\FTP\Hosts",
+            r"HKEY_CURRENT_USER\Software\Far\SavedHistory",
+            r"HKEY_CURRENT_USER\Software\Far2\SavedHistory",
+            r"HKEY_CURRENT_USER\Software\Martin Prikryl\WinSCP 2\Sessions",
+            r"HKEY_CURRENT_USER\Software\Far\Plugins\NetBox 2\Sessions",
+            r"HKEY_CURRENT_USER\Software\Far2\Plugins\NetBox 2\Sessions",
+            r"HKEY_CURRENT_USER\Software\Far Manager\Plugins\NetBox 2\Sessions",
+        ];
+        let blocks: Vec<KeyBlock> = KEYS
+            .iter()
+            .filter_map(|key| registry::export(&*self.reg.registry, key, true).ok())
+            .flatten()
+            .collect();
+        (!blocks.is_empty()).then(|| regfile::write(&blocks).into_bytes())
+    }
+
     /// `Enter` on a `.reg` file in an ordinary panel, where there is a registry: the file
     /// is read on a worker, and what it would write is asked about before it is written.
     /// `true` when the key was taken.

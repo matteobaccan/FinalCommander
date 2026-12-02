@@ -2244,3 +2244,4 @@ history-import-title = ¿Importar el historial de órdenes de FAR?
 history-import-body = { $count } líneas de órdenes de FAR, { $new } aún no están en este historial. Van antes de las que ya hay, con las fechas de FAR.
 history-import-warning = Una línea escrita en un prompt puede contener una contraseña: revisa antes el archivo si puede ser.
 history-imported = { $count } líneas del historial de órdenes de FAR importadas
+sites-import-registry = el registro

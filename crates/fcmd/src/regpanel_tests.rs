@@ -897,3 +897,32 @@ fn the_work_refuses_a_name_that_is_taken_before_it_backs_anything_up() {
     assert!(recased.is_ok(), "{recased:?}");
     assert_eq!(registry.value(KEY, "count").unwrap().name, "COUNT");
 }
+
+/// *Import sessions…* with no export under the cursor reads the registry itself: FAR's FTP
+/// hosts become sites and its command history is asked about, as from a `.reg` file.
+#[test]
+fn sessions_are_imported_from_the_registry_itself() {
+    let (_dir, registry, mut app) = with_registry();
+    let registry = registry
+        .with(
+            r"HKEY_CURRENT_USER\Software\Far\Plugins\FTP\Hosts\Item0",
+            vec![
+                Value::sz("HostName", "ftp.example.com"),
+                Value::sz("User", "me"),
+                Value::sz("Description", "example"),
+            ],
+        )
+        .with(
+            r"HKEY_CURRENT_USER\Software\Far\SavedHistory",
+            vec![Value::multi_sz("Lines", &["ping host", "dir c:"])],
+        );
+    app.reg.registry = Box::new(registry);
+    app.run(Command::NetSitesImport);
+    assert_eq!(app.cfg.sites.len(), 1, "{}", app.status);
+    assert_eq!(app.cfg.sites[0].host, "ftp.example.com");
+    let Mode::Confirm(_) = &app.mode else {
+        panic!("the history is asked about: {:?}", app.status)
+    };
+    press(&mut app, "Enter");
+    assert_eq!(app.cmd.history(), ["dir c:", "ping host"]);
+}

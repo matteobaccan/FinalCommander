@@ -2166,3 +2166,4 @@ history-import-title = 导入 FAR 的命令历史？
 history-import-body = 来自 FAR 的 { $count } 条命令，其中 { $new } 条尚不在本历史中。它们会排在已有条目之前，并保留 FAR 的日期。
 history-import-warning = 在提示符中输入的命令可能包含密码：如有可能，请先检查该文件。
 history-imported = 已导入 FAR 命令历史 { $count } 条
+sites-import-registry = 注册表

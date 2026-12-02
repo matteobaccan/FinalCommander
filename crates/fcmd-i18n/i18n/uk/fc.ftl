@@ -2283,3 +2283,4 @@ history-import-title = Імпортувати історію команд FAR?
 history-import-body = { $count } рядків команд з FAR, { $new } з них ще немає в цій історії. Вони стануть перед наявними, з датами FAR.
 history-import-warning = Рядок, набраний у командному рядку, може містити пароль: якщо це можливо, спочатку перевірте файл.
 history-imported = Імпортовано рядків історії команд FAR: { $count }
+sites-import-registry = реєстр

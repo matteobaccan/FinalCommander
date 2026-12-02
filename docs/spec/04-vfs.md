@@ -489,6 +489,11 @@ connection's key, never in `fcmd.toml`. A value that does not decode to printabl
 FAR builds keep it another way — is dropped, and that session asks for its password when it is
 opened, as every imported session without one does. WinSCP's stored passwords are not read.
 
+Where the registry panel is built (Windows, SPEC 06 §17) and the cursor is not on a `.reg` or
+an `.ini`, the same import reads the registry itself: FAR's and FAR 2's `Plugins\FTP\Hosts`
+and `SavedHistory`, WinSCP's `Sessions` and NetBox's, each exported in memory as a `.reg` file
+would be and read by the same parser. A key that is not there is passed over.
+
 FAR's command history (`…\Far\SavedHistory`, FAR 1.x and 2.x): `Lines`, a `REG_MULTI_SZ`
 newest first (UTF-16 from `regedit` 5, bytes from `REGEDIT4`), and `Times`, a FILETIME per
 line. After the sessions a confirmation names the count and how many are new; on yes the lines

@@ -2244,3 +2244,4 @@ history-import-title = Importer l'historique des commandes de FAR ?
 history-import-body = { $count } lignes de commande de FAR, dont { $new } pas encore dans cet historique. Elles passent avant celles déjà présentes, avec les dates de FAR.
 history-import-warning = Une ligne tapée à une invite peut contenir un mot de passe : vérifiez d'abord le fichier si c'est possible.
 history-imported = { $count } lignes de l'historique des commandes de FAR importées
+sites-import-registry = le registre

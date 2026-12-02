@@ -2244,3 +2244,4 @@ history-import-title = FARs Befehlsverlauf importieren?
 history-import-body = { $count } Befehlszeilen aus FAR, davon { $new } noch nicht in diesem Verlauf. Sie kommen vor die vorhandenen, mit FARs Datum.
 history-import-warning = Eine an der Eingabeaufforderung getippte Zeile kann ein Passwort enthalten: prüfen Sie die Datei vorher, falls das sein kann.
 history-imported = { $count } Zeilen aus FARs Befehlsverlauf importiert
+sites-import-registry = die Registrierung

@@ -2254,3 +2254,4 @@ history-import-title = Import FAR's command history?
 history-import-body = { $count } command lines from FAR, { $new } of them not in this history yet. They go before the lines already here, with FAR's dates.
 history-import-warning = A line typed at a prompt can hold a password: look the file over first if that may be so.
 history-imported = { $count } lines of FAR's command history imported
+sites-import-registry = the registry

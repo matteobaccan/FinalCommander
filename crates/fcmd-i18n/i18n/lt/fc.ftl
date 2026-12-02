@@ -2280,3 +2280,4 @@ history-import-title = Importuoti FAR komandų istoriją?
 history-import-body = { $count } komandų eilučių iš FAR, { $new } iš jų dar nėra šioje istorijoje. Jos bus prieš esamas, su FAR datomis.
 history-import-warning = Komandų eilutėje įvestoje eilutėje gali būti slaptažodis: jei taip gali būti, pirmiausia peržiūrėkite failą.
 history-imported = Importuota FAR komandų istorijos eilučių: { $count }
+sites-import-registry = registras

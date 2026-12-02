@@ -2254,3 +2254,4 @@ history-import-title = Importálja a FAR parancselőzményeit?
 history-import-body = { $count } parancssor a FAR-ból, ebből { $new } még nincs ezekben az előzményekben. A meglévők elé kerülnek, a FAR dátumaival.
 history-import-warning = Egy parancssorba gépelt sor jelszót is tartalmazhat: ha ez lehetséges, előbb nézze át a fájlt.
 history-imported = { $count } sor importálva a FAR parancselőzményeiből
+sites-import-registry = a beállításjegyzék

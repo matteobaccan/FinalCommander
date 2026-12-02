@@ -312,6 +312,10 @@ FAR folders and `LABEL:` prefixes become groups. A password FAR saved is kept in
 file if that file is open, and only there; otherwise, and for WinSCP, the password is asked for
 the first time the session is opened.
 
+On Windows there is no need to export anything: with the cursor on anything but a `.reg` or
+an `.ini`, *Import sessions…* reads FAR's, WinSCP's and NetBox's keys straight from the
+registry, FAR's command history included.
+
 An export of FAR's whole key (`Software\Far`) also brings FAR's command history
 (`SavedHistory`): after the sessions a question says how many lines there are and how many
 are new, and on *Import* they go before this program's own history, oldest first, with the

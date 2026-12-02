@@ -2254,3 +2254,4 @@ history-import-title = Importar o histórico de comandos do FAR?
 history-import-body = { $count } linhas de comando do FAR, { $new } ainda não estão neste histórico. Ficam antes das que já existem, com as datas do FAR.
 history-import-warning = Uma linha digitada num prompt pode conter uma senha: verifique antes o arquivo se isso for possível.
 history-imported = { $count } linhas do histórico de comandos do FAR importadas
+sites-import-registry = o registro

@@ -329,6 +329,10 @@ Le cartelle di FAR e i prefissi `ETICHETTA:` diventano gruppi. Una password salv
 nel file dei segreti se quel file è aperto, e solo lì; altrimenti, e per WinSCP, la password viene
 chiesta la prima volta che si apre la sessione.
 
+Su Windows non serve esportare niente: con il cursore su qualcosa che non sia un `.reg` o un
+`.ini`, *Importa sessioni…* legge le chiavi di FAR, WinSCP e NetBox direttamente dal registro
+di sistema, compresa la cronologia dei comandi di FAR.
+
 Un export dell'intera chiave di FAR (`Software\Far`) porta anche la cronologia dei comandi di
 FAR (`SavedHistory`): dopo le sessioni una domanda dice quante righe ci sono e quante sono
 nuove, e con *Importa* vanno prima della cronologia di questo programma, dalla più vecchia,

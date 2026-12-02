@@ -2275,3 +2275,4 @@ history-import-title = Importovat historii příkazů FAR?
 history-import-body = { $count } řádků příkazů z FAR, { $new } z nich v této historii ještě není. Zařadí se před stávající, s daty z FAR.
 history-import-warning = Řádek napsaný do příkazového řádku může obsahovat heslo: pokud je to možné, soubor nejdřív zkontrolujte.
 history-imported = Importováno řádků historie příkazů FAR: { $count }
+sites-import-registry = registr

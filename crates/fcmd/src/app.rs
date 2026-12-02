@@ -25225,6 +25225,16 @@ impl App {
         }
     }
 
+    /// FAR's, WinSCP's and NetBox's keys of the registry as a `.reg` file in memory, for
+    /// *Import sessions…*; `None` where there is no registry or none of them is in it.
+    fn registry_sessions(&self) -> Option<Vec<u8>> {
+        #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
+        if self.reg.available {
+            return self.reg_sessions_export();
+        }
+        None
+    }
+
     /// Whether the registry row is offered: only where the panel is built in and there is a
     /// registry to show.
     fn registry_here(&self) -> bool {
@@ -25243,15 +25253,27 @@ impl App {
             .panel()
             .current_path()
             .filter(|p| p.is_local() && !p.in_container() && self.panel().temp.is_none());
-        let Some(file) = file else {
+        // Where there is a registry, the sessions are read from it, unless the cursor is on
+        // an export or a `WinSCP.ini`, which is then what was meant.
+        let export = |p: &VPath| {
+            let name = p.display_name().to_ascii_lowercase();
+            name.ends_with(".reg") || name.ends_with(".ini")
+        };
+        let read = match file {
+            Some(file) if export(&file) || !self.registry_here() => Some((
+                file.as_path().display().to_string(),
+                std::fs::read(file.as_path()).map_err(|e| e.to_string()),
+            )),
+            _ => self
+                .registry_sessions()
+                .map(|bytes| (self.i18n.t("sites-import-registry"), Ok(bytes))),
+        };
+        let Some((shown, bytes)) = read else {
             let m = self.i18n.t("sites-import-where");
             self.set_error(m);
             return;
         };
-        let shown = file.as_path().display().to_string();
-        let found = std::fs::read(file.as_path())
-            .map_err(|e| e.to_string())
-            .and_then(|bytes| fcmd_net::import::sessions(&bytes));
+        let found = bytes.and_then(|bytes| fcmd_net::import::sessions(&bytes));
         let mut found = match found {
             Ok(found) => found,
             Err(why) => {

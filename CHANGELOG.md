@@ -12,6 +12,8 @@ Notable changes, newest first. The format follows
   export of FAR's key, SPEC 04 §6.7): a question says how many lines and how many are new,
   then they go before this program's history, oldest first, with FAR's dates. A line typed at
   a prompt can hold a password, so nothing is taken without that question.
+- On Windows *Import sessions…* reads FAR's, WinSCP's and NetBox's keys straight from the
+  registry when the cursor is not on a `.reg` or an `.ini`: no export to make first.
 
 ### Changed
 
