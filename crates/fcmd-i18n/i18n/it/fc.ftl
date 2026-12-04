@@ -2246,3 +2246,4 @@ history-import-body = { $count } righe di comando da FAR, { $new } non ancora in
 history-import-warning = Una riga scritta a un prompt può contenere una password: se è possibile, controlla prima il file.
 history-imported = { $count } righe della cronologia dei comandi di FAR importate
 sites-import-registry = il registro di sistema
+key-video = Video

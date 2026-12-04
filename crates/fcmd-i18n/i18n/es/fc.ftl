@@ -2245,3 +2245,4 @@ history-import-body = { $count } líneas de órdenes de FAR, { $new } aún no es
 history-import-warning = Una línea escrita en un prompt puede contener una contraseña: revisa antes el archivo si puede ser.
 history-imported = { $count } líneas del historial de órdenes de FAR importadas
 sites-import-registry = el registro
+key-video = Vídeo

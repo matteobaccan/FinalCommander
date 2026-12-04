@@ -2281,3 +2281,4 @@ history-import-body = { $count } komandų eilučių iš FAR, { $new } iš jų da
 history-import-warning = Komandų eilutėje įvestoje eilutėje gali būti slaptažodis: jei taip gali būti, pirmiausia peržiūrėkite failą.
 history-imported = Importuota FAR komandų istorijos eilučių: { $count }
 sites-import-registry = registras
+key-video = Vaizd.

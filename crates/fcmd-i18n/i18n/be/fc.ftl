@@ -2284,3 +2284,4 @@ history-import-body = { $count } радкоў каманд з FAR, { $new } з �
 history-import-warning = Радок, набраны ў камандным радку, можа змяшчаць пароль: калі гэта магчыма, спачатку праверце файл.
 history-imported = Імпартавана радкоў гісторыі каманд FAR: { $count }
 sites-import-registry = рэестр
+key-video = Відэа

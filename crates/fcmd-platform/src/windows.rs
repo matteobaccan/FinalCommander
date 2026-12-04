@@ -1739,7 +1739,7 @@ pub fn held_keys() -> Option<super::HeldKeys> {
 pub fn toggle_window_size() -> Option<bool> {
     use windows_sys::Win32::System::Console::GetConsoleWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetAncestor, IsWindowVisible, IsZoomed, ShowWindow, GA_ROOTOWNER, SW_MAXIMIZE, SW_RESTORE,
+        GetAncestor, IsZoomed, ShowWindow, GA_ROOTOWNER, SW_MAXIMIZE, SW_RESTORE,
     };
     // SAFETY: no pointers are passed or kept; every handle is checked for null before use,
     // and a window that has gone away makes these calls fail, not misbehave.
@@ -1748,8 +1748,13 @@ pub fn toggle_window_size() -> Option<bool> {
         if console.is_null() {
             return None;
         }
+        // The window that owns the console's, whenever there is one: in the old console host
+        // the console's window owns itself, and in Windows Terminal it is the terminal's.
+        // Asking whether the console's window is visible first is not enough — a recent
+        // Windows Terminal reports its stand-in as visible, to mirror its own state, and
+        // then the stand-in was sized, which nobody sees (reported 4 December 2026).
         let owner = GetAncestor(console, GA_ROOTOWNER);
-        let window = if IsWindowVisible(console) == 0 && !owner.is_null() {
+        let window = if !owner.is_null() && owner != console {
             owner
         } else {
             console

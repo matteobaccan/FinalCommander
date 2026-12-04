@@ -2255,3 +2255,4 @@ history-import-body = { $count } command lines from FAR, { $new } of them not in
 history-import-warning = A line typed at a prompt can hold a password: look the file over first if that may be so.
 history-imported = { $count } lines of FAR's command history imported
 sites-import-registry = the registry
+key-video = Video

@@ -2276,3 +2276,4 @@ history-import-body = { $count } wierszy poleceń z FAR, { $new } jeszcze nie ma
 history-import-warning = Wiersz wpisany w wierszu poleceń może zawierać hasło: jeśli to możliwe, najpierw sprawdź plik.
 history-imported = Zaimportowano wierszy historii poleceń FAR: { $count }
 sites-import-registry = rejestr
+key-video = Wideo

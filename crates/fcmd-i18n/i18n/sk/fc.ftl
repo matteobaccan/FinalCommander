@@ -2277,3 +2277,4 @@ history-import-body = { $count } riadkov príkazov z FAR, { $new } z nich v tejt
 history-import-warning = Riadok napísaný do príkazového riadka môže obsahovať heslo: ak je to možné, súbor najprv skontrolujte.
 history-imported = Importovaných riadkov histórie príkazov FAR: { $count }
 sites-import-registry = register
+key-video = Video

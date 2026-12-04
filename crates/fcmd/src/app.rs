@@ -35300,6 +35300,8 @@ fn keybar_label(cmd: Command) -> Option<&'static str> {
         Command::PanelSelectedFirst => "key-selup",
         // Alt
         Command::FilePrint => "key-print",
+        // FAR's `Alt+F9`, `Video`: the window maximised and back.
+        Command::AppWindowSize => "key-video",
         // Ctrl
         Command::PanelToggle(Side::Left) | Command::PanelDrive(Side::Left) => "key-left",
         Command::PanelToggle(Side::Right) | Command::PanelDrive(Side::Right) => "key-right",
@@ -40434,6 +40436,11 @@ mod tests {
         assert_eq!(
             alt.iter().find(|(n, _)| *n == 7).map(|(_, l)| l.as_str()),
             Some("Find")
+        );
+        // And `Alt+F9`, which sizes the window, says so (reported 4 December 2026).
+        assert_eq!(
+            alt.iter().find(|(n, _)| *n == 9).map(|(_, l)| l.as_str()),
+            Some("Video")
         );
 
         // Every label on a modifier bar belongs to a key that really runs something: the bar

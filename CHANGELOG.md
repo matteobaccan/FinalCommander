@@ -35,6 +35,10 @@ Notable changes, newest first. The format follows
 
 ### Fixed
 
+- `Alt+F9` in Windows Terminal could size the terminal's hidden stand-in window instead of
+  the terminal's own, so nothing seemed to happen: the window that owns the console's is the
+  one sized now whenever there is one. And the key bar says `Video` under `F9` while `Alt` is
+  held, as FAR's does; it said nothing.
 - The mark after a file `Enter` opens (an archive, a mailbox, a database) was `▸`, which an
   older terminal font draws as an empty box; it is `»` now, which every font has.
 - The statically linked Linux builds (x86-64, ARM, x86 32-bit) ended in a segmentation fault

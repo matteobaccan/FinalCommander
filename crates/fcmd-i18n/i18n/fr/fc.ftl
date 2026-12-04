@@ -2245,3 +2245,4 @@ history-import-body = { $count } lignes de commande de FAR, dont { $new } pas en
 history-import-warning = Une ligne tapée à une invite peut contenir un mot de passe : vérifiez d'abord le fichier si c'est possible.
 history-imported = { $count } lignes de l'historique des commandes de FAR importées
 sites-import-registry = le registre
+key-video = Vidéo

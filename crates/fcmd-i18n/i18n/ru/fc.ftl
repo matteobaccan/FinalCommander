@@ -2219,3 +2219,4 @@ history-import-body = { $count } строк команд из FAR, { $new } из
 history-import-warning = Строка, набранная в командной строке, может содержать пароль: если это возможно, сначала проверьте файл.
 history-imported = Импортировано строк истории команд FAR: { $count }
 sites-import-registry = реестр
+key-video = Видео

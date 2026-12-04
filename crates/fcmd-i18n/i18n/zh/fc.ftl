@@ -2167,3 +2167,4 @@ history-import-body = 来自 FAR 的 { $count } 条命令，其中 { $new } 条�
 history-import-warning = 在提示符中输入的命令可能包含密码：如有可能，请先检查该文件。
 history-imported = 已导入 FAR 命令历史 { $count } 条
 sites-import-registry = 注册表
+key-video = 窗口
