@@ -142,6 +142,10 @@ jobs:
 
       - name: Build with Zig
         if: matrix.zig && !matrix.build_std
+        env:
+          # A plain static executable, not a static PIE, as for MIPS below: see the note on
+          # the musl targets in the plain build.
+          RUSTFLAGS: -C relocation-model=static
         run: cargo zigbuild --release --locked --target ${{ matrix.target }} -p fcmd
 
       - name: Build with Zig, the standard library included
@@ -165,6 +169,11 @@ jobs:
           # `ring` compiles C, and the musl target needs its own compiler.
           CC_x86_64_unknown_linux_musl: musl-gcc
           CC_aarch64_unknown_linux_musl: musl-gcc
+          # The static builds as plain static executables rather than static PIEs: an old
+          # kernel (CentOS 6's 2.6.32) starts a static PIE straight into a segmentation
+          # fault, and the same file linked at a fixed address runs. Reported and tried on
+          # such a server, 4 December 2026. Nothing for the other targets.
+          RUSTFLAGS: ${{ contains(matrix.target, '-musl') && '-C relocation-model=static' || '' }}
         run: cargo build --release --locked --target ${{ matrix.target }} -p fcmd
 
       - name: Build both architectures and join them

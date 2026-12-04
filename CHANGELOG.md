@@ -26,6 +26,10 @@ Notable changes, newest first. The format follows
 
 ### Fixed
 
+- The statically linked Linux builds (x86-64, ARM, x86 32-bit) ended in a segmentation fault
+  before doing anything on an old kernel — CentOS 6's 2.6.32 — because they were static PIEs.
+  They are plain static executables now, as the MIPS ones already were; the same build,
+  linked that way, was tried on such a server and runs.
 - A search in the viewer's dump (`F4`) and hex (`Shift+F4`) modes found the next match but
   marked nothing, so it looked as if `F7` and `Shift+F7` did nothing there; the bytes found are
   now marked, in the hex digits and in the printable column.
