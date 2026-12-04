@@ -172,8 +172,11 @@ jobs:
           # The static builds as plain static executables rather than static PIEs: an old
           # kernel (CentOS 6's 2.6.32) starts a static PIE straight into a segmentation
           # fault, and the same file linked at a fixed address runs. Reported and tried on
-          # such a server, 4 December 2026. Nothing for the other targets.
-          RUSTFLAGS: ${{ contains(matrix.target, '-musl') && '-C relocation-model=static' || '' }}
+          # such a server, 4 December 2026. Per target, never RUSTFLAGS: that one, even
+          # empty, replaces `.cargo/config.toml`'s flags, and Windows lost its static C
+          # runtime to it (VCRUNTIME140.dll in the archive check, the same day).
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS: -C relocation-model=static
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS: -C relocation-model=static
         run: cargo build --release --locked --target ${{ matrix.target }} -p fcmd
 
       - name: Build both architectures and join them
