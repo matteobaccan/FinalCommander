@@ -10,7 +10,8 @@ was in there — `C:\pippo`, over to `D:\pluto\paperino`, and back to `C:` is `C
 again — and to the root only when there is none or it is gone. Choosing the drive the panel
 is already on still means its root. The folders are remembered from one run to the next.
 
-`Enter` enters a directory or runs a file, `Backspace` or `..` climbs. `Alt+F1` and `Alt+F2`
+`Enter` enters a directory or runs a file, `Ctrl+PgUp` or `..` climbs (`Backspace` does not:
+it belongs to the command line). `Alt+F1` and `Alt+F2`
 open the change-drive dialog for the left and right panel, over the panel it belongs to: a
 table of everything mounted — what each one is (disk, removable, optical, network, memory),
 what it is called, what it is formatted as, how big it is and how much is left. Which of
@@ -65,7 +66,7 @@ Under a rule, on `Ctrl+1` to `Ctrl+9`, are the things that are not filesystems:
   reported as such rather than asked for;
 * the **registry**, on Windows only: the five roots and the keys are folders, the values are
   rows with their name (`(Default)` for the unnamed one), type and data, and the size column
-  is the length of the data. `Enter` goes into a key, `..` and `Backspace` come out, `Ctrl+\`
+  is the length of the data. `Enter` goes into a key, `..` and `Ctrl+PgUp` come out, `Ctrl+\`
   is the list of roots and the frame's title is the key. `F3` shows a value whole — text, a
   list one string a line, a number in decimal and hex, bytes as a dump. `F4` (or `Enter` on a
   value) edits it in a dialog fit for its type: text for a string, decimal or `0x` hex for a

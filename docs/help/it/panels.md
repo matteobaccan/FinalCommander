@@ -11,7 +11,8 @@ cartella in cui uno dei due è stato lì — `C:\pippo`, poi `D:\pluto\paperino`
 disco su cui il pannello è già vuol dire ancora la sua radice. Le cartelle si ricordano da
 un avvio all'altro.
 
-`Enter` entra in una cartella o esegue un file, `Backspace` oppure `..` risale. `Alt+F1` e
+`Enter` entra in una cartella o esegue un file, `Ctrl+PgUp` oppure `..` risale (`Backspace` no:
+appartiene alla riga di comando). `Alt+F1` e
 `Alt+F2` aprono il dialogo dei dischi per il pannello sinistro e destro, sopra il pannello a
 cui appartiene: una tabella di tutto quello che è montato — che cosa è ciascuno (disco,
 rimovibile, ottico, di rete, in memoria), come si chiama, con che filesystem è formattato,
@@ -69,7 +70,7 @@ Sotto una riga di separazione, su `Ctrl+1`…`Ctrl+9`, stanno le cose che non so
 * il **registro di sistema**, solo su Windows: le cinque radici e le chiavi sono cartelle, i
   valori sono righe con nome (`(Predefinito)` per quello senza nome), tipo e dati, e la
   colonna della dimensione è la lunghezza dei dati. `Enter` entra in una chiave, `..` e
-  `Backspace` risalgono, `Ctrl+\` è l'elenco delle radici e il titolo della cornice è la
+  `Ctrl+PgUp` risalgono, `Ctrl+\` è l'elenco delle radici e il titolo della cornice è la
   chiave. `F3` mostra un valore per intero — testo, una lista con una stringa per riga, un
   numero in decimale ed esadecimale, i byte come dump. `F4` (o `Enter` su un valore) lo
   modifica in un dialogo adatto al tipo: testo per una stringa, decimale o esadecimale con

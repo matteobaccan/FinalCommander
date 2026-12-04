@@ -289,7 +289,7 @@ every key on the screen you are looking at does.
   viewer's `Alt+B` decodes any of them. `Ctrl+Shift+Y`
   synchronises two directories through a table you can edit before anything is written.
 - **Panels**: `Tab` / `Ctrl+U`, arrows / `PgUp` / `PgDn` / `Home` / `End` / `Enter` /
-  `Ctrl+PgUp` / `Backspace` / `Ctrl+\` with history (`Alt+←/→`), `Ins` and `+` / `-` / `*`
+  `Ctrl+PgUp` / `Ctrl+\` with history (`Alt+←/→`), `Ins` and `+` / `-` / `*`
   selection by mask, `Ctrl+F3..F11` sorting — all nine of FAR's keys, down to the description
   and the owner — with a chain of tie-breakers, `Shift+F11` sort groups, `Ctrl+1..0` view
   modes, all ten of FAR's, `Ctrl+H` hidden files, `Ctrl+Shift+I` live filter, quick search by

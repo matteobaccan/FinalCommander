@@ -110,7 +110,7 @@ windows — `Esc` and then a digit within a second is that function key, as in M
 | key bar on/off | Ctrl+B | — | — | Ctrl+B |
 | font larger / smaller / as it was | — | — | — | **Ctrl++ / Ctrl+− / Ctrl+Alt+0** — the reset moved off `Ctrl+0` when the tenth view mode took it, as it has in FAR; §9 says what a terminal program can actually do about its font |
 | view modes 1..0 | LeftCtrl+1..0 | Alt+T cycles | Alt+Shift+B/D | **Ctrl+1..0**, all ten, in FAR's own order: brief, medium, full, wide, detailed, descriptions, long descriptions, owners, links, alternative full (SPEC 02 §3, §13). The last three need something a listing does not carry — a side file, a lookup per row — so each is fetched by a worker while it is the view on screen. The font reset moved to `Ctrl+Alt+0` for it |
-| parent directory | Ctrl+PgUp | Ctrl+PgUp | Ctrl+PgUp | Ctrl+PgUp, Backspace |
+| parent directory | Ctrl+PgUp | Ctrl+PgUp | Ctrl+PgUp | Ctrl+PgUp (Backspace is the command line's) |
 | enter dir / archive | Ctrl+PgDn | Ctrl+PgDn | Enter | Ctrl+PgDn |
 | root directory | Ctrl+\ | — | Ctrl+Backspace | Ctrl+\ |
 | same dir in other panel | — | Alt+I | Ctrl+= | Ctrl+= |
@@ -285,7 +285,7 @@ what they mean in FAR's Registry plugin.
 
 | Action | FAR (Registry plugin) | FC |
 | --- | --- | --- |
-| into a key, up | Enter, `..` | **Enter**, `..`, Backspace, Ctrl+PgUp; **Ctrl+\\** the roots; **Ctrl+R** read again |
+| into a key, up | Enter, `..` | **Enter**, `..`, Ctrl+PgUp; **Ctrl+\\** the roots; **Ctrl+R** read again |
 | a value whole | F3 | **F3** |
 | edit a value | F4 | **F4**, Enter on the value |
 | new value | Shift+F4 | **Shift+F4** |

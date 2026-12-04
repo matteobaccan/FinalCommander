@@ -243,7 +243,7 @@ pub enum JobQueue {
 impl Default for General {
     fn default() -> Self {
         General {
-            confirm_exit: false,
+            confirm_exit: true,
             confirm_delete: true,
             confirm_overwrite: true,
             desktop_open: true,

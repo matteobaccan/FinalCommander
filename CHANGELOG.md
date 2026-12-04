@@ -17,6 +17,15 @@ Notable changes, newest first. The format follows
 
 ### Changed
 
+- `F10` asks before leaving, as FAR does: `general.confirm_exit` is on by default now
+  (*Options → Confirmations*, or `general.confirm_exit = false`, to leave without asking).
+- `Backspace` on an empty command line no longer takes the panel up a folder: a `Backspace`
+  too many while editing the line moved the panel. `Ctrl+PgUp` and `..` climb.
+- Changing a panel to the drive the other panel is on puts it in the other panel's folder
+  even when it was on that drive already, as FAR does (`C:\xxx\yyy` on the left, `Alt+F2` →
+  `C:` is `C:\xxx\yyy` on the right); with both in the same folder it is the drive's root.
+- `Ctrl+Enter` puts a space between what is on the line and the name it adds: `cat` then
+  `Ctrl+Enter` on `file.txt` is `cat file.txt`, not `catfile.txt`.
 - With the panels off (`Ctrl+O`), `Up` and `Down` walk the command history even on an empty
   line, as at a shell's prompt: there is no panel cursor on screen for them to move.
 - The match a search has just landed on is drawn in a colour of its own, black on yellow, in

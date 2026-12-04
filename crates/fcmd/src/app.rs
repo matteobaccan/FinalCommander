@@ -12376,15 +12376,21 @@ impl App {
         };
         let on_this_drive = |dir: &VPath| on_drive(&dir.to_string(), root);
 
-        // A panel already on this drive goes to the root, as it always did: choosing the
-        // drive one is on is how one gets to the top of it in one keystroke, and a rule
-        // that took that away to offer a directory one can already see on the other side
-        // would be a bad trade.
-        if real_dir(&self.panels[side]).is_some_and(|mine| on_this_drive(&mine)) {
-            return keep();
-        }
-        if let Some(theirs) = real_dir(&self.panels[1 - side]).filter(|d| on_this_drive(d)) {
+        // The other panel's drive is the other panel's folder, whatever this one was on: from
+        // `C:\xxx\yyy` on the left, `Alt+F2` → `C:` puts the right one in `C:\xxx\yyy` too
+        // (the author, 4 December 2026), as FAR does.
+        let mine = real_dir(&self.panels[side]);
+        if let Some(theirs) = real_dir(&self.panels[1 - side])
+            .filter(|d| on_this_drive(d))
+            .filter(|d| mine.as_ref() != Some(d))
+        {
             return theirs.to_string();
+        }
+        // A panel already on this drive, with the other one elsewhere or in the same folder,
+        // goes to the root: choosing the drive one is on is how one gets to its top in one
+        // keystroke.
+        if mine.is_some_and(|mine| on_this_drive(&mine)) {
+            return keep();
         }
         // Otherwise the last folder either panel was in on this drive, as DOS keeps a current
         // directory per drive: from `C:\pippo` to `D:\pluto` and back to `C:` is `C:\pippo`
@@ -15630,6 +15636,17 @@ impl App {
             }
         };
         let quoted = expand::quote(&text);
+        // Added to what is on the line, as a word of its own: `cat` and `Ctrl+Enter` on
+        // `file.txt` is `cat file.txt`, not `catfile.txt`.
+        let glued = self
+            .cmd
+            .text
+            .chars()
+            .nth(self.cmd.caret.saturating_sub(1))
+            .is_some_and(|c| self.cmd.caret > 0 && !c.is_whitespace());
+        if glued {
+            self.cmd.insert(' ');
+        }
         self.cmd.insert_str(&quoted);
         self.cmd.insert(' ');
     }
@@ -38800,9 +38817,15 @@ mod tests {
     fn the_shared_keys_belong_to_the_line_only_while_it_has_something_on_it() {
         let mut app = app();
         let before = app.panel().cwd.clone();
-        // Empty line: Backspace is the parent directory, as it always was.
+        // Empty line: Backspace does nothing to the panel — climbing is `Ctrl+PgUp` and
+        // `..`, and a Backspace too many on the line must not take the panel up a folder
+        // (the author, 4 December 2026).
         press(&mut app, "Backspace");
-        assert_ne!(app.panel().cwd, before, "Backspace went to the parent");
+        assert_eq!(
+            app.panel().cwd,
+            before,
+            "Backspace left the panel where it was"
+        );
 
         typed(&mut app, "ls");
         press(&mut app, "Backspace");
@@ -41632,9 +41655,12 @@ mod tests {
         // And the same in the other direction, because neither side is special.
         assert_eq!(app.drive_landing(1, "/mnt/c"), "/mnt/c/work");
 
-        // The drive a panel is already on still means the top of it: that is how one gets
-        // there in one keystroke, and the other panel's directory is in plain sight anyway.
+        // Even when this panel is on that drive already: the other panel's folder wins, as
+        // in FAR (the author, 4 December 2026).
         app.panels[0].cwd = VPath::local("/mnt/d/elsewhere");
+        assert_eq!(app.drive_landing(0, "/mnt/d"), "/mnt/d/src/deep");
+        // With both panels in the same folder there is nowhere new to go: the top of it.
+        app.panels[0].cwd = VPath::local("/mnt/d/src/deep");
         assert_eq!(app.drive_landing(0, "/mnt/d"), "/mnt/d");
 
         // A drive nobody is on is opened at its root, as it always was.
@@ -42018,7 +42044,10 @@ mod tests {
         assert_eq!(app.active, 1);
         press(&mut app, "Ctrl+U");
         assert_eq!(app.active, 0);
+        // `F10` asks first, as FAR does, and `Enter` on the question leaves.
         press(&mut app, "F10");
+        assert!(!app.quit);
+        press(&mut app, "Enter");
         assert!(app.quit);
     }
 
@@ -43295,13 +43324,13 @@ run = ["echo one", "echo two", "echo three"]
         // default, and a setting changed in one must not be read in the next.
         let (mut quiet, mut asking, mut jobs) = (app(), app(), app());
 
-        // `confirm_exit` off (the default) leaves on the first F10.
-        assert!(!quiet.cfg.general.confirm_exit);
+        // `confirm_exit` off leaves on the first F10.
+        quiet.cfg.general.confirm_exit = false;
         quiet.run(Command::AppQuit);
         assert!(quiet.quit);
 
-        // On, it asks — and Esc stays.
-        asking.cfg.general.confirm_exit = true;
+        // On (the default, as in FAR), it asks — and Esc stays.
+        assert!(asking.cfg.general.confirm_exit);
         asking.run(Command::AppQuit);
         assert!(!asking.quit, "it must ask first");
         assert!(matches!(asking.mode, Mode::Confirm(_)), "{:?}", asking.mode);
@@ -48285,6 +48314,22 @@ five
             ["dir c:", "ping host", "git status", "cargo test"]
         );
         assert!(app.status.contains('2'), "{}", app.status);
+    }
+
+    /// `Ctrl+Enter` adds the name under the cursor to what is on the line, as a word of its
+    /// own, and again for the next one.
+    #[test]
+    fn ctrl_enter_adds_the_name_to_the_line_as_a_word_of_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("file.txt"), b"x").unwrap();
+        let mut app = app_on_disk(dir.path());
+        let row = app.panels[0].listing.row_of_name("file.txt").unwrap();
+        app.panels[0].cursor_to(row);
+        type_text(&mut app, "cat");
+        press(&mut app, "Ctrl+Enter");
+        assert_eq!(app.cmd.text, "cat file.txt ");
+        press(&mut app, "Ctrl+Enter");
+        assert_eq!(app.cmd.text, "cat file.txt file.txt ");
     }
 
     #[test]
@@ -54642,7 +54687,7 @@ abcdefghij
             }
             other => panic!("{other:?}"),
         }
-        press(&mut app, "Backspace");
+        press(&mut app, "Ctrl+PgUp");
         app.take_requests();
         assert_eq!(app.panel().cwd.to_string(), "sftp://mb@host.example:22/srv");
         // The parent's listing comes back, as it would from the server.

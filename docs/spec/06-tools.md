@@ -1240,7 +1240,7 @@ and a value is a row: its name — `(Default)` for the one that has none —, it
 wide as their widest; the panel's *size* column is the length of the data. A string is shown
 as text, a list with ` | ` between its strings, a number in hex and decimal, bytes as the
 first twenty-four in hex. The frame's title is the key. `Enter` goes into a key, `..`,
-`Backspace` and `Ctrl+PgUp` go up with the cursor on the key come out of, `Ctrl+\` is the
+`Ctrl+PgUp` goes up with the cursor on the key come out of, `Ctrl+\` is the
 list of roots, `Ctrl+R` reads the key again. The sort keys, the quick search and the
 selection are the panel's own, and the panel opens on the key it was last on.
 

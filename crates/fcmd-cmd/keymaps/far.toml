@@ -349,7 +349,7 @@ keys = ["Enter", "Ctrl+PgDn"]
 cmd = "nav.enter"
 
 [[bind]]
-keys = ["Ctrl+PgUp", "Backspace"]
+keys = ["Ctrl+PgUp"]
 cmd = "nav.parent"
 
 [[bind]]
