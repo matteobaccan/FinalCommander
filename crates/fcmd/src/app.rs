@@ -6490,9 +6490,18 @@ impl App {
     }
 
     fn handle_key(&mut self, key: Key) {
-        // The bar showed what this modifier does; the key has now been pressed, so it goes
-        // back to the plain one until the terminal says the modifier is down again.
-        self.held = Mods::NONE;
+        // The bar showed what the modifiers held do. A key that came with one of them shows it
+        // is still down — `Alt+F9` pressed twice with `Alt` held keeps the `Alt` bar, which
+        // nobody would report again since it never went up (reported 4 December 2026) —
+        // while a modifier the key did not carry is taken as let go, in case its release
+        // was missed: the bar goes back to plain until the next report says otherwise.
+        let mut kept = Mods::NONE;
+        for m in [Mods::SHIFT, Mods::CTRL, Mods::ALT] {
+            if self.held.contains(m) && key.mods.contains(m) {
+                kept.insert(m);
+            }
+        }
+        self.held = kept;
         let key = self.esc_digit(key);
         // A macro answers the key before anything else does, which is what lets one put a
         // macro on `F5` — FAR allows that, and a macro one cannot put on a useful key is a
@@ -40458,11 +40467,17 @@ mod tests {
             }
         }
 
-        // And the bar goes back to plain as soon as the key is pressed.
+        // A key that came with the modifier held keeps its bar — the modifier is evidently
+        // still down, and nothing would report it again — and one that came without it
+        // takes the bar back to plain.
         app.handle_input(Input::Mods(Mods::SHIFT));
         assert_eq!(app.held, Mods::SHIFT);
         press(&mut app, "Shift+F11");
+        assert_eq!(app.held, Mods::SHIFT, "Shift is still down");
+        press(&mut app, "Shift+F11");
+        press(&mut app, "Down");
         assert_eq!(app.held, Mods::NONE);
+        press(&mut app, "Shift+F11");
         // `Shift+F11` is FAR's `Group`: the sort groups, not the folders-first flag, which
         // is a setting in the panel dialog here as it is there.
         assert!(
