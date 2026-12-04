@@ -345,7 +345,7 @@ every key on the screen you are looking at does.
 - **Archives**: zip (and the packages that are zips — `.jar`, `.apk`, `.docx`…), 7z, the tar
   family (plain, gzip, bzip2, xz, zstd), `ar` and `.deb`, `cpio` and `rpm`, `cab` (stored and
   MSZIP), and a single `.gz` or `.xz`, read in process by pure-Rust decoders, with no `7z.dll`. `Enter` opens one as a
-  panel — and a file it opens says so before you press it: the archive colour, a `▸` after the
+  panel — and a file it opens says so before you press it: the archive colour, a `»` after the
   name and the status line's `Enter: open as an archive (zip)`; `F3` reads an entry, `F5` copies out through the same job engine as any other copy,
   and zip, 7z and the tar family are written to as well. `rar`, `iso`, `msi`, `wim`, `dmg`,
   a `cab` packed with LZX and the rest open through a `7z` already on the machine, if there is one — *External

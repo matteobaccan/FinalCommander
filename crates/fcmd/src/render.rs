@@ -3131,7 +3131,7 @@ fn cursor_line(app: &App, panel: &crate::panel::Panel) -> String {
                 .map(|d| format!("  {}", fcmd_core::descriptions::one_line(d)))
                 .unwrap_or_default();
             // And what `Enter` will do with it, where it goes into it rather than handing it
-            // to a program: the line says it in words, beside the colour and the `▸`.
+            // to a program: the line says it in words, beside the colour and the `»`.
             let opens = app
                 .enter_opens(e)
                 .map(|what| format!("  {what}"))

@@ -26,6 +26,8 @@ Notable changes, newest first. The format follows
 
 ### Fixed
 
+- The mark after a file `Enter` opens (an archive, a mailbox, a database) was `▸`, which an
+  older terminal font draws as an empty box; it is `»` now, which every font has.
 - The statically linked Linux builds (x86-64, ARM, x86 32-bit) ended in a segmentation fault
   before doing anything on an old kernel — CentOS 6's 2.6.32 — because they were static PIEs.
   They are plain static executables now, as the MIPS ones already were; the same build,

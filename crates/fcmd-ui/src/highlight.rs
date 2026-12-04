@@ -78,7 +78,7 @@ pub struct Highlight {
     exec: Option<MaskSet>,
     arc: Option<MaskSet>,
     temp: Option<MaskSet>,
-    /// Draw a `▸` after the name of a file `Enter` goes into (`panel.mark_openable`).
+    /// Draw a `»` after the name of a file `Enter` goes into (`panel.mark_openable`).
     mark_openable: bool,
 }
 
@@ -205,9 +205,11 @@ impl Highlight {
         matches!(e.kind, EntryKind::File) && self.matches(&self.arc, e)
     }
 
-    /// The mark after a name, where there is one to draw.
+    /// The mark after a name, where there is one to draw. `»` rather than a triangle: it is
+    /// Latin-1, so every font a terminal may be using has it — an old server's console font
+    /// showed `▸` as an empty box.
     pub fn mark(&self, e: &Entry) -> Option<char> {
-        (self.mark_openable && self.opens(e)).then_some('▸')
+        (self.mark_openable && self.opens(e)).then_some('»')
     }
 
     fn matches(&self, set: &Option<MaskSet>, e: &Entry) -> bool {
@@ -233,8 +235,8 @@ mod tests {
         let mail = entry("b.EML", EntryKind::File, EntryFlags::empty());
         let dir = entry("c.zip", EntryKind::Dir, EntryFlags::empty());
         let text = entry("d.txt", EntryKind::File, EntryFlags::empty());
-        assert_eq!(on.mark(&zip), Some('▸'));
-        assert_eq!(on.mark(&mail), Some('▸'));
+        assert_eq!(on.mark(&zip), Some('»'));
+        assert_eq!(on.mark(&mail), Some('»'));
         assert_eq!(on.mark(&dir), None);
         assert_eq!(on.mark(&text), None);
         let off = Highlight::far_default_with(&groups);

@@ -352,7 +352,7 @@ pub struct PanelCfg {
     /// Re-read a local directory when something in it changes, without `Ctrl+R`. On by
     /// default: a panel that is showing a directory as it was ten minutes ago is lying.
     pub auto_refresh: bool,
-    /// A `▸` after the name of a file `Enter` goes into — an archive, a mailbox, a database —
+    /// A `»` after the name of a file `Enter` goes into — an archive, a mailbox, a database —
     /// as a link has `@`. On by default: in a theme whose archive colour is close to the
     /// plain one, the colour alone does not say it.
     pub mark_openable: bool,

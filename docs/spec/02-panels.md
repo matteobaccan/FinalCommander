@@ -516,7 +516,7 @@ are zips under another name, the tar family, `.7z`, `.cab`, `ar`/`.deb`, `.cpio`
 single compressed files, `.eml`/`.mbox`, SQLite, `.json`), then the extensions of the
 `[[archiver]]` tables whose program is on the `PATH` (`fcmd_arc::openable_masks`). So the
 archive colour means "this opens": a `.rar` is coloured where 7-Zip is and is a plain file
-where it is not. The same answer draws a `▸` after the name (`panel.mark_openable`, on by
+where it is not. The same answer draws a `»` after the name (`panel.mark_openable`, on by
 default, for themes whose archive colour is close to the plain one) and puts a sentence on
 the panel's status line — `Enter: open as an archive (zip)`, `… as a mailbox`, `… as a
 database` — so the three never disagree. A folder is never marked, whatever it is called.

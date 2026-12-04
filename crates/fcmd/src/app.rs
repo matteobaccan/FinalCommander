@@ -12025,7 +12025,7 @@ impl App {
     /// What `Enter` does to this row, said for the panel's status line: "Enter: open as an
     /// archive (zip)", "… as a mailbox", "… as a database". `None` for a row it does not go
     /// into, which is every folder and every file `<arc>` does not name — the same answer
-    /// the colour and the `▸` give, so the three never disagree.
+    /// the colour and the `»` give, so the three never disagree.
     pub(crate) fn enter_opens(&self, e: &fcmd_core::Entry) -> Option<String> {
         if !self.highlight.opens(e) {
             return None;
@@ -55620,7 +55620,7 @@ abcdefghij
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// What `Enter` opens is said three ways, from one answer: the archive colour, the `▸`
+    /// What `Enter` opens is said three ways, from one answer: the archive colour, the `»`
     /// after the name (on by default) and a sentence on the status line naming the format.
     /// Turning the mark off takes the mark away and leaves the other two.
     #[test]
@@ -55649,7 +55649,7 @@ abcdefghij
 
         assert_eq!(app.highlight.key(&zip), "file.archive");
         assert_eq!(app.highlight.key(&wheel), "file.archive");
-        assert_eq!(app.highlight.mark(&zip), Some('▸'));
+        assert_eq!(app.highlight.mark(&zip), Some('»'));
         assert_eq!(app.highlight.mark(&text), None);
         assert_eq!(app.highlight.mark(&dir), None);
         assert_eq!(
