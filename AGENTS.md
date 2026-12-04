@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.48.1 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.49.0 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.0 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,6 +208,13 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **0.49.0** — cut on a Friday at the author's word (4 December): session import from the
+  registry itself and FAR's command history; the found match in its own colour in every
+  viewer mode; F10 confirmation on by default, Backspace no longer climbing, the other
+  panel's drive opening in its folder, Ctrl+Enter's space, Alt+F9 on Windows Terminal's
+  window and its `Video` label; plain static (non-PIE) Linux builds, set per musl target
+  because RUSTFLAGS would replace Windows' +crt-static; RUSTSEC-2026-0620 and two yanked
+  crates; Renovate 77–82 put in as commits after a joint check, with the author's leave.
 - **0.48.1** (0.48.0 was tagged, but its MIPS builds failed on a 64-bit atomic in the Link,
   so it was never published) — brought forward from the Wednesday (the author, 27 November: too much was
   waiting): FinalCommander Link (SPEC 04 §9: ID or IP, the six-digit code, the PIN with

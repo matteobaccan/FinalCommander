@@ -4,7 +4,17 @@ Notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [semantic versioning](https://semver.org/), which before 1.0 means anything may still move.
 
-## [Unreleased]
+## [0.49.0] — 2026-12-04
+
+Coming from FAR in one step, and what a week of use on real machines turned up. *Import
+sessions…* now brings FAR's command history as well as its FTP hosts, and on Windows reads
+them, with WinSCP's and NetBox's sessions, straight from the registry: no export to make
+first. The match a search lands on has a colour of its own in the viewer and the editor, in
+every mode the viewer has. `F10` asks before leaving, `Backspace` no longer climbs out of a
+folder, the other panel's drive opens in the other panel's folder, `Alt+F9` sizes Windows
+Terminal's window, and with the panels off the arrows walk the history. The statically
+linked Linux builds run on an old kernel such as CentOS 6's, and the security advisory on
+`curve25519-dalek` is behind us.
 
 ### Added
 
@@ -32,6 +42,9 @@ Notable changes, newest first. The format follows
   the viewer and in the editor; the other hits on the screen keep the colour they had, which
   was also the status line's, so `Shift+F7` is now seen to move. Theme keys `viewer.found.*`
   and `editor.found.*`.
+- Dependencies: `suppaftp` 13.1.0, `windows-sys` 0.101, `jiff` 1.1.0, `wasmparser` and
+  `wasmprinter` 0.264.0 (Renovate's pull requests 77 to 82, tried together before they went
+  in).
 
 ### Fixed
 
@@ -54,6 +67,9 @@ Notable changes, newest first. The format follows
 - A search in a Markdown file laid out for reading went to an offset of the source, which is
   not a row of the layout, and could leave the screen empty. It searches the text as it is
   shown, as it already did for an office document.
+- `curve25519-dalek` 5.1.0, through SSH, for RUSTSEC-2026-0620 (a wrong result in the
+  AVX-512 backend, which a stable build never selects); `sha2` 0.11.3 and `pin-project-lite`
+  0.2.19 in place of yanked versions.
 
 ## [0.48.1] — 2026-11-27
 
