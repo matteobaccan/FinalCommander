@@ -15470,18 +15470,10 @@ impl App {
                 self.run(Command::CmdClip);
                 true
             }
-            // And the arrows walk the history while there is something on the line, which is
-            // what every shell does and what anybody typing there reaches for. FAR's own
-            // `Ctrl+E` and `Ctrl+X` still work, and on an empty line the arrows belong to the
-            // panel, as every shared key does.
-            KeyCode::Up if !empty && key.mods == Mods::NONE => {
-                self.run(Command::CmdHistoryPrev);
-                true
-            }
-            KeyCode::Down if !empty && key.mods == Mods::NONE => {
-                self.run(Command::CmdHistoryNext);
-                true
-            }
+            // The arrows are the panel's while it is on the screen, with or without something
+            // on the line, as in FAR: the history is `Ctrl+E` and `Ctrl+X` there, and the
+            // arrows walk it only with the panels off (`Ctrl+O`), where there is no panel
+            // cursor for them (the author, 5 December 2026).
             KeyCode::Enter if !empty && !ctrl => {
                 self.run_command_line();
                 true
@@ -38894,6 +38886,16 @@ mod tests {
         );
 
         typed(&mut app, "ls");
+        // With the panels on the screen the arrows are the panel's, something on the line
+        // or not, as in FAR (the author, 5 December 2026): the line stays as typed.
+        app.cmd.remember("echo old");
+        let row = app.panel().cursor;
+        press(&mut app, "Down");
+        assert_eq!(app.cmd.text, "ls", "the line is untouched");
+        assert_ne!(app.panel().cursor, row, "the panel's cursor moved");
+        press(&mut app, "Up");
+        assert_eq!(app.cmd.text, "ls");
+        assert_eq!(app.panel().cursor, row);
         press(&mut app, "Backspace");
         assert_eq!(app.cmd.text, "l", "now Backspace edits the line");
         press(&mut app, "Esc");

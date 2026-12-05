@@ -6,6 +6,12 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- With the panels on the screen `Up` and `Down` move the panel's cursor even with something
+  typed on the command line, as in FAR; they walked the command history then. The history
+  is `Ctrl+E` and `Ctrl+X` there, and the arrows walk it with the panels off (`Ctrl+O`).
+
 ### Added
 
 - The editor opens a file where the cursor was left the last time it was edited — line,
