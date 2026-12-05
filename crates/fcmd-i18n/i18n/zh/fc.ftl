@@ -2168,3 +2168,4 @@ history-import-warning = 在提示符中输入的命令可能包含密码：如�
 history-imported = 已导入 FAR 命令历史 { $count } 条
 sites-import-registry = 注册表
 key-video = 窗口
+opt-editor-remember = 保存文件位置

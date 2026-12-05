@@ -141,6 +141,12 @@ quel file, dove il visualizzatore ricorda la tabella codici in cui ha letto un f
 prossimo `F4` non serve ripeterla (`viewer.remember = false` spegne quella memoria, per
 entrambi).
 
+L'editor apre anche un file dove l'hai lasciato: la stessa riga e colonna, con la stessa prima
+riga sullo schermo, come *Salva posizione file* di FAR. Un file accorciato nel frattempo si apre
+sull'ultima riga. Quella posizione è solo dell'editor — leggere il file con `F3` non la sposta —
+e `editor.remember = false` (*Opzioni → Impostazioni editor → Salva la posizione nel file*) la
+spegne.
+
 In una unit Pascal o Delphi, e in un form letto come testo, una linea sottile scende lungo
 ogni blocco come la disegna l'IDE di Delphi: dalla riga che lo apre — `begin`, `try`, `case`,
 `repeat`, `asm`, una `class` o un `record` con un corpo, un `object` di un form — al suo `end`

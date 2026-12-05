@@ -2246,3 +2246,4 @@ history-import-warning = Eine an der Eingabeaufforderung getippte Zeile kann ein
 history-imported = { $count } Zeilen aus FARs Befehlsverlauf importiert
 sites-import-registry = die Registrierung
 key-video = Video
+opt-editor-remember = Dateiposition speichern

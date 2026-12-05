@@ -2285,3 +2285,4 @@ history-import-warning = Радок, набраны ў камандным рад
 history-imported = Імпартавана радкоў гісторыі каманд FAR: { $count }
 sites-import-registry = рэестр
 key-video = Відэа
+opt-editor-remember = Захоўваць пазіцыю ў файле

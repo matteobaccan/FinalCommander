@@ -2277,3 +2277,4 @@ history-import-warning = Wiersz wpisany w wierszu poleceń może zawierać hasł
 history-imported = Zaimportowano wierszy historii poleceń FAR: { $count }
 sites-import-registry = rejestr
 key-video = Wideo
+opt-editor-remember = Zapamiętuj pozycję w pliku

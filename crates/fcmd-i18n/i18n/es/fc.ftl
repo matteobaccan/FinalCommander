@@ -2246,3 +2246,4 @@ history-import-warning = Una línea escrita en un prompt puede contener una cont
 history-imported = { $count } líneas del historial de órdenes de FAR importadas
 sites-import-registry = el registro
 key-video = Vídeo
+opt-editor-remember = Guardar la posición en el archivo

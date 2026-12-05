@@ -330,6 +330,11 @@ impl Form {
                     cfg.editor.line_numbers,
                 ),
                 Field::toggle(
+                    "editor.remember",
+                    t("opt-editor-remember"),
+                    cfg.editor.remember,
+                ),
+                Field::toggle(
                     "editor.cursor_after_match",
                     t("opt-editor-cursor-after"),
                     cfg.editor.cursor_after_match,

@@ -2256,3 +2256,4 @@ history-import-warning = Uma linha digitada num prompt pode conter uma senha: ve
 history-imported = { $count } linhas do histórico de comandos do FAR importadas
 sites-import-registry = o registro
 key-video = Vídeo
+opt-editor-remember = Guardar a posição no arquivo

@@ -4,6 +4,15 @@ Notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [semantic versioning](https://semver.org/), which before 1.0 means anything may still move.
 
+## [Unreleased]
+
+### Added
+
+- The editor opens a file where the cursor was left the last time it was edited — line,
+  column and the first line on the screen — as FAR's *Save file position* does
+  (`editor.remember`, on by default; *Options → Editor settings*). A file made shorter since
+  opens on its last line, and reading a file with `F3` does not move the editor's place.
+
 ## [0.49.0] — 2026-12-04
 
 Coming from FAR in one step, and what a week of use on real machines turned up. *Import

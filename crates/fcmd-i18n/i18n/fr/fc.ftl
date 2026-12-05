@@ -2246,3 +2246,4 @@ history-import-warning = Une ligne tapée à une invite peut contenir un mot de 
 history-imported = { $count } lignes de l'historique des commandes de FAR importées
 sites-import-registry = le registre
 key-video = Vidéo
+opt-editor-remember = Enregistrer la position dans le fichier

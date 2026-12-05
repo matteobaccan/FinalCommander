@@ -28893,6 +28893,7 @@ impl App {
             wrap: viewer.wrap.word().to_string(),
             // The editor's, and kept by `remember_seen` when the viewer writes the row.
             syntax: String::new(),
+            edit: None,
             bookmarks: viewer
                 .bookmarks
                 .iter()
@@ -28915,9 +28916,13 @@ impl App {
         // The language chosen in the editor is on the same row and is not the viewer's to
         // forget: a file read again after it was edited keeps what it was edited as.
         let mut row = row;
-        if row.syntax.is_empty() {
-            if let Some(old) = self.seen.iter().find(|s| s.path == row.path) {
+        if let Some(old) = self.seen.iter().find(|s| s.path == row.path) {
+            if row.syntax.is_empty() {
                 row.syntax = old.syntax.clone();
+            }
+            // Nor is where the editor left it: reading a file does not move that.
+            if row.edit.is_none() {
+                row.edit = old.edit;
             }
         }
         self.seen.retain(|s| s.path != row.path);
@@ -28990,6 +28995,38 @@ impl App {
         self.apply_seen(viewer);
     }
 
+    /// Where the editor in front left its file, kept beside where the viewer left it
+    /// (`editor.remember`). A file with no name yet is nobody's to come back to.
+    fn remember_edit_place(&mut self) {
+        if !self.cfg.editor.remember {
+            return;
+        }
+        let Some(editor) = self.mode.editor() else {
+            return;
+        };
+        let Some(path) = editor.path.as_ref().map(|p| p.to_string()) else {
+            return;
+        };
+        let place = fcmd_config::EditPlace {
+            line: editor.cursor.line,
+            col: editor.cursor.col,
+            top: editor.top,
+        };
+        let mut row = self
+            .seen
+            .iter()
+            .find(|s| s.path == path)
+            .cloned()
+            .unwrap_or_else(|| fcmd_config::SeenCfg {
+                path: path.clone(),
+                ..Default::default()
+            });
+        row.edit = Some(place);
+        self.seen.retain(|s| s.path != path);
+        self.seen.insert(0, row);
+        self.seen.truncate(Self::SEEN_KEPT);
+    }
+
     fn tune_editor(&mut self, editor: &mut Editor) {
         // As with the viewer: one place every editor passes through. A new file that has no
         // name yet is not a file anybody can come back to, so it is not remembered.
@@ -29017,6 +29054,23 @@ impl App {
                     }
                 }
                 _ => {}
+            }
+        }
+        // And where the cursor was left the last time this file was edited, as far as the
+        // file still goes: a file made shorter since opens on its last line, never past it.
+        if let Some(path) = editor.path.as_ref().filter(|_| self.cfg.editor.remember) {
+            let path = path.to_string();
+            if let Some(place) = self
+                .seen
+                .iter()
+                .find(|s| s.path == path)
+                .and_then(|s| s.edit)
+            {
+                let last = editor.buffer.len().saturating_sub(1);
+                let line = place.line.min(last);
+                let col = place.col.min(editor.buffer.line(line).chars().count());
+                editor.cursor = fcmd_edit::Position::new(line, col);
+                editor.top = place.top.min(line);
             }
         }
         // The project's own `.editorconfig` wins over the settings, for this file only
@@ -29597,6 +29651,7 @@ impl App {
 
     /// Leaving the editor: unsaved changes are confirmed, never dropped silently.
     fn close_editor(&mut self) {
+        self.remember_edit_place();
         let dirty = self
             .mode
             .editor()
@@ -48352,6 +48407,53 @@ five
         assert_eq!(app.cmd.text, "cat file.txt ");
         press(&mut app, "Ctrl+Enter");
         assert_eq!(app.cmd.text, "cat file.txt file.txt ");
+    }
+
+    /// `F4` on a file edited before opens where the cursor was left: the line, the column
+    /// and the first line on the screen. Not past the end of a file made shorter since, not
+    /// moved by reading the file with `F3`, and not at all with `editor.remember` off.
+    #[test]
+    fn the_editor_opens_a_file_where_it_was_left() {
+        let dir = tempfile::tempdir().unwrap();
+        let text: String = (0..40).map(|i| format!("line number {i}\n")).collect();
+        std::fs::write(dir.path().join("a.txt"), &text).unwrap();
+        let mut app = app_on_disk(dir.path());
+        let row = app.panels[0].listing.row_of_name("a.txt").unwrap();
+        app.panels[0].cursor_to(row);
+        let open = |app: &mut App| {
+            press(app, "F4");
+            let e = app.mode.editor().expect("the editor");
+            (e.cursor.line, e.cursor.col, e.top)
+        };
+        assert_eq!(open(&mut app), (0, 0, 0));
+        for _ in 0..30 {
+            press(&mut app, "Down");
+        }
+        for _ in 0..5 {
+            press(&mut app, "Right");
+        }
+        let left = {
+            let e = app.mode.editor().unwrap();
+            (e.cursor.line, e.cursor.col, e.top)
+        };
+        assert_eq!((left.0, left.1), (30, 5));
+        press(&mut app, "Esc");
+        assert!(app.mode.editor().is_none());
+        // Reading it with `F3` and leaving moves nothing of the editor's.
+        press(&mut app, "F3");
+        press(&mut app, "Esc");
+        assert_eq!(open(&mut app), left, "back where it was left");
+        press(&mut app, "Esc");
+
+        // A file made shorter since: its last line, not past it.
+        std::fs::write(dir.path().join("a.txt"), "one\ntwo\nthree\n").unwrap();
+        let (line, _, top) = open(&mut app);
+        assert!(line <= 3 && top <= line, "{line} {top}");
+        press(&mut app, "Esc");
+
+        // Off, every file opens at its top.
+        app.cfg.editor.remember = false;
+        assert_eq!(open(&mut app), (0, 0, 0));
     }
 
     #[test]

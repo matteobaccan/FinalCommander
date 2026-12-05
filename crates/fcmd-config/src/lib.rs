@@ -1032,6 +1032,10 @@ pub struct EditCfg {
     /// Number the lines in a gutter left of the text. `Alt+N` in the editor turns it on and
     /// off for the file in front; this is what every file opens with.
     pub line_numbers: bool,
+    /// Open a file where the cursor was left the last time it was edited: the line, the
+    /// column and the first line on the screen, as FAR's *Save file position* does, and
+    /// on by default as it is there.
+    pub remember: bool,
     /// Where the cursor lands on a match: at its start, or just after it. FAR offers both,
     /// because the first is for reading and the second for typing over what was found.
     pub cursor_after_match: bool,
@@ -1081,6 +1085,7 @@ impl Default for EditCfg {
             auto_indent: true,
             show_whitespace: false,
             line_numbers: false,
+            remember: true,
             cursor_after_match: false,
             beyond_eol: false,
             trim_trailing: false,
@@ -2311,6 +2316,7 @@ impl Config {
             "editor.auto_indent" => self.editor.auto_indent = parse_bool(value)?,
             "editor.show_whitespace" => self.editor.show_whitespace = parse_bool(value)?,
             "editor.line_numbers" => self.editor.line_numbers = parse_bool(value)?,
+            "editor.remember" => self.editor.remember = parse_bool(value)?,
             "editor.cursor_after_match" => self.editor.cursor_after_match = parse_bool(value)?,
             "editor.beyond_eol" => self.editor.beyond_eol = parse_bool(value)?,
             "editor.trim_trailing" => self.editor.trim_trailing = parse_bool(value)?,
@@ -2964,6 +2970,11 @@ both_ways = true
                 wrap: "word".into(),
                 bookmarks: vec![SeenMark { slot: 3, at: 512 }],
                 syntax: "Rust".into(),
+                edit: Some(EditPlace {
+                    line: 120,
+                    col: 7,
+                    top: 100,
+                }),
             }],
             // A dialog field's own history, and what the histories say about themselves,
             // travel with their lines.
@@ -3597,6 +3608,19 @@ pub struct SeenCfg {
     /// plain text, and empty for "whatever the file's name says".
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub syntax: String,
+    /// Where the editor left the file, apart from where the viewer did: the cursor's line
+    /// and column and the first line on the screen, all from 0. `None` when the file has
+    /// not been edited since this was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edit: Option<EditPlace>,
+}
+
+/// Where the editor left a file (`editor.remember`).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EditPlace {
+    pub line: usize,
+    pub col: usize,
+    pub top: usize,
 }
 
 /// One numbered bookmark of a remembered file.

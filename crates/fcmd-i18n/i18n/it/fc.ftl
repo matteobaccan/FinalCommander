@@ -2247,3 +2247,4 @@ history-import-warning = Una riga scritta a un prompt può contenere una passwor
 history-imported = { $count } righe della cronologia dei comandi di FAR importate
 sites-import-registry = il registro di sistema
 key-video = Video
+opt-editor-remember = Salva la posizione nel file

@@ -2277,3 +2277,4 @@ history-import-warning = Řádek napsaný do příkazového řádku může obsah
 history-imported = Importováno řádků historie příkazů FAR: { $count }
 sites-import-registry = registr
 key-video = Video
+opt-editor-remember = Ukládat pozici v souboru

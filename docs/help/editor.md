@@ -136,6 +136,11 @@ file as plain text with no colours, and the row in force is marked. The choice i
 for that file, where the viewer remembers the code page it read a file in, so the next `F4`
 on it needs no telling (`viewer.remember = false` turns that memory off, for both).
 
+The editor also opens a file where you left it: the same line and column, with the same first
+line on the screen, as FAR's *Save file position*. A file made shorter since opens on its last
+line. That place is the editor's own — reading the file with `F3` does not move it — and
+`editor.remember = false` (*Options → Editor settings → Save the file position*) turns it off.
+
 In a Pascal or Delphi unit, and in a form read as text, a thin line runs down each block the
 way the Delphi IDE draws it: from the line that opens it — `begin`, `try`, `case`, `repeat`,
 `asm`, a `class` or `record` with a body, an `object` of a form — to its `end` or `until`, in

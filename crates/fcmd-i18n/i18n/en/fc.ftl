@@ -2256,3 +2256,4 @@ history-import-warning = A line typed at a prompt can hold a password: look the 
 history-imported = { $count } lines of FAR's command history imported
 sites-import-registry = the registry
 key-video = Video
+opt-editor-remember = Save the file position

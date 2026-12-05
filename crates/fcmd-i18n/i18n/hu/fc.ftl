@@ -2256,3 +2256,4 @@ history-import-warning = Egy parancssorba gépelt sor jelszót is tartalmazhat: 
 history-imported = { $count } sor importálva a FAR parancselőzményeiből
 sites-import-registry = a beállításjegyzék
 key-video = Video
+opt-editor-remember = Fájlpozíció mentése

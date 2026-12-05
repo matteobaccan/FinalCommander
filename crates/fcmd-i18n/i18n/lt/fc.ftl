@@ -2282,3 +2282,4 @@ history-import-warning = Komandų eilutėje įvestoje eilutėje gali būti slapt
 history-imported = Importuota FAR komandų istorijos eilučių: { $count }
 sites-import-registry = registras
 key-video = Vaizd.
+opt-editor-remember = Įsiminti vietą faile

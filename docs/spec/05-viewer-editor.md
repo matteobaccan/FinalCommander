@@ -1439,6 +1439,10 @@ the scan and the block guides so that both are worked out again from the first l
 is remembered per file in the state file's `[[seen]]` row for that path (`syntax`: a
 syntax's name, `-` for plain text, absent for "by name"), beside the code page and the
 position the viewer keeps there (§1.12) and under the same `viewer.remember` setting. The
+editor's own place in the file — cursor line and column and first visible line — is kept on
+the same row as `edit`, under `editor.remember` (on by default, FAR's *Save file position*):
+written when the editor closes, applied when it opens, clamped to the file as it is then, and
+never touched by the viewer. The
 viewer rewriting that row when it closes the file keeps the editor's choice. The viewer
 itself still goes by the name. The classes are `keyword`, `type`, `string`, `number`,
 `comment`, `preproc`, `tag`, `attr`, `entity`, `function`; each is a `syntax.*` theme key, and
