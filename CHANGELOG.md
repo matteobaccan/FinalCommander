@@ -25,6 +25,8 @@ Notable changes, newest first. The format follows
   which opens Word — kept the command line busy until that program was closed: the next
   `Enter` or `Alt+Enter` was refused as a command already running. The line is done when
   its own process is; what it started holds the pipes, not the program.
+- `serde_json` 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650 (JSON validation skipped
+  for a `RawValue` read from a map, and a stack overflow on deeply nested untrusted input).
 
 ## [0.49.0] — 2026-12-04
 
