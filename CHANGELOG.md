@@ -19,6 +19,13 @@ Notable changes, newest first. The format follows
   (`editor.remember`, on by default; *Options → Editor settings*). A file made shorter since
   opens on its last line, and reading a file with `F3` does not move the editor's place.
 
+### Fixed
+
+- A line that started a program and left it running — a `.doc` typed on the command line,
+  which opens Word — kept the command line busy until that program was closed: the next
+  `Enter` or `Alt+Enter` was refused as a command already running. The line is done when
+  its own process is; what it started holds the pipes, not the program.
+
 ## [0.49.0] — 2026-12-04
 
 Coming from FAR in one step, and what a week of use on real machines turned up. *Import

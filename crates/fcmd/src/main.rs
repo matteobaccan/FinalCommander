@@ -3225,7 +3225,7 @@ fn run_shell(
     let mut partial: Vec<u8> = Vec::new();
     let mut truncated = false;
     let streaming = into.is_none();
-    for chunk in arriving {
+    let mut take = |chunk: Vec<u8>| {
         if bytes.len() + chunk.len() > MAX_OUTPUT {
             truncated = true;
             if !streaming {
@@ -3233,11 +3233,11 @@ fn run_shell(
                 let room = MAX_OUTPUT.saturating_sub(bytes.len());
                 bytes.extend_from_slice(&chunk[..room]);
             }
-            continue;
+            return;
         }
         if !streaming {
             bytes.extend_from_slice(&chunk);
-            continue;
+            return;
         }
         bytes.extend_from_slice(&chunk);
         partial.extend_from_slice(&chunk);
@@ -3245,15 +3245,56 @@ fn run_shell(
             let whole: Vec<u8> = partial.drain(..=at).collect();
             report(String::from_utf8_lossy(&whole).into_owned());
         }
+    };
+    // The line is done when its process is, not when its pipes close. A program it started
+    // and left running inherits them and keeps them open for as long as it runs — Word for
+    // a `.doc` typed on the line, `sleep 60 &` in a shell — and waiting for the pipes made the
+    // next command wait for Word to be closed (reported 7 December 2026). So once the process
+    // has gone, what it printed is read for a moment longer and the line is finished; the
+    // pumps are left to end on their own when the last holder lets go.
+    use std::sync::mpsc::RecvTimeoutError;
+    let tick = std::time::Duration::from_millis(100);
+    let mut exited = None;
+    let mut closed = false;
+    loop {
+        match arriving.recv_timeout(tick) {
+            Ok(chunk) => take(chunk),
+            Err(RecvTimeoutError::Disconnected) => {
+                closed = true;
+                break;
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                if let Ok(Some(done)) = child.try_wait() {
+                    loop {
+                        match arriving.recv_timeout(2 * tick) {
+                            Ok(chunk) => take(chunk),
+                            Err(RecvTimeoutError::Disconnected) => {
+                                closed = true;
+                                break;
+                            }
+                            Err(RecvTimeoutError::Timeout) => break,
+                        }
+                    }
+                    exited = Some(done);
+                    break;
+                }
+            }
+        }
     }
-    for pump in pumps {
-        let _ = pump.join();
+    drop(take);
+    if closed {
+        for pump in pumps {
+            let _ = pump.join();
+        }
     }
     // A last line with no newline after it is still a line.
     if streaming && !partial.is_empty() {
         report(String::from_utf8_lossy(&partial).into_owned());
     }
-    let status = child.wait().ok().and_then(|s| s.code());
+    let status = match exited {
+        Some(done) => done.code(),
+        None => child.wait().ok().and_then(|s| s.code()),
+    };
 
     if let Some(path) = into {
         let text = String::from_utf8_lossy(&bytes).into_owned();
@@ -6190,6 +6231,30 @@ mod tests {
             "a large compressed tar waits for F3"
         );
     }
+    /// A line is done when its process is, even when something it started keeps the pipes:
+    /// Word opened for a `.doc` typed on the line held them for as long as it was open, and
+    /// the next command was refused as one already running (reported 7 December 2026). A
+    /// `sleep` left in the background holds them the same way.
+    #[test]
+    #[cfg(unix)]
+    fn a_line_ends_with_its_process_not_with_what_it_left_running() {
+        use std::sync::Mutex;
+
+        let seen: Mutex<Vec<String>> = Mutex::new(Vec::new());
+        let cwd = std::env::current_dir().unwrap();
+        let started = std::time::Instant::now();
+        let (_, status) = run_shell("echo started; sleep 20 &", &cwd, None, &|text| {
+            seen.lock().unwrap().push(text)
+        });
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(10),
+            "waited {:?} for what the line left running",
+            started.elapsed()
+        );
+        assert_eq!(status, Some(0));
+        assert!(seen.lock().unwrap().concat().contains("started"));
+    }
+
     /// A shell that is not there is named, with the setting that names it; the line it was
     /// to run is said as what did not happen, not as what is missing (issue 43: every line
     /// came back "cmd: program not found" because `pwsh` was not installed).
