@@ -15808,7 +15808,17 @@ impl App {
             Parsed::Empty => {}
             Parsed::Internal(internal) => self.run_internal(internal),
             Parsed::Prefix(prefix) => self.run_prefix(prefix),
-            Parsed::Shell(line) => self.run_shell(line, None),
+            Parsed::Shell(line) => {
+                // A document on its own on the line — the name `Ctrl+Enter` put there — is
+                // opened the way `Enter` opens it, with `start`, which hands it over and
+                // returns. Given to `cmd` as it is, the line waited for Excel to be closed,
+                // and the next one was refused as "a command is running" (the author,
+                // 9 December 2026).
+                let opened = document_on_line(&line, &local, cfg!(windows)).map(|file| {
+                    fcmd_config::desktop_open_command().replace("{file}", &expand::quote(&file))
+                });
+                self.run_shell(opened.unwrap_or(line), None)
+            }
         }
     }
 
@@ -35343,6 +35353,32 @@ fn offset_at_line(editor: &Editor, line: usize) -> u64 {
 }
 
 /// A sort key by the name the state file keeps it under.
+/// The file a command line names and nothing else, when it is a document rather than a
+/// program — `report.xlsx`, `"Q3 report.xlsx"`, `C:\\data\\a.docx` — on a system where such
+/// a line is a request to open it (Windows). `None` for anything else: a program, a name
+/// with arguments after it, a file that is not there, or another system.
+fn document_on_line(line: &str, cwd: &std::path::Path, windows: bool) -> Option<String> {
+    if !windows {
+        return None;
+    }
+    let line = line.trim();
+    let name = match line.strip_prefix('"').and_then(|l| l.strip_suffix('"')) {
+        Some(inner) if !inner.contains('"') => inner,
+        Some(_) => return None,
+        None if line.contains(char::is_whitespace) || line.contains('"') => return None,
+        None => line,
+    };
+    let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
+    if matches!(
+        ext.as_str(),
+        "exe" | "com" | "bat" | "cmd" | "ps1" | "msc" | "cpl" | "lnk"
+    ) {
+        return None;
+    }
+    let path = cwd.join(name);
+    path.is_file().then(|| path.to_string_lossy().into_owned())
+}
+
 pub(crate) fn sort_key_named(s: &str) -> Option<SortKey> {
     sort_key(s)
 }
@@ -42782,6 +42818,34 @@ run = ["echo one", "echo two", "echo three"]
         assert!(app.status.contains("size"), "{}", app.status);
         // biggest first now
         assert_eq!(app.panel().listing.row(2).unwrap().name_str(), "c.rs");
+    }
+
+    /// A document alone on the command line is opened with `start`, which returns, rather
+    /// than handed to `cmd`, which waits for the program — so a second one can be opened
+    /// while the first is still open. Programs, arguments and missing files are left alone,
+    /// and so is every system but Windows.
+    #[test]
+    fn a_document_alone_on_the_line_is_opened_not_waited_for() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.xlsx", "Q3 report.xlsx", "tool.exe", "run.bat"] {
+            std::fs::write(dir.path().join(name), b"x").unwrap();
+        }
+        let at = |name: &str| Some(dir.path().join(name).to_string_lossy().into_owned());
+        let doc = |line: &str| document_on_line(line, dir.path(), true);
+        assert_eq!(doc("a.xlsx"), at("a.xlsx"));
+        assert_eq!(doc("  a.xlsx "), at("a.xlsx"));
+        assert_eq!(doc("\"Q3 report.xlsx\""), at("Q3 report.xlsx"));
+        assert_eq!(
+            doc("Q3 report.xlsx"),
+            None,
+            "two words are a command and an argument"
+        );
+        assert_eq!(doc("tool.exe"), None);
+        assert_eq!(doc("run.bat"), None);
+        assert_eq!(doc("a.xlsx /x"), None);
+        assert_eq!(doc("missing.xlsx"), None);
+        assert_eq!(doc("dir"), None);
+        assert_eq!(document_on_line("a.xlsx", dir.path(), false), None);
     }
 
     /// Changing the order keeps the cursor on the file it was on, wherever that file lands

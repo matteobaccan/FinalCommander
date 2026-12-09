@@ -4,6 +4,15 @@ Notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [semantic versioning](https://semver.org/), which before 1.0 means anything may still move.
 
+## [Unreleased]
+
+### Fixed
+
+- On Windows a document alone on the command line — the name `Ctrl+Enter` puts there, then
+  `Enter` — is opened with `start`, as `Enter` on the panel opens it. Handed to `cmd` as it
+  was, the line waited for Excel to be closed, and a second workbook was refused with *a
+  command is already running*. Programs, and a name with arguments after it, run as before.
+
 ## [0.50.1] — 2026-12-09
 
 Brought forward on the same day, to be used at once. A search that reaches the end of the
