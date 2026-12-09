@@ -4,7 +4,12 @@ Notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [semantic versioning](https://semver.org/), which before 1.0 means anything may still move.
 
-## [Unreleased]
+## [0.50.1] — 2026-12-09
+
+Brought forward on the same day, to be used at once. A search that reaches the end of the
+file asks whether to go on from the start, as FAR does, in the viewer, the editor and the
+hex editor alike — and the question is now seen over the viewer, where it was open with
+nothing drawn. A new sort order keeps the cursor on the file it was on.
 
 ### Changed
 
