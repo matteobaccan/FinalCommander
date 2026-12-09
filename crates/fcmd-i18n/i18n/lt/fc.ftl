@@ -1937,7 +1937,6 @@ sync-report-not-done = Neatlikta, nes ankstesnis žingsnis nepavyko arba buvo su
 menu-sync-saved = Išsaugoti sinchronizavimai
 
 # hex editor search
-hex-search-wrapped = `{ $query }`: rasta pradėjus iš naujo nuo kito failo galo
 hex-replace-title = Pakeisti
 hex-replace-with = Pakeisti į
 btn-replace = Pakeisti
@@ -2283,3 +2282,10 @@ history-imported = Importuota FAR komandų istorijos eilučių: { $count }
 sites-import-registry = registras
 key-video = Vaizd.
 opt-editor-remember = Įsiminti vietą faile
+
+# The search reached the end of the text
+btn-continue = Tęsti
+search-wrap-end = Pasiekta dokumento pabaiga
+search-wrap-start = Pasiekta dokumento pradžia
+search-wrap-from-start = Tęsti nuo dokumento pradžios?
+search-wrap-from-end = Tęsti nuo dokumento pabaigos?

@@ -1916,7 +1916,6 @@ sync-report-not-done = Nem történt meg, mert egy korábbi lépés hibázott va
 menu-sync-saved = Mentett szinkronizálások
 
 # hex editor search
-hex-search-wrapped = `{ $query }`: a fájl másik végéről újrakezdve megtalálva
 hex-replace-title = Csere
 hex-replace-with = Csere erre
 btn-replace = Csere
@@ -2257,3 +2256,10 @@ history-imported = { $count } sor importálva a FAR parancselőzményeiből
 sites-import-registry = a beállításjegyzék
 key-video = Video
 opt-editor-remember = Fájlpozíció mentése
+
+# The search reached the end of the text
+btn-continue = Folytatás
+search-wrap-end = Elérte a dokumentum végét
+search-wrap-start = Elérte a dokumentum elejét
+search-wrap-from-start = Folytatja a dokumentum elejétől?
+search-wrap-from-end = Folytatja a dokumentum végétől?

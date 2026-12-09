@@ -1844,7 +1844,6 @@ sync-report-not-done = 未执行，因为之前的步骤失败或被停止：{ $
 menu-sync-saved = 已保存的同步
 
 # hex editor search
-hex-search-wrapped = `{ $query }`：从文件另一端重新开始后找到
 hex-replace-title = 替换
 hex-replace-with = 替换为
 btn-replace = 替换
@@ -2169,3 +2168,10 @@ history-imported = 已导入 FAR 命令历史 { $count } 条
 sites-import-registry = 注册表
 key-video = 窗口
 opt-editor-remember = 保存文件位置
+
+# The search reached the end of the text
+btn-continue = 继续
+search-wrap-end = 已到达文档末尾
+search-wrap-start = 已到达文档开头
+search-wrap-from-start = 从文档开头继续？
+search-wrap-from-end = 从文档末尾继续？

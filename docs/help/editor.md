@@ -9,7 +9,9 @@ line.
 `F7` opens the same search dialog the viewer has — text, hex or a regular expression, case,
 whole words, forwards or backwards — with one button more. **All matches** lists every line
 that has a hit, with its number: type to narrow the list, `Enter` goes to the line, and
-`Shift+F7` goes on from there like after any other search. What a search found is the block, drawn black on yellow until it is moved or a block is marked by hand (`editor.found.fg`, `editor.found.bg`). *Whole words only* means the hit is
+`Shift+F7` goes on from there like after any other search. A search that reaches the end of
+the file asks, as FAR does, whether to continue from the beginning (from the end, going
+backwards); `Esc` leaves the cursor where it was. What a search found is the block, drawn black on yellow until it is moved or a block is marked by hand (`editor.found.fg`, `editor.found.bg`). *Whole words only* means the hit is
 not a piece of a longer word: no letter, digit or underscore stands right before it or right
 after it. That is true of `set` in `set = 1` and not in `offset`, and it works for something
 that is not a word at all, like `++`.
@@ -176,7 +178,7 @@ them: offset, old byte, new byte. `Ctrl+Z` takes one back. `F2` writes, atomical
 `F7` searches the bytes with the same dialog: as text, as hex bytes — `DE AD ?? EF`, where `??`
 is any byte — or as a regular expression. What is found is marked and the cursor goes to it;
 `Shift+F7` finds the next one and `Alt+F7` the one before, and a search that runs off one end
-of the file starts again from the other and says so. A file of any size is searched a piece
+of the file asks whether to go on from the other, as the text editor does. A file of any size is searched a piece
 at a time, never loaded whole.
 
 `Ctrl+F7` (or `F8`) replaces. The replacement is typed the way the search was — hex for hex,

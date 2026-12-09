@@ -1892,7 +1892,6 @@ sync-report-not-done = Не выполнено, потому что предыд
 menu-sync-saved = Сохранённые синхронизации
 
 # hex editor search
-hex-search-wrapped = `{ $query }`: найдено после перехода к другому концу файла
 hex-replace-title = Замена
 hex-replace-with = Заменить на
 btn-replace = Заменить
@@ -2221,3 +2220,10 @@ history-imported = Импортировано строк истории кома
 sites-import-registry = реестр
 key-video = Видео
 opt-editor-remember = Сохранять позицию в файле
+
+# The search reached the end of the text
+btn-continue = Продолжить
+search-wrap-end = Достигнут конец документа
+search-wrap-start = Достигнуто начало документа
+search-wrap-from-start = Продолжить с начала документа?
+search-wrap-from-end = Продолжить с конца документа?

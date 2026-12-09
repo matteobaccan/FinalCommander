@@ -1933,7 +1933,6 @@ sync-report-not-done = Neprovedeno, protože dřívější krok selhal nebo byl 
 menu-sync-saved = Uložené synchronizace
 
 # hex editor search
-hex-search-wrapped = `{ $query }`: nalezeno po novém začátku z druhého konce souboru
 hex-replace-title = Nahradit
 hex-replace-with = Nahradit čím
 btn-replace = Nahradit
@@ -2278,3 +2277,10 @@ history-imported = Importováno řádků historie příkazů FAR: { $count }
 sites-import-registry = registr
 key-video = Video
 opt-editor-remember = Ukládat pozici v souboru
+
+# The search reached the end of the text
+btn-continue = Pokračovat
+search-wrap-end = Dosažen konec dokumentu
+search-wrap-start = Dosažen začátek dokumentu
+search-wrap-from-start = Pokračovat od začátku dokumentu?
+search-wrap-from-end = Pokračovat od konce dokumentu?

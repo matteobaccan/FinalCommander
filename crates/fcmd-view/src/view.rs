@@ -3380,6 +3380,29 @@ impl Viewer {
         self.step(backwards, cancel)
     }
 
+    /// The search that went off the end, made again from the other end of the file: from
+    /// its start forwards, or from its end backwards. Where it was reading stays as it was
+    /// when there is still nothing to find.
+    pub fn find_from_edge(&mut self, backwards: bool, cancel: &CancelToken) -> bool {
+        let kept = (self.top, self.top_sub, self.last_match, self.rendered_match);
+        self.last_match = None;
+        self.rendered_match = None;
+        self.top_sub = 0;
+        self.top = 0;
+        if backwards {
+            // Past the last row: a rendered document counts its rows, not its bytes.
+            self.top = match self.mode {
+                Mode::Markdown => u64::MAX,
+                _ => self.source.len(),
+            };
+        }
+        let found = self.find_again(backwards, cancel);
+        if !found {
+            (self.top, self.top_sub, self.last_match, self.rendered_match) = kept;
+        }
+        found
+    }
+
     fn step(&mut self, backwards: bool, cancel: &CancelToken) -> bool {
         let Some(pattern) = self.pattern.clone() else {
             return false;

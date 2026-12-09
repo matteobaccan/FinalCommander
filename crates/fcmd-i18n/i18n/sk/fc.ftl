@@ -1934,7 +1934,6 @@ sync-report-not-done = Nevykonané, lebo skorší krok zlyhal alebo bol zastaven
 menu-sync-saved = Uložené synchronizácie
 
 # hex editor search
-hex-search-wrapped = `{ $query }`: nájdené po začatí od druhého konca súboru
 hex-replace-title = Nahradiť
 hex-replace-with = Nahradiť čím
 btn-replace = Nahradiť
@@ -2279,3 +2278,10 @@ history-imported = Importovaných riadkov histórie príkazov FAR: { $count }
 sites-import-registry = register
 key-video = Video
 opt-editor-remember = Ukladať pozíciu v súbore
+
+# The search reached the end of the text
+btn-continue = Pokračovať
+search-wrap-end = Dosiahnutý koniec dokumentu
+search-wrap-start = Dosiahnutý začiatok dokumentu
+search-wrap-from-start = Pokračovať od začiatku dokumentu?
+search-wrap-from-end = Pokračovať od konca dokumentu?

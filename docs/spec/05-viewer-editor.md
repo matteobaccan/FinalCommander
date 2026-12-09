@@ -111,6 +111,15 @@ week, which is why it is a setting and not a rule.
   `Alt+F7` navigate. Search runs in the background on a copy of the window reader so the UI
   keeps scrolling, with a progress indicator on big files.
 - Search history shared with the editor and the find tool.
+- **The end of the text is a question, not a wrap.** A search — the dialog's or a repeated
+  one — that reaches the end of the file (its start, going backwards) asks, as FAR does,
+  *End of the document reached — Continue from the beginning of the document?* with the
+  query below; `Continue` searches again from the other end, `Esc` leaves the screen where
+  it was, and a query found nowhere is then said on the status line. The viewer, the text
+  editor and the hex editor ask the same question (`ConfirmAction::SearchWrap`, with
+  `Viewer::find_from_edge`, `Editor::find_to_edge`/`find_from_edge`, `HexEdit::find_from_edge`).
+  The incremental search (`Ctrl+S`) and `Ctrl+F3` still go round without asking:
+  they are walks, not questions.
 - **One file here, many files there.** A pattern that is worth running on one file is usually
   worth running on a tree, so the hex pattern and the regular expression are the same objects
   the find tool takes (SPEC 06 §1), and the hit list is the same list. The viewer does not grow

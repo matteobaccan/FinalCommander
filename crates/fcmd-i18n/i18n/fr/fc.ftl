@@ -1906,7 +1906,6 @@ sync-report-not-done = Non faits, parce qu'une étape précédente a échoué ou
 menu-sync-saved = Synchronisations enregistrées
 
 # hex editor search
-hex-search-wrapped = `{ $query }` : trouvé en repartant de l'autre bout du fichier
 hex-replace-title = Remplacer
 hex-replace-with = Remplacer par
 btn-replace = Remplacer
@@ -2247,3 +2246,10 @@ history-imported = { $count } lignes de l'historique des commandes de FAR import
 sites-import-registry = le registre
 key-video = Vidéo
 opt-editor-remember = Enregistrer la position dans le fichier
+
+# The search reached the end of the text
+btn-continue = Continuer
+search-wrap-end = Fin du document atteinte
+search-wrap-start = Début du document atteint
+search-wrap-from-start = Continuer depuis le début du document ?
+search-wrap-from-end = Continuer depuis la fin du document ?

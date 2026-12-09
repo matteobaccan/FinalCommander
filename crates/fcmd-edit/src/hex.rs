@@ -596,6 +596,21 @@ impl HexEdit {
         Ok(Some(hit))
     }
 
+    /// The search that went off the end, made again from the other end of the file: from
+    /// its first byte forwards, or from its last backwards. Nothing moves when there is
+    /// still nothing to find.
+    pub fn find_from_edge(&mut self, query: &str, backwards: bool) -> Result<Option<Hit>> {
+        let (cursor, block) = (self.cursor, self.block);
+        self.block = None;
+        self.cursor = if backwards { self.len } else { 0 };
+        let found = self.find(query, backwards, false);
+        if !matches!(found, Ok(Some(_))) {
+            self.cursor = cursor;
+            self.block = block;
+        }
+        found
+    }
+
     /// The last search once more, in either direction.
     pub fn find_again(&mut self, backwards: bool) -> Result<Option<Hit>> {
         match self.last_search.clone() {
@@ -1436,6 +1451,13 @@ mod tests {
         assert_eq!(e.find("ab", false, false).unwrap(), None);
         assert_eq!(e.cursor, 9, "and a search that found nothing moved nothing");
         assert_eq!(e.find("nowhere", false, true).unwrap(), None);
+
+        // Asked to start again from the other end, it does, and moves nothing when
+        // there is still nothing.
+        assert_eq!(e.find_from_edge("ab", false).unwrap().unwrap().at, 0);
+        assert_eq!(e.find_from_edge("ab", true).unwrap().unwrap().at, 8);
+        assert_eq!(e.find_from_edge("zz", false).unwrap(), None);
+        assert_eq!(e.cursor, 8);
     }
 
     /// The file is read a window at a time, so the match that matters is the one lying

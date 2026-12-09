@@ -1940,7 +1940,6 @@ sync-report-not-done = Не выканана, бо папярэдні крок �
 menu-sync-saved = Захаваныя сінхранізацыі
 
 # hex editor search
-hex-search-wrapped = `{ $query }`: знойдзена, пачаўшы зноў з іншага канца файла
 hex-replace-title = Замена
 hex-replace-with = Замяніць на
 btn-replace = Замяніць
@@ -2286,3 +2285,10 @@ history-imported = Імпартавана радкоў гісторыі кама
 sites-import-registry = рэестр
 key-video = Відэа
 opt-editor-remember = Захоўваць пазіцыю ў файле
+
+# The search reached the end of the text
+btn-continue = Працягнуць
+search-wrap-end = Дасягнуты канец дакумента
+search-wrap-start = Дасягнуты пачатак дакумента
+search-wrap-from-start = Працягнуць з пачатку дакумента?
+search-wrap-from-end = Працягнуць з канца дакумента?

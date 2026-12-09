@@ -1844,8 +1844,39 @@ impl Editor {
         self.found = self.block;
     }
 
-    /// Find `query` from just after the cursor (or before it, going backwards).
+    /// Find `query` from just after the cursor (or before it, going backwards), going round
+    /// the end of the text to its start (or the other way) when there is no more of it.
     pub fn find(&mut self, query: &str, backwards: bool) -> Result<bool, EditorError> {
+        self.find_in(query, backwards, true)
+    }
+
+    /// The same, stopping at the end of the text (or at its start, going backwards): the
+    /// search the dialog and `Shift+F7` make, which ask before they go round.
+    pub fn find_to_edge(&mut self, query: &str, backwards: bool) -> Result<bool, EditorError> {
+        self.find_in(query, backwards, false)
+    }
+
+    /// The search that went off the end, made again from the other end of the text: from
+    /// its first character forwards, or from its last backwards. Nothing moves when
+    /// there is still nothing to find.
+    pub fn find_from_edge(&mut self, query: &str, backwards: bool) -> Result<bool, EditorError> {
+        let (cursor, block) = (self.cursor, self.block);
+        self.block = None;
+        self.cursor = if backwards {
+            let last = self.buffer.len().saturating_sub(1);
+            Position::new(last, self.buffer.line(last).chars().count())
+        } else {
+            Position::new(0, 0)
+        };
+        let found = self.find_in(query, backwards, false);
+        if !matches!(found, Ok(true)) {
+            self.cursor = cursor;
+            self.block = block;
+        }
+        found
+    }
+
+    fn find_in(&mut self, query: &str, backwards: bool, wrap: bool) -> Result<bool, EditorError> {
         let re = self.compile(query)?;
         self.last_search = Some(query.to_string());
         let lines = self.buffer.len();
@@ -1863,6 +1894,16 @@ impl Editor {
         };
 
         for step in 0..=lines {
+            // Without going round, the search ends with the text.
+            if !wrap
+                && (if backwards {
+                    step > self.cursor.line
+                } else {
+                    self.cursor.line + step >= lines
+                })
+            {
+                break;
+            }
             let line = if backwards {
                 (self.cursor.line + lines - step) % lines
             } else {
@@ -3118,6 +3159,27 @@ mod tests {
         e.move_line(true).unwrap();
         assert_eq!(e.buffer.to_text(), "one\ntwo\none\nthree\n");
         assert_eq!(e.cursor.line, 2);
+    }
+
+    #[test]
+    fn find_to_edge_stops_and_find_from_edge_starts_again() {
+        let mut e = editor("foo one\nfoo two\n");
+        assert!(e.find_to_edge("foo", false).unwrap());
+        assert_eq!(e.cursor.line, 0);
+        assert!(e.find_to_edge("foo", false).unwrap());
+        assert_eq!(e.cursor.line, 1);
+        // The end: nothing more, and nothing moved.
+        assert!(!e.find_to_edge("foo", false).unwrap());
+        assert_eq!(e.cursor.line, 1);
+        assert!(e.find_from_edge("foo", false).unwrap());
+        assert_eq!((e.cursor.line, e.cursor.col), (0, 0));
+        // Backwards from the first: the start, then from the end the last.
+        assert!(!e.find_to_edge("foo", true).unwrap());
+        assert!(e.find_from_edge("foo", true).unwrap());
+        assert_eq!(e.cursor.line, 1);
+        // Nowhere at all: the cursor stays.
+        assert!(!e.find_from_edge("zzz", false).unwrap());
+        assert_eq!(e.cursor.line, 1);
     }
 
     #[test]

@@ -1933,7 +1933,6 @@ sync-report-not-done = Nie wykonano, bo wcześniejszy krok się nie powiódł lu
 menu-sync-saved = Zapisane synchronizacje
 
 # hex editor search
-hex-search-wrapped = `{ $query }`: znaleziono po rozpoczęciu od drugiego końca pliku
 hex-replace-title = Zamień
 hex-replace-with = Zamień na
 btn-replace = Zamień
@@ -2278,3 +2277,10 @@ history-imported = Zaimportowano wierszy historii poleceń FAR: { $count }
 sites-import-registry = rejestr
 key-video = Wideo
 opt-editor-remember = Zapamiętuj pozycję w pliku
+
+# The search reached the end of the text
+btn-continue = Kontynuuj
+search-wrap-end = Osiągnięto koniec dokumentu
+search-wrap-start = Osiągnięto początek dokumentu
+search-wrap-from-start = Kontynuować od początku dokumentu?
+search-wrap-from-end = Kontynuować od końca dokumentu?

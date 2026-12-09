@@ -2458,6 +2458,9 @@ enum Which {
 /// What a confirmation will do on `Enter`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ConfirmAction {
+    /// The search in the viewer or the editor reached the end of the text (the start,
+    /// going backwards): go on from the other end, as FAR asks before it does.
+    SearchWrap { query: String, backwards: bool },
     /// Start this file operation.
     ///
     /// Boxed, and clippy is right to ask: a `JobSpec` carries the sources, the target and
@@ -2574,6 +2577,7 @@ impl ConfirmAction {
             ConfirmAction::TrashPurge { .. } => "btn-delete",
             ConfirmAction::RemoveStartup { .. } => "btn-delete",
             ConfirmAction::ImportHistory(_) => "btn-import",
+            ConfirmAction::SearchWrap { .. } => "btn-continue",
             #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
             ConfirmAction::Registry(ask) => match ask.work {
                 regpanel::RegWork::DeleteValue { .. } | regpanel::RegWork::DeleteKey { .. } => {
@@ -6884,6 +6888,9 @@ impl App {
                         self.clear_history(kind, side, &filter)
                     }
                     ConfirmAction::ImportHistory(lines) => self.import_history(lines),
+                    ConfirmAction::SearchWrap { query, backwards } => {
+                        self.search_from_edge(query, backwards)
+                    }
                     ConfirmAction::DiscardEdits => {
                         self.editor_parked = None;
                         self.remote_edit = None;
@@ -7166,24 +7173,14 @@ impl App {
     fn hex_find(&mut self, query: &str, backwards: bool) {
         let rows = self.editor_size.1.max(1) as usize;
         let found = self.mode.hex_mut().map(|editor| {
-            let found = editor.find(query, backwards, true);
+            let found = editor.find(query, backwards, false);
             editor.scroll_into_view(rows);
             found
         });
         match found {
-            Some(Ok(Some(hit))) if hit.wrapped => {
-                let msg = self
-                    .i18n
-                    .t_args("hex-search-wrapped", &[("query", query.into())]);
-                self.set_status(msg);
-            }
             Some(Ok(Some(_))) | None => {}
-            Some(Ok(None)) => {
-                let msg = self
-                    .i18n
-                    .t_args("editor-not-found", &[("query", query.into())]);
-                self.set_error(msg);
-            }
+            // At the end of the file the question the viewer and the text editor ask.
+            Some(Ok(None)) => self.ask_search_wrap(query.to_string(), backwards),
             Some(Err(e)) => self.hex_error(e),
         }
     }
@@ -9005,12 +9002,7 @@ impl App {
                 });
                 match result {
                     Some(Ok(true)) => {}
-                    Some(Ok(false)) => {
-                        let msg = self
-                            .i18n
-                            .t_args("viewer-not-found", &[("query", query.into())]);
-                        self.set_error(msg);
-                    }
+                    Some(Ok(false)) => self.ask_search_wrap(query, false),
                     Some(Err(e)) => self.set_error(e.to_string()),
                     None => {}
                 }
@@ -14085,10 +14077,7 @@ impl App {
                     .unwrap_or(false);
                 if !found {
                     let query = self.last_search.clone().unwrap_or_default();
-                    let msg = self
-                        .i18n
-                        .t_args("viewer-not-found", &[("query", query.into())]);
-                    self.set_error(msg);
+                    self.ask_search_wrap(query, backwards);
                 }
             }
 
@@ -21176,12 +21165,7 @@ impl App {
             });
             match found {
                 Some(Ok(true)) => {}
-                Some(Ok(false)) => {
-                    let msg = self
-                        .i18n
-                        .t_args("viewer-not-found", &[("query", query.into())]);
-                    self.set_error(msg);
-                }
+                Some(Ok(false)) => self.ask_search_wrap(query, backwards),
                 Some(Err(e)) => self.set_error(e.to_string()),
                 None => {}
             }
@@ -21202,16 +21186,11 @@ impl App {
             let found = self
                 .mode
                 .editor_mut()
-                .map(|e| e.find(&query, backwards))
+                .map(|e| e.find_to_edge(&query, backwards))
                 .unwrap_or(Ok(false));
             match found {
                 Ok(true) => {}
-                Ok(false) => {
-                    let msg = self
-                        .i18n
-                        .t_args("editor-not-found", &[("query", query.into())]);
-                    self.set_error(msg);
-                }
+                Ok(false) => self.ask_search_wrap(query, backwards),
                 Err(e) => self.set_error(e.to_string()),
             }
         }
@@ -29705,6 +29684,7 @@ impl App {
         let (width, height) = self.editor_size;
         let mut message: Option<String> = None;
         let mut error: Option<String> = None;
+        let mut wrap: Option<bool> = None;
 
         match cmd {
             Command::EditorQuit => {
@@ -30066,8 +30046,11 @@ impl App {
                         return Ok(());
                     }
                     let backwards = cmd == Command::EditorSearchPrev;
-                    if !editor.find(&query, backwards).map_err(|e| e.to_string())? {
-                        return Err(format!("not-found:{query}"));
+                    if !editor
+                        .find_to_edge(&query, backwards)
+                        .map_err(|e| e.to_string())?
+                    {
+                        return Err(format!("search-wrap:{}", u8::from(backwards)));
                     }
                 }
                 _ => {}
@@ -30085,6 +30068,7 @@ impl App {
         match result {
             Ok(()) => {}
             // Message keys the editor hands back, resolved here where the catalogue lives.
+            Err(key) if key.starts_with("search-wrap:") => wrap = Some(key.ends_with('1')),
             Err(key) if key.starts_with("not-found:") => {
                 let query = key.trim_start_matches("not-found:").to_string();
                 message = Some(
@@ -30125,6 +30109,93 @@ impl App {
         }
         if let Some(text) = error {
             self.set_error(text);
+        }
+        if let Some(backwards) = wrap {
+            let query = self
+                .mode
+                .editor()
+                .and_then(|e| e.last_search.clone())
+                .unwrap_or_default();
+            self.ask_search_wrap(query, backwards);
+        }
+    }
+
+    /// The search reached the end of the text — or its start, going backwards — in the
+    /// viewer or the editor: ask whether to go on from the other end, with the screen
+    /// waiting under the question, rather than going round without a word and leaving the
+    /// reader to wonder why the line numbers went down.
+    fn ask_search_wrap(&mut self, query: String, backwards: bool) {
+        let (title, body) = if backwards {
+            ("search-wrap-start", "search-wrap-from-end")
+        } else {
+            ("search-wrap-end", "search-wrap-from-start")
+        };
+        let title = self.i18n.t(title);
+        let body = self.i18n.t(body);
+        let shown = format!("\"{query}\"");
+        match &self.mode {
+            Mode::Viewer(_) | Mode::Editor(_) | Mode::Hex(_) => self.park_front_screen(),
+            _ => return,
+        }
+        self.mode = Mode::Confirm(Confirm {
+            title,
+            lines: vec![body, shown],
+            action: ConfirmAction::SearchWrap { query, backwards },
+            button: 0,
+        });
+    }
+
+    /// `Continue` on that question: the same search, from the other end.
+    fn search_from_edge(&mut self, query: String, backwards: bool) {
+        self.restore_viewer();
+        self.restore_editor();
+        self.restore_hex();
+        if self.mode.hex().is_some() {
+            let rows = self.editor_size.1.max(1) as usize;
+            let found = self.mode.hex_mut().map(|editor| {
+                let found = editor.find_from_edge(&query, backwards);
+                editor.scroll_into_view(rows);
+                found
+            });
+            match found {
+                Some(Ok(Some(_))) | None => {}
+                Some(Ok(None)) => {
+                    let msg = self
+                        .i18n
+                        .t_args("editor-not-found", &[("query", query.into())]);
+                    self.set_error(msg);
+                }
+                Some(Err(e)) => self.hex_error(e),
+            }
+            return;
+        }
+        let found = if self.mode.viewer().is_some() {
+            Ok(self
+                .mode
+                .viewer_mut()
+                .is_some_and(|v| v.find_from_edge(backwards, &CancelToken::new())))
+        } else if let Some(editor) = self.mode.editor_mut() {
+            let found = editor.find_from_edge(&query, backwards);
+            let (width, height) = self.editor_size;
+            if let Some(editor) = self.mode.editor_mut() {
+                editor.scroll_into_view(height as usize, width as usize);
+            }
+            found
+        } else {
+            return;
+        };
+        match found {
+            Ok(true) => {}
+            Ok(false) => {
+                let key = if self.mode.viewer().is_some() {
+                    "viewer-not-found"
+                } else {
+                    "editor-not-found"
+                };
+                let msg = self.i18n.t_args(key, &[("query", query.into())]);
+                self.set_error(msg);
+            }
+            Err(e) => self.set_error(e.to_string()),
         }
     }
 
@@ -44453,12 +44524,15 @@ run = ["echo one", "echo two", "echo three"]
         assert_eq!(at(&app).0, 11);
         press(&mut app, "Shift+F7");
         assert_eq!(at(&app).0, 20);
-        app.status.clear();
+        // Off the end it asks, as the viewer and the text editor do, and goes on from
+        // the start when told to.
         press(&mut app, "Shift+F7");
+        assert!(matches!(app.mode, Mode::Confirm(_)), "{:?}", app.mode);
+        press(&mut app, "Enter");
         assert_eq!(at(&app).0, 4);
-        assert!(app.status.contains("other end"), "{}", app.status);
         // `Alt+F7` is the same search the other way.
         press(&mut app, "Alt+F7");
+        press(&mut app, "Enter");
         assert_eq!(at(&app).0, 20);
         press(&mut app, "Alt+F7");
         assert_eq!(at(&app).0, 11);
@@ -44468,9 +44542,12 @@ run = ["echo one", "echo two", "echo three"]
         fill(&mut app, "search.what", "4d ?? 20 74 68");
         choose(&mut app, "hex");
         press(&mut app, "Enter");
+        // The cursor is on the only one, so it is found from the start, once asked.
+        press(&mut app, "Enter");
         assert_eq!(at(&app), (11, Some((11, 16))), "`MZ th`, whatever the Z is");
         press(&mut app, "F7");
         fill(&mut app, "search.what", "00 00");
+        press(&mut app, "Enter");
         press(&mut app, "Enter");
         assert!(app.status.contains("not found"), "{}", app.status);
         assert_eq!(at(&app).0, 11, "and nothing moved");
@@ -48522,6 +48599,92 @@ five
         assert_eq!(field(&again), "two");
     }
 
+    /// A search that reaches the end of the text asks, as FAR does, whether to go on from
+    /// the start — in the viewer and in the editor alike — and `Esc` leaves the screen as it
+    /// was (the author, 9 December 2026: it went round without a word in the editor and
+    /// stopped in the viewer).
+    #[test]
+    fn a_search_at_the_end_asks_before_going_on_from_the_start() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.txt"), b"alpha foo\nbeta\nfoo gamma\n").unwrap();
+        let mut app = app_on_disk(dir.path());
+        app.cfg.editor.remember = false;
+        let row = app.panels[0].listing.row_of_name("a.txt").unwrap();
+        app.panels[0].cursor_to(row);
+        let asked = |app: &App, back: bool| match &app.mode {
+            Mode::Confirm(c) => {
+                assert!(
+                    matches!(&c.action, ConfirmAction::SearchWrap { query, backwards }
+                        if query == "foo" && *backwards == back),
+                    "{:?}",
+                    c.action
+                );
+                assert!(c.lines.iter().any(|l| l.contains("foo")), "{:?}", c.lines);
+            }
+            other => panic!("no question: {other:?}"),
+        };
+
+        // The viewer.
+        press(&mut app, "F3");
+        press(&mut app, "F7");
+        type_text(&mut app, "foo");
+        press(&mut app, "Enter");
+        let at = |app: &App| {
+            app.mode
+                .viewer()
+                .and_then(|v| v.last_match)
+                .map(|m| m.offset)
+        };
+        assert_eq!(at(&app), Some(6));
+        press(&mut app, "Shift+F7");
+        assert_eq!(at(&app), Some(15));
+        press(&mut app, "Shift+F7");
+        asked(&app, false);
+        // `Esc`: the viewer as it was.
+        press(&mut app, "Esc");
+        assert_eq!(at(&app), Some(15));
+        press(&mut app, "Shift+F7");
+        asked(&app, false);
+        press(&mut app, "Enter");
+        assert_eq!(at(&app), Some(6));
+        // Backwards from the first one: from the end.
+        press(&mut app, "Alt+F7");
+        asked(&app, true);
+        press(&mut app, "Enter");
+        assert_eq!(at(&app), Some(15));
+        press(&mut app, "Esc");
+
+        // The editor.
+        press(&mut app, "F4");
+        press(&mut app, "F7");
+        type_text(&mut app, "foo");
+        press(&mut app, "Enter");
+        let line = |app: &App| app.mode.editor().map(|e| e.cursor.line);
+        assert_eq!(line(&app), Some(0));
+        press(&mut app, "Shift+F7");
+        assert_eq!(line(&app), Some(2));
+        press(&mut app, "Shift+F7");
+        asked(&app, false);
+        press(&mut app, "Esc");
+        assert_eq!(line(&app), Some(2));
+        press(&mut app, "Shift+F7");
+        press(&mut app, "Enter");
+        assert_eq!(line(&app), Some(0));
+        press(&mut app, "Alt+F7");
+        asked(&app, true);
+        press(&mut app, "Enter");
+        assert_eq!(line(&app), Some(2));
+
+        // Something that is nowhere: asked too, and then said, with the editor still there.
+        press(&mut app, "F7");
+        type_text(&mut app, "zzz");
+        press(&mut app, "Enter");
+        assert!(matches!(app.mode, Mode::Confirm(_)), "{:?}", app.mode);
+        press(&mut app, "Enter");
+        assert_eq!(line(&app), Some(2));
+        assert!(app.status.contains("zzz"), "{}", app.status);
+    }
+
     #[test]
     fn searching_in_the_viewer_finds_and_reports() {
         let dir = tempfile::tempdir().unwrap();
@@ -48548,11 +48711,14 @@ done
         assert_eq!(viewer.query(), Some("disk"));
         assert!(viewer.last_match.is_some(), "nothing was found");
 
-        // A query that is not there says so and keeps the viewer open.
+        // A query that is not there says so and keeps the viewer open — once the
+        // question about going on from the start has had its answer.
         press(&mut app, "F7");
         for c in ["z", "z", "z"] {
             press(&mut app, c);
         }
+        press(&mut app, "Enter");
+        assert!(matches!(app.mode, Mode::Confirm(_)), "{:?}", app.mode);
         press(&mut app, "Enter");
         assert!(app.status_error, "{}", app.status);
         assert!(app.status.contains("zzz"), "{}", app.status);
@@ -48618,6 +48784,9 @@ offset three
         press(&mut app, "Tab"); // Find next
         press(&mut app, "Tab"); // Find previous
         press(&mut app, "Enter");
+        // Nothing before the first whole `set`: the question, and `Esc` the viewer.
+        assert!(matches!(app.mode, Mode::Confirm(_)), "{:?}", app.mode);
+        press(&mut app, "Esc");
         assert!(app.mode.viewer().is_some(), "{:?}", app.mode);
     }
 
@@ -50499,8 +50668,10 @@ abcdefghij
         let editor = app.mode.editor().expect("the editor is back");
         assert_eq!(editor.cursor, fcmd_edit::Position::new(3, 5));
         assert_eq!(editor.block_text().as_deref(), Some("beta"));
-        // It was a search like any other: `Shift+F7` goes on from here, round to the top.
+        // It was a search like any other: `Shift+F7` goes on from here, round to the top
+        // once it has asked.
         press(&mut app, "Shift+F7");
+        press(&mut app, "Enter");
         assert_eq!(app.mode.editor().unwrap().cursor.line, 1);
 
         // The list opens on the first hit at or below the cursor, and Esc leaves it be.
@@ -54059,6 +54230,8 @@ abcdefghij
         for c in ["z", "z"] {
             press(&mut app, c);
         }
+        press(&mut app, "Enter");
+        assert!(matches!(app.mode, Mode::Confirm(_)), "{:?}", app.mode);
         press(&mut app, "Enter");
         assert!(app.status_error, "{}", app.status);
         assert!(app.mode.editor().is_some());

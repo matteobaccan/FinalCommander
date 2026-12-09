@@ -11,7 +11,8 @@ stessa riga.
 espressione regolare, maiuscole, parole intere, avanti o indietro — con un pulsante in più.
 **Tutte le occorrenze** elenca ogni riga che ne contiene una, con il suo numero: scrivendo si
 restringe l'elenco, `Enter` va alla riga, e `Shift+F7` prosegue da lì come dopo qualsiasi
-altra ricerca. Ciò che una ricerca trova è il blocco, disegnato nero su giallo finché non si
+altra ricerca. Una ricerca che arriva alla fine del file chiede, come FAR, se continuare
+dall'inizio (dalla fine, andando indietro); `Esc` lascia il cursore dov'era. Ciò che una ricerca trova è il blocco, disegnato nero su giallo finché non si
 sposta o non si marca un blocco a mano (`editor.found.fg`, `editor.found.bg`). *Solo parole intere* vuol dire che ciò che si trova non è un pezzo di una
 parola più lunga: subito prima e subito dopo non c'è una lettera, una cifra o un trattino
 basso. Vale per `set` in `set = 1` e non in `offset`, e funziona anche per qualcosa che una
@@ -183,7 +184,7 @@ uno. `F2` scrive, in modo atomico.
 `F7` cerca nei byte con la stessa finestra: come testo, come byte esadecimali — `DE AD ?? EF`,
 dove `??` è un byte qualsiasi — o come espressione regolare. Quello che viene trovato è marcato
 e il cursore ci va sopra; `Shift+F7` trova il successivo e `Alt+F7` il precedente, e una ricerca
-che esce da un capo del file riparte dall'altro e lo dice. Un file di qualsiasi dimensione è
+che esce da un capo del file chiede se ripartire dall'altro, come nell'editor di testo. Un file di qualsiasi dimensione è
 cercato un pezzo alla volta, mai caricato intero.
 
 `Ctrl+F7` (o `F8`) sostituisce. La sostituzione si scrive come la ricerca — esadecimale per

@@ -4,6 +4,17 @@ Notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [semantic versioning](https://semver.org/), which before 1.0 means anything may still move.
 
+## [Unreleased]
+
+### Changed
+
+- A search that reaches the end of the file — or its start, going backwards — asks, as FAR
+  does, *End of the document reached: continue from the beginning of the document?*, in the
+  viewer, the text editor and the hex editor alike. Before, the viewer stopped there with
+  *not found*, the text editor went round without a word and the hex editor went round and
+  said so afterwards. `Esc` leaves the screen where it was; a query that is nowhere in the
+  file is said once the question has had its answer.
+
 ## [0.50.0] — 2026-12-09
 
 A week of FAR habits put right. The editor opens a file where the cursor was left, as FAR's
