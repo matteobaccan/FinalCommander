@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.49.0 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.50.0 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.0 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,6 +208,11 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **0.50.0** — the Wednesday release: the editor's own place in a file (`editor.remember`,
+  an `edit` field on the seen-files row); the arrows always the panel's with the panels on;
+  a command line finished when its process exits, not when its pipes close (a program it
+  started, Word for a `.doc`, held them); `serde_json` 1.0.157 for two advisories, and
+  Renovate's 83 to 89.
 - **0.49.0** — cut on a Friday at the author's word (4 December): session import from the
   registry itself and FAR's command history; the found match in its own colour in every
   viewer mode; F10 confirmation on by default, Backspace no longer climbing, the other

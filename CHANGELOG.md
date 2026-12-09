@@ -4,13 +4,13 @@ Notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [semantic versioning](https://semver.org/), which before 1.0 means anything may still move.
 
-## [Unreleased]
+## [0.50.0] — 2026-12-09
 
-### Changed
-
-- With the panels on the screen `Up` and `Down` move the panel's cursor even with something
-  typed on the command line, as in FAR; they walked the command history then. The history
-  is `Ctrl+E` and `Ctrl+X` there, and the arrows walk it with the panels off (`Ctrl+O`).
+A week of FAR habits put right. The editor opens a file where the cursor was left, as FAR's
+*Save file position* does; with the panels on the screen the arrows always move the panel,
+whatever is typed on the command line; and a command that leaves a program running — a
+`.doc` that opens Word — no longer keeps the command line busy until that program is
+closed. Two advisories on `serde_json` are behind us.
 
 ### Added
 
@@ -18,6 +18,14 @@ Notable changes, newest first. The format follows
   column and the first line on the screen — as FAR's *Save file position* does
   (`editor.remember`, on by default; *Options → Editor settings*). A file made shorter since
   opens on its last line, and reading a file with `F3` does not move the editor's place.
+
+### Changed
+
+- With the panels on the screen `Up` and `Down` move the panel's cursor even with something
+  typed on the command line, as in FAR; they walked the command history then. The history
+  is `Ctrl+E` and `Ctrl+X` there, and the arrows walk it with the panels off (`Ctrl+O`).
+- Dependencies: `russh` 0.66.1, `memchr` 2.8.4, `rcgen` 0.14.12, `object` 0.41.1, and
+  `serde` 1.0.230 in place of a yanked version (Renovate's pull requests 83 to 89).
 
 ### Fixed
 
