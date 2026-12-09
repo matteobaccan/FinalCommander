@@ -13096,7 +13096,7 @@ impl App {
                 let panel = self.panel_mut();
                 panel.sort.toggle(key, allow);
                 let reverse = panel.sort.reverse;
-                panel.rebuild();
+                panel.resort();
                 // The two keys whose field is not in the listing: ask for it, as the views
                 // that show it do, and the answer sorts the panel again when it lands.
                 self.ask_for_descriptions(side);
@@ -13117,7 +13117,7 @@ impl App {
                 let before = self.look(side);
                 let panel = self.panel_mut();
                 panel.sort.reverse = !panel.sort.reverse;
-                panel.rebuild();
+                panel.resort();
                 self.remember_folder_look(side, before);
             }
             // FAR's `Group`: the bands `[[sort_group]]` cuts the listing into, on or off.
@@ -13127,7 +13127,7 @@ impl App {
                 let panel = self.panel_mut();
                 panel.sort.groups = !panel.sort.groups;
                 let (on, count) = (panel.sort.groups, panel.groups.len());
-                panel.rebuild();
+                panel.resort();
                 let msg = if count == 0 {
                     self.i18n.t("msg-sort-groups-none")
                 } else {
@@ -13172,7 +13172,7 @@ impl App {
                 let on = self.cfg.panel.dirs_first;
                 for panel in &mut self.panels {
                     panel.sort.dirs_first = on;
-                    panel.rebuild();
+                    panel.resort();
                 }
                 let msg = self.i18n.t(if on {
                     "msg-dirs-first-on"
@@ -13186,7 +13186,7 @@ impl App {
                 let on = self.cfg.panel.selected_first;
                 for panel in &mut self.panels {
                     panel.sort.selected_first = on;
-                    panel.rebuild();
+                    panel.resort();
                 }
                 let msg = self.i18n.t(if on {
                     "msg-selected-first-on"
@@ -25042,7 +25042,7 @@ impl App {
                 touched = true;
             }
             if touched {
-                panel.rebuild();
+                panel.resort();
             }
         }
         // The mouse is the terminal's business rather than a panel's, so it travels as a
@@ -28789,7 +28789,7 @@ impl App {
                     panel.sort.key = key;
                 }
                 let reversed = panel.sort.reverse;
-                panel.rebuild();
+                panel.resort();
                 let mut name = row.label.clone();
                 if reversed {
                     name.push_str(" ↓");
@@ -33724,7 +33724,7 @@ impl App {
         for panel in &mut self.panels {
             panel.groups = self.sort_groups.clone();
             panel.sort.groups = on;
-            panel.rebuild();
+            panel.resort();
         }
     }
 
@@ -42782,6 +42782,26 @@ run = ["echo one", "echo two", "echo three"]
         assert!(app.status.contains("size"), "{}", app.status);
         // biggest first now
         assert_eq!(app.panel().listing.row(2).unwrap().name_str(), "c.rs");
+    }
+
+    /// Changing the order keeps the cursor on the file it was on, wherever that file lands
+    /// — by key, the other way round, and from the list of orders — rather than on the row
+    /// number, which is another file once the order has changed (the author, 9 December
+    /// 2026).
+    #[test]
+    fn a_new_sort_order_keeps_the_cursor_on_its_file() {
+        let mut app = app();
+        let on = |app: &App| app.panel().current().map(|e| e.name_str().into_owned());
+        let row = app.panel().listing.row_of_name("c.rs").unwrap();
+        app.panel_mut().cursor_to(row);
+        for key in ["Ctrl+F6", "Ctrl+F6", "Ctrl+F4", "Ctrl+F3", "Ctrl+F5"] {
+            press(&mut app, key);
+            assert_eq!(on(&app).as_deref(), Some("c.rs"), "after {key}");
+        }
+        app.run(Command::PanelSortReverse);
+        assert_eq!(on(&app).as_deref(), Some("c.rs"));
+        app.run(Command::PanelDirsFirst);
+        assert_eq!(on(&app).as_deref(), Some("c.rs"));
     }
 
     #[test]

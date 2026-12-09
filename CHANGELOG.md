@@ -20,6 +20,10 @@ Notable changes, newest first. The format follows
 - A question asked over the viewer was open and answering keys with nothing on the screen
   but the key bar: only prompts and dialogs were drawn over the viewer, not questions. The
   search's *End of the document reached* is now seen, like every other question there.
+- Changing the order of a panel — `Ctrl+F3`…`Ctrl+F12`, the list of orders, reversing it,
+  folders first, selected first, the sort groups, the settings — kept the cursor on the
+  same row, which after the sort is another file. It now stays on the file it was on,
+  wherever that file lands.
 
 ## [0.50.0] — 2026-12-09
 
