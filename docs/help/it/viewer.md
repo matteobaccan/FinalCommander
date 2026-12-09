@@ -18,7 +18,9 @@ segnato, e le cinque che il programma gestisce da sé fin quando non ne segni ne
 cosa cercare, se è testo semplice, una sequenza di byte esadecimali o un'espressione regolare,
 se contano le maiuscole, se contano solo le parole intere — e poi *Trova successivo* o *Trova
 precedente*, perché sono la stessa domanda fatta due volte. `Shift+F7` e `Alt+F7` la ripetono
-avanti e indietro senza richiedere niente. La corrispondenza appena trovata ha un colore suo
+avanti e indietro senza richiedere niente. La finestra si apre sull'ultima ricerca fatta, ovunque
+sia stata fatta — nel visualizzatore, nell'editor o in una sessione precedente — e `Ctrl+Giù`
+sulla prima riga elenca le ricerche fatte prima, dalla più recente, per sceglierne una di nuovo. La corrispondenza appena trovata ha un colore suo
 (nero su giallo), le altre sullo schermo quello solito, così si vede che la ricerca si è
 spostata — in ogni modalità, compresi il dump e i byte esadecimali (chiavi del tema
 `viewer.found.fg` e `viewer.found.bg`). `F6` passa il file all'editor nello stesso punto. `Alt+F5` lo stampa (vedi *Stampare* nel capitolo sui file).

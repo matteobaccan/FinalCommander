@@ -10,10 +10,15 @@ A week of FAR habits put right. The editor opens a file where the cursor was lef
 *Save file position* does; with the panels on the screen the arrows always move the panel,
 whatever is typed on the command line; and a command that leaves a program running — a
 `.doc` that opens Word — no longer keeps the command line busy until that program is
-closed. Two advisories on `serde_json` are behind us.
+closed. `F7` opens on the last search, wherever it was made. Two advisories on
+`serde_json` are behind us.
 
 ### Added
 
+- `F7` in the viewer and the editor opens on the last search made anywhere: the viewer's is
+  the editor's too, and a run after this one still has it, from the search history in the
+  state file. It is there selected, so the first key typed replaces it, as in FAR; `Ctrl+Down`
+  on the first row lists the searches made before, newest first.
 - The editor opens a file where the cursor was left the last time it was edited — line,
   column and the first line on the screen — as FAR's *Save file position* does
   (`editor.remember`, on by default; *Options → Editor settings*). A file made shorter since

@@ -7128,6 +7128,20 @@ impl App {
         }
     }
 
+    /// What the search dialog opens on: what this viewer or editor last looked for, or else
+    /// the newest line of the search history — what was looked for last anywhere, in the
+    /// viewer, the editor or a run before this one, since the history is kept in the state
+    /// file (the author, 9 December 2026: `F7` should open on the last search).
+    fn search_default(&self, own: Option<String>) -> String {
+        own.filter(|s| !s.is_empty())
+            .or_else(|| {
+                self.field_history
+                    .get("search.what")
+                    .and_then(|lines| lines.first().cloned())
+            })
+            .unwrap_or_default()
+    }
+
     /// `F7` in the hex editor: the dialog the viewer and the text editor ask with, because
     /// it is the same question — what, written how, and which way.
     fn open_hex_search(&mut self) {
@@ -7135,7 +7149,7 @@ impl App {
             return;
         };
         let form = Form::search(
-            &editor.last_search.clone().unwrap_or_default(),
+            &self.search_default(editor.last_search.clone()),
             editor.search_mode.as_str(),
             !editor.search_case_insensitive,
             editor.search_whole_words,
@@ -13893,15 +13907,12 @@ impl App {
                     let title = self
                         .i18n
                         .t_args("viewer-prompt-search", &[("mode", "instructions".into())]);
-                    self.mode_prompt_over_viewer(
-                        PromptKind::ViewerSearch,
-                        title,
-                        self.last_search.clone().unwrap_or_default(),
-                    );
+                    let what = self.search_default(self.last_search.clone());
+                    self.mode_prompt_over_viewer(PromptKind::ViewerSearch, title, what);
                     return;
                 }
                 let form = Form::search(
-                    &self.last_search.clone().unwrap_or_default(),
+                    &self.search_default(self.last_search.clone()),
                     self.search_mode.as_str(),
                     !self.search_case_insensitive,
                     self.search_whole_words,
@@ -29730,9 +29741,7 @@ impl App {
             }
             Command::EditorSearch => {
                 let editor = self.mode.editor();
-                let text = editor
-                    .and_then(|e| e.last_search.clone())
-                    .unwrap_or_default();
+                let text = self.search_default(editor.and_then(|e| e.last_search.clone()));
                 let (mode, case, words) = editor
                     .map(|e| {
                         (
@@ -48456,6 +48465,61 @@ five
         // Off, every file opens at its top.
         app.cfg.editor.remember = false;
         assert_eq!(open(&mut app), (0, 0, 0));
+    }
+
+    /// `F7` opens on the last search wherever it was made — the viewer's is the editor's
+    /// too, and a run after this one still has it — and `Ctrl+Down` on the field lists the
+    /// searches made before, newest first, to run one again.
+    #[test]
+    fn f7_opens_on_the_last_search_and_the_searches_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.txt"), b"one foo\ntwo bar\n").unwrap();
+        let open_on = |app: &mut App| {
+            let row = app.panels[0].listing.row_of_name("a.txt").unwrap();
+            app.panels[0].cursor_to(row);
+        };
+        let field = |app: &App| match &app.mode {
+            Mode::Form(f) => f.text_value("search.what"),
+            other => panic!("no dialog: {other:?}"),
+        };
+        let mut app = app_on_disk(dir.path());
+        open_on(&mut app);
+        press(&mut app, "F3");
+        for what in ["bar", "foo"] {
+            press(&mut app, "F7");
+            for _ in 0..8 {
+                press(&mut app, "Backspace");
+            }
+            type_text(&mut app, what);
+            press(&mut app, "Enter");
+        }
+        press(&mut app, "Esc");
+        // The editor, which has searched nothing yet, opens on the viewer's last search.
+        press(&mut app, "F4");
+        press(&mut app, "F7");
+        assert_eq!(field(&app), "foo");
+        // And the earlier ones are a `Ctrl+Down` away, newest first.
+        press(&mut app, "Ctrl+Down");
+        let Mode::Pick(pick) = &app.mode else {
+            panic!("no history: {:?}", app.mode)
+        };
+        let rows: Vec<&str> = pick.rows.iter().map(|r| r.value.as_str()).collect();
+        assert_eq!(rows, ["foo", "bar"]);
+        press(&mut app, "Esc");
+        press(&mut app, "Esc");
+        press(&mut app, "Esc");
+
+        // A run after this one: the history comes back from the state file.
+        let kept = app.field_history.clone();
+        let mut again = app_on_disk(dir.path());
+        again.field_history = kept;
+        open_on(&mut again);
+        press(&mut again, "F3");
+        press(&mut again, "F7");
+        assert_eq!(field(&again), "foo");
+        // There selected: the first key typed replaces it, as in FAR.
+        type_text(&mut again, "two");
+        assert_eq!(field(&again), "two");
     }
 
     #[test]

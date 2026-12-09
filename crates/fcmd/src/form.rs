@@ -2221,7 +2221,7 @@ impl Form {
             Field::toggle("search.case", t("search-case"), case_sensitive),
             Field::toggle("search.words", t("search-words"), whole_words),
         ];
-        Form {
+        let mut form = Form {
             pages: Vec::new(),
             page: 0,
             kind: FormKind::Search,
@@ -2231,7 +2231,11 @@ impl Form {
             site: None,
             button: None,
             buttons,
-        }
+        };
+        // The last search is there selected, as in FAR: `Enter` runs it again, and the first
+        // key typed replaces it rather than being added to its end.
+        form.select_all();
+        form
     }
 
     /// `Ctrl+F7` in the editor: what to replace, with what, and how. One dialog rather than

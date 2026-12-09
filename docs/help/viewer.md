@@ -15,7 +15,7 @@ handles itself while you have marked none.
 `F7` opens the search dialog: what to look for, whether it is plain text, a run of hex
 bytes or a regular expression, whether case matters, whether only whole words count — and
 then *Find next* or *Find previous*, because they are the same question asked twice.
-`Shift+F7` and `Alt+F7` repeat it forwards and backwards without asking again. The match just found is drawn in a colour of its own (black on yellow), the other hits on the screen in the usual one, so a repeated search is seen to move — in every mode, the dump and the hex bytes included (theme keys `viewer.found.fg` and `viewer.found.bg`). `F6` hands the file to the editor at the same place. `Alt+F5` prints it (see *Printing* in the files chapter).
+`Shift+F7` and `Alt+F7` repeat it forwards and backwards without asking again. The dialog opens on the last search made anywhere — in the viewer, in the editor, or in a run before this one — and `Ctrl+Down` on its first row lists the searches made before, newest first, to pick one again. The match just found is drawn in a colour of its own (black on yellow), the other hits on the screen in the usual one, so a repeated search is seen to move — in every mode, the dump and the hex bytes included (theme keys `viewer.found.fg` and `viewer.found.bg`). `F6` hands the file to the editor at the same place. `Alt+F5` prints it (see *Printing* in the files chapter).
 
 `Shift+F` follows the file as it grows, the way `tail -f` does: once a second the viewer looks,
 and when something has been written it shows the new end. Scroll back to read and it leaves
