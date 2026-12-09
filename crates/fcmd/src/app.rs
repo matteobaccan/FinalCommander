@@ -47694,6 +47694,11 @@ run = ["echo one", "echo two", "echo three"]
         );
 
         press(&mut app, "Shift+F8");
+        // Drawn over the viewer, not only open.
+        let mut buf = fcmd_ui::Buffer::new(100, 30);
+        crate::render::draw(&mut app, &mut buf);
+        let screen = buf.to_text();
+        assert!(screen.contains("CP1251"), "{screen}");
         let Mode::Pick(pick) = &mut app.mode else {
             panic!("{:?}", app.mode)
         };
@@ -48640,6 +48645,16 @@ five
         assert_eq!(at(&app), Some(15));
         press(&mut app, "Shift+F7");
         asked(&app, false);
+        // And it is on the screen, over the viewer, with its buttons: it used to be open
+        // and answering keys with nothing drawn but the key bar.
+        let drawn = |app: &mut App| {
+            let mut buf = fcmd_ui::Buffer::new(100, 30);
+            crate::render::draw(app, &mut buf);
+            buf.to_text()
+        };
+        let screen = drawn(&mut app);
+        assert!(screen.contains("End of the document reached"), "{screen}");
+        assert!(screen.contains("Continue"), "{screen}");
         // `Esc`: the viewer as it was.
         press(&mut app, "Esc");
         assert_eq!(at(&app), Some(15));
@@ -48665,6 +48680,8 @@ five
         assert_eq!(line(&app), Some(2));
         press(&mut app, "Shift+F7");
         asked(&app, false);
+        let screen = drawn(&mut app);
+        assert!(screen.contains("End of the document reached"), "{screen}");
         press(&mut app, "Esc");
         assert_eq!(line(&app), Some(2));
         press(&mut app, "Shift+F7");

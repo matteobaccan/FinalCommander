@@ -15,6 +15,12 @@ Notable changes, newest first. The format follows
   said so afterwards. `Esc` leaves the screen where it was; a query that is nowhere in the
   file is said once the question has had its answer.
 
+### Fixed
+
+- A question asked over the viewer was open and answering keys with nothing on the screen
+  but the key bar: only prompts and dialogs were drawn over the viewer, not questions. The
+  search's *End of the document reached* is now seen, like every other question there.
+
 ## [0.50.0] — 2026-12-09
 
 A week of FAR habits put right. The editor opens a file where the cursor was left, as FAR's

@@ -166,7 +166,10 @@ fn draw_frame(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
                         )
                     });
                 }
-                _ => {}
+                // A question or a list over the viewer — the search at the end of the file,
+                // the code pages — is drawn over it as over the editor; left out, it was
+                // open and answering keys with nothing on the screen but the key bar.
+                _ => return draw_dialog_over_screen(app, buf),
             }
         }
         return None;
