@@ -362,6 +362,7 @@ viewer-disasm-failed = impossibile disassemblare { $name }: { $error }
 viewer-decompile-running = { $tool } in esecuzione su { $name }…
 viewer-decompile-none = qui non c'è nulla che decompili { $format }; installa uno strumento e aggiungi una regola [[decompile]] in fcmd.toml
 arc-needs-program = questo archivio lo legge `{ $program }`, che su questa macchina non c'è
+arc-one-frame = { $name }: un'immagine ferma — un solo fotogramma, e niente in cui entrare
 viewer-decompile-failed = { $tool }: { $error }
 viewer-blame-derived = git blame è del file stesso: torna prima al file
 viewer-derived = { $producer } di { $name }

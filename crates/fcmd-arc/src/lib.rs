@@ -28,6 +28,11 @@ pub mod cfb;
 mod cpio;
 mod ext;
 mod format;
+#[cfg(feature = "frames")]
+mod frames;
+#[cfg(not(feature = "frames"))]
+#[path = "frames_none.rs"]
+mod frames;
 pub mod gittree;
 pub mod json;
 mod limits;
@@ -133,5 +138,17 @@ pub fn needs_program(message: &str) -> Option<&str> {
 /// it cannot drift apart. A test asserts they still agree.
 pub(crate) const NEEDS_PROGRAM_BEFORE: &str = "this needs `";
 pub(crate) const NEEDS_PROGRAM_AFTER: &str = "`, which is not installed";
+
+/// Was a listing refused because the picture asked for its frames has only one?
+///
+/// The third of these, for the same reason as the two above: the panel has something of
+/// its own to do about this refusal — go back to where the picture is — and says it in the
+/// reader's language.
+pub fn one_frame(message: &str) -> bool {
+    message.contains(ONE_FRAME)
+}
+
+/// The words of that refusal, beside the function that reads them.
+pub(crate) const ONE_FRAME: &str = "it has one frame: a still picture, with nothing to go into";
 
 pub type Result<T> = std::result::Result<T, ArcError>;

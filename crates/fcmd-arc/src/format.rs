@@ -53,11 +53,14 @@ pub enum Format {
     /// A Windows Installer package: its cabinets as folders, its tables as text, its other
     /// streams as files (`msi.rs`, on `cfb.rs` and `cab.rs`). Read only.
     Msi,
+    /// An animated GIF: its frames as still pictures (`frames.rs`). Read only, and never
+    /// offered by its name — see [`Format::of_name`] and [`Format::inside_on_request`].
+    Gif,
 }
 
 impl Format {
     /// Every format this crate knows, read or write.
-    pub const ALL: [Format; 21] = [
+    pub const ALL: [Format; 22] = [
         Format::Zip,
         Format::SevenZ,
         Format::Tar,
@@ -79,6 +82,7 @@ impl Format {
         Format::Mbox,
         Format::Msg,
         Format::Msi,
+        Format::Gif,
     ];
 
     /// The ones a dialog may offer to *create*.
@@ -115,6 +119,7 @@ impl Format {
                 | Format::Mbox
                 | Format::Msg
                 | Format::Msi
+                | Format::Gif
         )
     }
 
@@ -168,6 +173,7 @@ impl Format {
             Format::Mbox => "mbox",
             Format::Msg => "msg",
             Format::Msi => "msi",
+            Format::Gif => "gif",
         }
     }
 
@@ -195,6 +201,7 @@ impl Format {
             Format::Mbox => "mbox",
             Format::Msg => "msg",
             Format::Msi => "msi",
+            Format::Gif => "gif",
         }
     }
 
@@ -237,6 +244,10 @@ impl Format {
     ///
     /// `.crx` is not on the list for a different reason: a Chrome extension is a zip with a
     /// `Cr24` header in front of it, so it is not one.
+    ///
+    /// `.gif` is not on it either, and is the far end of the same line: `Enter` on a
+    /// picture shows the picture. An animation's frames are a folder only to somebody who
+    /// asks for the inside by name ([`Format::inside_on_request`]).
     pub fn of_name(name: &str) -> Option<Format> {
         let lower = name.to_ascii_lowercase();
         BY_SUFFIX
@@ -250,6 +261,16 @@ impl Format {
     /// goes into (the `<arc>` group).
     pub fn suffixes() -> impl Iterator<Item = &'static str> {
         BY_SUFFIX.iter().map(|(suffix, _)| *suffix)
+    }
+
+    /// The format of a file that has an inside only when asked for it by name — `Ctrl+PgDn`
+    /// rather than `Enter`, in FAR's keys: an animated GIF, whose frames are a folder and
+    /// which is a picture to everything else. Told by the name, like [`Format::of_name`],
+    /// and for the same reason: no byte is read to decide what a key does.
+    pub fn inside_on_request(name: &str) -> Option<Format> {
+        name.to_ascii_lowercase()
+            .ends_with(".gif")
+            .then_some(Format::Gif)
     }
 
     pub fn of_path(path: &Path) -> Option<Format> {
@@ -360,6 +381,11 @@ impl Format {
         if head.starts_with(crate::cab::MAGIC) {
             return Some(Format::Cab);
         }
+        // A GIF is a container only when it moves, which its first bytes do not say: the
+        // index counts the frames and refuses a still.
+        if head.starts_with(crate::frames::MAGIC) {
+            return Some(Format::Gif);
+        }
         if let Some(format) = crate::cpio::of_bytes(head) {
             return Some(format);
         }
@@ -395,6 +421,15 @@ mod tests {
         // An installer and a merge module are the same thing to read.
         assert_eq!(Format::of_name("Setup.MSI"), Some(Format::Msi));
         assert_eq!(Format::of_name("crt.msm"), Some(Format::Msi));
+        // A picture is a picture to `Enter`, and has an inside only for whoever asks.
+        assert_eq!(Format::of_name("spinner.gif"), None);
+        assert_eq!(Format::inside_on_request("Spinner.GIF"), Some(Format::Gif));
+        assert_eq!(Format::inside_on_request("spinner.png"), None);
+        assert_eq!(Format::inside_on_request("src.zip"), None);
+        assert_eq!(
+            Format::of_bytes(b"GIF89a\x04\x00", "whatever"),
+            Some(Format::Gif)
+        );
         // `.gz` on its own is one compressed file, which is an archive of one entry.
         assert_eq!(Format::of_name("notes.txt.gz"), Some(Format::Gz));
         assert_eq!(Format::of_name("dump.sql.BZ2"), Some(Format::Bz2));

@@ -371,6 +371,7 @@ viewer-disasm-failed = nedá sa disasemblovať { $name }: { $error }
 viewer-decompile-running = { $tool } spracúva { $name }…
 viewer-decompile-none = nič tu nevie dekompilovať { $format }; nainštalujte nástroj a pridajte pravidlo [[decompile]] do fcmd.toml
 arc-needs-program = tento archív číta `{ $program }`, ktorý na tomto počítači nie je nainštalovaný
+arc-one-frame = { $name }: nepohyblivý obrázok — jediná snímka, a nie je do čoho vstúpiť
 viewer-decompile-failed = { $tool }: { $error }
 viewer-blame-derived = git blame patrí samotnému súboru: najprv sa k nemu vráťte
 viewer-derived = { $producer } pre { $name }

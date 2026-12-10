@@ -244,6 +244,9 @@ pub enum Command {
     NavTop,
     NavBottom,
     NavEnter,
+    /// `Ctrl+PgDn`: into what is under the cursor, where `Enter` would open it instead —
+    /// the frames of an animated GIF. Everywhere else it is [`Command::NavEnter`].
+    NavInto,
     /// One column left in a multi-column view; in the tree panel, collapse or climb.
     NavLeft,
     /// One column right in a multi-column view; in the tree panel, expand.
@@ -795,6 +798,7 @@ impl Command {
             Command::NavTop,
             Command::NavBottom,
             Command::NavEnter,
+            Command::NavInto,
             Command::NavLeft,
             Command::NavRight,
             Command::NavParent,
@@ -1173,6 +1177,7 @@ impl Command {
             Command::NavTop => "nav.top".into(),
             Command::NavBottom => "nav.bottom".into(),
             Command::NavEnter => "nav.enter".into(),
+            Command::NavInto => "nav.into".into(),
             Command::NavLeft => "nav.left".into(),
             Command::NavRight => "nav.right".into(),
             Command::NavParent => "nav.parent".into(),
@@ -1520,6 +1525,7 @@ impl Command {
             ("nav.top", _) => Command::NavTop,
             ("nav.bottom", _) => Command::NavBottom,
             ("nav.enter", _) => Command::NavEnter,
+            ("nav.into", _) => Command::NavInto,
             ("nav.left", _) => Command::NavLeft,
             ("nav.right", _) => Command::NavRight,
             ("nav.parent", _) => Command::NavParent,

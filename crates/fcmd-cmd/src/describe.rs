@@ -156,6 +156,7 @@ impl Command {
             Command::NavTop => "to the first row",
             Command::NavBottom => "to the last row",
             Command::NavEnter => "enter the directory, or run the file",
+            Command::NavInto => "enter the directory, the archive, or the frames of an animation",
             Command::NavLeft => "left one column",
             Command::NavRight => "right one column",
             Command::NavParent => "up to the directory above",

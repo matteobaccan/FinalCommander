@@ -155,6 +155,7 @@ since 0.41.0 also `MU` (muCommander), `NNN`, `RANGER`, `LF`, `BROOT`, `VIFM`, `X
 | 4.15 | Tunnels: a local port forwarded through the SSH connection the panel is on, and a list of the open ones | WinSCP/NetBox | ✓ `net.tunnel`, `net.tunnels` |
 | 4.16 | Link: a folder of another FinalCommander on the local network, in a panel, after its person accepts the call and compares a six-digit code; encrypted, read only | hwBro (Commander Link) | ✓ `net.link.accept`, `net.link.hangup`, protocol *Link* in the netbox, a PIN (`--link-pin`) and a Link without a screen (`--link-serve`) (SPEC 04 §9) |
 | 4.17 | A Windows installer (`.msi`, `.msm`) as a folder: its cabinets as folders of the files under their installed paths and names, its tables as tab-separated text, its other streams as files; read only | TC (MSI packer plugin) | ✓ read in process (SPEC 04 §4e); a cabinet packed with LZX or Quantum is listed and goes through `7z` where that is installed |
+| 4.18 | An animated GIF as a folder of its frames, each a still GIF of the frame as it is seen; `Ctrl+PgDn` goes in, `Enter` still opens the picture; read only | TC (GIF packer plugin) | ✓ (SPEC 04 §4f); not in the compact build |
 
 ## 5. Viewer (`F3`)
 

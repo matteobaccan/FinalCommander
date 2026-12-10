@@ -43,6 +43,21 @@ Notable changes, newest first. The format follows
   `7z` where that is installed, as such a `.cab` is, and is listed with the reason where it
   is not. The idea is the MSI plugin of Total Commander's; the code is ours, on the
   compound-file and cabinet readers already here.
+- **An animated GIF as a folder of its frames**: `Ctrl+PgDn` on one goes into it and lists
+  `frame-0001.gif`, `frame-0002.gif`, … with their sizes, each a still picture of its own:
+  the frame as it is seen while the animation plays — drawn over what the frames before it
+  left, since a frame in the file is often only the patch that changed — on the whole
+  canvas. `F3` shows one, `F5` copies it out. `Enter` on a GIF still does what it did: it is
+  a picture, and opens as one. A GIF that does not move is not a folder; asking says so and
+  leaves the panel where it was. The idea is the GIF plugin of Total Commander's. It is not
+  in the compact build, which has no pictures.
+
+### Changed
+
+- `Ctrl+PgDn` is a command of its own, `nav.into`, where it used to be a second key for
+  `nav.enter`. It does what `Enter` does everywhere except on a file that `Enter` opens and
+  that also has an inside — today, an animated GIF. A keymap that bound `Ctrl+PgDn` itself
+  is not affected.
 
 ### Fixed
 

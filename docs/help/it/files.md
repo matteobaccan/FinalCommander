@@ -597,6 +597,14 @@ stesso modo. È in sola lettura, e ha i due limiti del cabinet: un pacchetto com
 all'apertura di un file; e i file che un installatore tiene *accanto* a sé, in un `.cab` a
 parte o sciolti, non sono lì dentro da mostrare.
 
+Anche una GIF animata ha un dentro, e il tasto che ci entra è `Ctrl+PgDn` — non `Enter`,
+che apre un'immagine come immagine e continua a farlo. Dentro ci sono i suoi fotogrammi,
+`frame-0001.gif`, `frame-0002.gif` e così via, ciascuno un'immagine ferma a sé: il
+fotogramma come lo si vede mentre l'animazione scorre, sull'intera tela, non il ritaglio
+cambiato che spesso è tutto ciò che il file ne conserva. `F3` ne mostra uno e `F5` lo copia
+fuori, come qualsiasi file. Una GIF che non si muove non ha niente in cui entrare:
+`Ctrl+PgDn` lo dice e il pannello resta dov'era. Su tutto il resto `Ctrl+PgDn` è `Enter`.
+
 I formati che questo programma non legge da sé — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`
 — si aprono attraverso un programma già presente sulla macchina:
 `7z`, in partenza. `Enter` entra esattamente come in uno zip, la cornice dice il formato, e il

@@ -68,6 +68,7 @@ full = [
   "fcmd-view/pictures",
   "fcmd-view/disasm-x86",
   "fcmd-arc/sqlite",
+  "fcmd-arc/frames",
   "dbf",
   "registry",
 ]

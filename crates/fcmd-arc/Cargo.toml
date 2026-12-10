@@ -48,6 +48,12 @@ serde_json = "1.0.154"
 # The charsets mail is written in (`mail.rs`). Already a direct dependency of fcmd-view.
 encoding_rs = "0.8"
 rusqlite = { version = "0.43", optional = true, features = ["bundled"] }
+# An animated GIF as a folder of its frames (`frames.rs`): the decoder to play it and the
+# encoder to write each frame out as a picture of its own. Not a new crate in the binary —
+# it is the one `image` already brings in for the viewer's pictures, at the same version —
+# and optional for the same reason pictures are: the compact build has neither. MIT OR
+# Apache-2.0; it carries `weezl` (LZW) and `color_quant`, both already there with it.
+gif = { version = "0.14", optional = true }
 thiserror = "2"
 zip = { version = "9", default-features = false, features = [
   "deflate-flate2",
@@ -60,6 +66,8 @@ zip = { version = "9", default-features = false, features = [
 [features]
 # What the compact build leaves out (see fcmd-view's): SQLite and its C library.
 sqlite = ["dep:rusqlite"]
+# And the frames of an animated GIF, which go with the pictures.
+frames = ["dep:gif"]
 
 [dev-dependencies]
 tempfile = "3"

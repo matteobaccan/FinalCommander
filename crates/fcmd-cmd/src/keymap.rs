@@ -299,7 +299,11 @@ mod tests {
             // Both halves of the pair. `Ctrl+PgDn` was in the keymap document from the
             // start and bound nowhere, so the key did nothing at all; a listed key that
             // does nothing is worse than one nobody promised.
-            ("Ctrl+PgDn", Command::NavEnter),
+            // Its own command since an animated GIF has an inside: `Enter` shows the
+            // picture, and this is the key that goes into it. Everywhere else the two are
+            // the same, which the application decides, not the keymap.
+            ("Ctrl+PgDn", Command::NavInto),
+            ("Enter", Command::NavEnter),
         ];
         for (k, want) in cases {
             let key: Key = k.parse().unwrap();

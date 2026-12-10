@@ -373,6 +373,7 @@ viewer-disasm-failed = nepavyksta disasembliuoti { $name }: { $error }
 viewer-decompile-running = { $tool } apdoroja { $name }…
 viewer-decompile-none = čia niekas negali dekompiliuoti { $format }; įdiekite įrankį ir pridėkite [[decompile]] taisyklę į fcmd.toml
 arc-needs-program = šį archyvą skaito `{ $program }`, kuri šiame kompiuteryje neįdiegta
+arc-one-frame = { $name }: nejudantis paveikslėlis — vienas kadras, ir nėra į ką įeiti
 viewer-decompile-failed = { $tool }: { $error }
 viewer-blame-derived = git blame taikomas pačiam failui: pirmiausia grįžkite į jį
 viewer-derived = { $producer }: { $name }

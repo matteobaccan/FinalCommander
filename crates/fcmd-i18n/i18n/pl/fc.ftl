@@ -371,6 +371,7 @@ viewer-disasm-failed = nie można zdezasemblować { $name }: { $error }
 viewer-decompile-running = { $tool } pracuje nad { $name }…
 viewer-decompile-none = nic tu nie potrafi zdekompilować { $format }; zainstaluj narzędzie i dodaj regułę [[decompile]] do fcmd.toml
 arc-needs-program = to archiwum czyta `{ $program }`, który nie jest zainstalowany na tym komputerze
+arc-one-frame = { $name }: obraz nieruchomy — jedna klatka, i nie ma do czego wejść
 viewer-decompile-failed = { $tool }: { $error }
 viewer-blame-derived = git blame dotyczy samego pliku: najpierw do niego wróć
 viewer-derived = { $producer } dla { $name }

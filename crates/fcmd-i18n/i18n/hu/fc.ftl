@@ -369,6 +369,7 @@ viewer-disasm-failed = nem fejthető vissza: { $name }: { $error }
 viewer-decompile-running = { $tool } fut ezen: { $name }…
 viewer-decompile-none = itt semmi sem tudja visszafejteni ezt: { $format }; telepítsen egy eszközt, és adjon [[decompile]] szabályt az fcmd.toml fájlhoz
 arc-needs-program = ezt az archívumot a(z) `{ $program }` olvassa, amely nincs telepítve ezen a gépen
+arc-one-frame = { $name }: állókép — egyetlen képkocka, és nincs mibe belépni
 viewer-decompile-failed = { $tool }: { $error }
 viewer-blame-derived = a git blame magára a fájlra vonatkozik: előbb térjen vissza hozzá
 viewer-derived = { $producer } — { $name }

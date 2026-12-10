@@ -574,6 +574,14 @@ when that is installed and is otherwise listed, with the reason said when a file
 opened; and files an installer keeps *beside* itself, in a `.cab` of their own or loose,
 are not in it to show.
 
+An animated GIF has an inside too, and `Ctrl+PgDn` is the key that goes into it — not
+`Enter`, which opens a picture as a picture and still does. Inside are its frames,
+`frame-0001.gif`, `frame-0002.gif` and so on, each a still picture of its own: the frame as
+you see it while the animation plays, on the whole canvas, not the patch that changed which
+is often all the file keeps of it. `F3` shows one and `F5` copies it out, like any file.
+A GIF that does not move has nothing to go into: `Ctrl+PgDn` on it says so and the panel
+stays where it was. On everything else `Ctrl+PgDn` is `Enter`.
+
 The formats this program does not read itself — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`
 — open through a program already on the machine: `7z`, by
 default. `Enter` goes in exactly as it does into a zip, the frame names the format, and the

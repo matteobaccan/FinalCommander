@@ -342,11 +342,16 @@ keys = ["End"]
 cmd = "nav.bottom"
 
 [[bind]]
-# `Ctrl+PgDn` is FAR's way into a directory or an archive without leaving the keyboard's
-# right hand, and it is the other half of `Ctrl+PgUp`. The keymap document has listed it
-# since the inventory; only the binding was missing, so the key did nothing at all.
-keys = ["Enter", "Ctrl+PgDn"]
+keys = ["Enter"]
 cmd = "nav.enter"
+
+[[bind]]
+# `Ctrl+PgDn` is FAR's way into a directory or an archive without leaving the keyboard's
+# right hand, and it is the other half of `Ctrl+PgUp`. It is `Enter` on everything but a
+# file that `Enter` opens and that also has an inside — an animated GIF, whose frames are a
+# folder to this key and a picture to that one.
+keys = ["Ctrl+PgDn"]
+cmd = "nav.into"
 
 [[bind]]
 keys = ["Ctrl+PgUp"]

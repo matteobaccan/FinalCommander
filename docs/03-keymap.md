@@ -111,7 +111,7 @@ windows — `Esc` and then a digit within a second is that function key, as in M
 | font larger / smaller / as it was | — | — | — | **Ctrl++ / Ctrl+− / Ctrl+Alt+0** — the reset moved off `Ctrl+0` when the tenth view mode took it, as it has in FAR; §9 says what a terminal program can actually do about its font |
 | view modes 1..0 | LeftCtrl+1..0 | Alt+T cycles | Alt+Shift+B/D | **Ctrl+1..0**, all ten, in FAR's own order: brief, medium, full, wide, detailed, descriptions, long descriptions, owners, links, alternative full (SPEC 02 §3, §13). The last three need something a listing does not carry — a side file, a lookup per row — so each is fetched by a worker while it is the view on screen. The font reset moved to `Ctrl+Alt+0` for it |
 | parent directory | Ctrl+PgUp | Ctrl+PgUp | Ctrl+PgUp | Ctrl+PgUp (Backspace is the command line's) |
-| enter dir / archive | Ctrl+PgDn | Ctrl+PgDn | Enter | Ctrl+PgDn |
+| enter dir / archive | Ctrl+PgDn | Ctrl+PgDn | Enter | Ctrl+PgDn — `nav.into`: `Enter` everywhere, except that it goes *into* an animated GIF (its frames) where `Enter` opens the picture |
 | root directory | Ctrl+\ | — | Ctrl+Backspace | Ctrl+\ |
 | same dir in other panel | — | Alt+I | Ctrl+= | Ctrl+= |
 | other panel follows cursor | — | Alt+O | Ctrl+←/→ | Left/Right menu, no default key — `Alt+<letter>` is the quick search here |
@@ -424,7 +424,7 @@ panel.view.set(brief|medium|full|wide|detail|custom:N)
 panel.sort.by(name|ext|size|mtime|ctime|atime|owner|none)   panel.sort.reverse
 panel.filter.quick          panel.filter.menu           panel.hidden.toggle
 panel.tab.new|close|next|prev|move|lock|name     panel.layout.toggle
-nav.enter  nav.parent  nav.root  nav.history.back|forward  nav.bookmark.set(N)|go(N)  nav.bookmarks
+nav.enter  nav.into  nav.parent  nav.root  nav.history.back|forward  nav.bookmark.set(N)|go(N)  nav.bookmarks
 nav.goto.path  nav.goto.fuzzy  nav.drives  nav.other.sync
 sel.toggle  sel.toggle.up  sel.all  sel.none  sel.invert  sel.mask(+|-)  sel.ext  sel.restore
 file.view  file.view.internal  file.edit  file.edit.internal  file.edit.new

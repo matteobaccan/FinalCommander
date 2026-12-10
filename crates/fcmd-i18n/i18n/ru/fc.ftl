@@ -362,6 +362,7 @@ viewer-disasm-failed = не удалось дизассемблировать { 
 viewer-decompile-running = { $tool } работает над { $name }…
 viewer-decompile-none = здесь нечем декомпилировать { $format }; установите инструмент и добавьте правило [[decompile]] в fcmd.toml
 arc-needs-program = этот архив читает `{ $program }`, которого нет на этой машине
+arc-one-frame = { $name }: неподвижное изображение — один кадр, и войти не во что
 viewer-decompile-failed = { $tool }: { $error }
 viewer-blame-derived = git blame относится к самому файлу: сначала вернитесь к нему
 viewer-derived = { $producer } для { $name }

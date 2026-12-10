@@ -216,6 +216,7 @@ impl Archive {
             Format::Eml => crate::mail::index_eml(path, &name, limits, cancel)?,
             Format::Mbox => crate::mail::index_mbox(path, &name, limits, cancel)?,
             Format::Msg => crate::msg::index(path, &name, limits, cancel)?,
+            Format::Gif => crate::frames::index(path, &name, limits, cancel)?,
             Format::Msi => {
                 let found = crate::msi::index(path, &name, limits, cancel)?;
                 beyond = found.beyond;
@@ -1034,6 +1035,12 @@ impl Archive {
                 progress(n);
                 Ok(n)
             }
+            Format::Gif => {
+                let frame = entry.at.unwrap_or(0);
+                let n = crate::frames::copy_out(&self.source, &self.name(), frame, out, cancel)?;
+                progress(n);
+                Ok(n)
+            }
             Format::Sqlite => {
                 let n = crate::sqlite::copy_out(&self.source, &self.name(), &inner, out, cancel)?;
                 progress(n);
@@ -1373,7 +1380,8 @@ pub(crate) fn decoder(path: &Path, format: Format) -> Result<Box<dyn Read>> {
         | Format::Eml
         | Format::Mbox
         | Format::Msg
-        | Format::Msi => {
+        | Format::Msi
+        | Format::Gif => {
             return Err(ArcError::Broken {
                 path: name,
                 reason: format!("a {} is not a stream", format.label()),
@@ -2504,6 +2512,7 @@ mod tests {
                         | Format::Mbox
                         | Format::Msg
                         | Format::Msi
+                        | Format::Gif
                 )
         }) {
             let path = dir.path().join(format!("tree.{}", format.extension()));
@@ -3214,6 +3223,7 @@ mod tests {
                         | Format::Mbox
                         | Format::Msg
                         | Format::Msi
+                        | Format::Gif
                 )
         }) {
             let path = dir.path().join(format!("tree.{}", format.extension()));

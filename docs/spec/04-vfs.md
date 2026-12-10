@@ -346,6 +346,42 @@ by the reader of §4d (`fcmd-arc::cfb`), holding a database and the streams it r
 * Read only. The limits of §4 apply to the directory of the compound file and to the
   entries that come out.
 
+### 4f. An animated GIF as a container of its frames
+
+The idea is the GIF packer plugin of Total Commander's; none of its code is used
+(`fcmd-arc::frames`, on the `gif` crate the viewer's pictures already bring in).
+
+* **Not by its name.** A `.gif` is not in the list of names `Enter` goes into (§4), and is
+  not in the `<arc>` group: `Enter` on a picture opens the picture, as before. The way in
+  is `nav.into` — `Ctrl+PgDn` — which is `nav.enter` on everything except a file whose name
+  ends in `.gif`, where it goes to the root of the file as a container. No byte is read to
+  decide what the key does; a path typed or remembered that leads inside one opens the
+  same way, the bytes (`GIF8`) naming the format.
+* **Only when it moves.** The index plays the whole file and counts: fewer than two frames
+  is a refusal, *it has one frame*, which the panel answers by going back to the folder the
+  picture is in, cursor on it, with the reason in the interface's language
+  (`arc-one-frame`). An animation cut short — or left without its trailer — is the frames
+  before the cut, when there are at least two.
+* **A frame is what is seen, not what is stored.** The entries are `frame-0001.gif`,
+  `frame-0002.gif`, … (four digits, or as many as the count needs), each a GIF of one frame
+  the size of the logical screen: the canvas after that frame was drawn. The frames are
+  composed in order on a transparent canvas — a frame's rectangle clipped to the canvas,
+  its transparent colour leaving what was there — and each frame's disposal is applied
+  before the next is drawn: *keep* and *unspecified* leave it, *background* clears its
+  rectangle to transparent, *previous* puts back the canvas as it was before the frame.
+* **Colours.** A still's palette is the colours on its canvas, exactly, when there are at
+  most 256 with the transparent one — any animation with one palette. A canvas that has
+  gathered more from frames with local palettes is reduced to 256 by the encoder
+  (NeuQuant), so such a still is close and not identical.
+* **Sizes** in the listing are the sizes of the stills, each written once to be measured;
+  reading entry *n* plays the file again up to frame *n*. Timing, looping and comments are
+  not carried into a still.
+* **Limits.** A logical screen of more than 2²⁵ pixels is refused before anything is
+  allocated, a single frame is held to the same memory, and the count of frames to §4's
+  limit on entries. Read only.
+* Behind the feature `frames` of `fcmd-arc`, which `fcmd`'s `full` turns on: the compact
+  build has no pictures and no frames, and says so when asked for them.
+
 ## 5. Editing inside a VFS
 
 **Implemented today for `sftp`**: `F4` on a remote file fetches it into

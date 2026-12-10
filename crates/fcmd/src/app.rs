@@ -5165,6 +5165,25 @@ impl App {
                                 return;
                             }
                         }
+                        // A picture asked for its frames that turned out not to move: nothing
+                        // was gone into, so the panel is back where the picture is, with the
+                        // reason in the reader's own language.
+                        if fcmd_arc::one_frame(&e) {
+                            if let Some(picture) = self.panels[panel].cwd.leave() {
+                                let name = picture.display_name();
+                                let m = self
+                                    .i18n
+                                    .t_args("arc-one-frame", &[("name", name.clone().into())]);
+                                if let Some(folder) = picture.parent() {
+                                    if self.panel_go(panel, folder.normalised(), false) {
+                                        self.panels[panel].want_cursor = Some(name);
+                                        self.read_panel(panel);
+                                    }
+                                }
+                                self.set_error(m);
+                                return;
+                            }
+                        }
                         // And an archive a program on the machine reads, on a machine that
                         // has not got the program, is one thing the reader can do something
                         // about — so it is said in their own language and names the program,
@@ -12903,6 +12922,18 @@ impl App {
                 }
             }
         }
+        // `Ctrl+PgDn` goes into a file that `Enter` would open instead, when there is one
+        // under the cursor; on everything else, and everywhere else, it is `Enter`.
+        let cmd = match cmd {
+            Command::NavInto => match self.inside_target() {
+                Some(path) => {
+                    self.goto(path);
+                    return;
+                }
+                None => Command::NavEnter,
+            },
+            other => other,
+        };
         // The two that ask the language model about what is in front of the user, wherever
         // that is: the viewer, the editor, or the panel of a repository.
         if cmd == Command::AiRedact {
@@ -31948,6 +31979,30 @@ impl App {
         Some(panel.path_of(entry).enter("/"))
     }
 
+    /// What `Ctrl+PgDn` goes into and `Enter` does not: a file that is something to open —
+    /// a picture — and also has an inside for whoever asks for it, the frames of an
+    /// animated GIF (SPEC 04 §4f).
+    ///
+    /// By the name, as [`App::archive_target`] decides and for its reason. Whether the
+    /// picture moves is only known once it is read, so a still one is found out by the
+    /// listing, which says that it has one frame and leaves the panel where it was.
+    fn inside_target(&self) -> Option<VPath> {
+        if !self.mode.is_normal() || self.live_viewer().is_some() {
+            return None;
+        }
+        let panel = self.panel();
+        // A list panel's rows are places to go to, not files to go into.
+        if panel.temp.is_some() {
+            return None;
+        }
+        let entry = panel.current()?;
+        if entry.kind != fcmd_core::EntryKind::File {
+            return None;
+        }
+        fcmd_arc::Format::inside_on_request(&entry.name_str())?;
+        Some(panel.path_of(entry).enter("/"))
+    }
+
     /// Compare the two panels and select what differs (SPEC 02 §9, FAR's own rule).
     ///
     /// Names, sizes and times — no subdirectories and no contents, which is what makes it
@@ -45197,6 +45252,105 @@ run = ["echo one", "echo two", "echo three"]
             Some("tree.zip".to_string()),
             "coming out of an archive lands on the archive"
         );
+    }
+
+    /// An animated GIF is a picture to `Enter` and a folder of its frames to `Ctrl+PgDn`;
+    /// one that does not move is a folder to neither, and the panel says so and stays.
+    #[cfg(feature = "full")]
+    #[test]
+    fn ctrl_pgdn_goes_into_an_animation_which_enter_only_shows() {
+        // The smallest GIFs there are, written by hand: one pixel, two colours, and one
+        // image block for each frame — white, then black.
+        let gif = |frames: &[u8]| {
+            let mut bytes = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00".to_vec();
+            for pixel in frames {
+                bytes.extend_from_slice(&[0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, *pixel, 1, 0]);
+            }
+            bytes.push(0x3b);
+            bytes
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("spin.gif"), gif(&[0x44, 0x4c])).unwrap();
+        std::fs::write(root.join("still.gif"), gif(&[0x44])).unwrap();
+        std::fs::create_dir(root.join("sub")).unwrap();
+
+        let mut app = app_on_disk(root);
+        // What the event loop does with a panel that asked to be read.
+        let read = |app: &mut App| {
+            let path = app.panels[app.active].cwd.clone();
+            let result = if path.in_container() {
+                let vfs = fcmd_vfs::ArcVfs::new(fcmd_arc::Limits::default());
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .build()
+                    .unwrap();
+                rt.block_on(fcmd_vfs::Vfs::list(&vfs, &path, CancelToken::new()))
+                    .map_err(|e| e.to_string())
+            } else {
+                Ok(fcmd_vfs::local::list_blocking(&path, &CancelToken::new()).unwrap())
+            };
+            let (panel, generation) = (app.active, app.panels[app.active].generation);
+            app.handle_event(Event::Listed {
+                panel,
+                generation,
+                result,
+            });
+        };
+        let put_cursor_on = |app: &mut App, name: &str| {
+            let row = app.panels[app.active]
+                .listing
+                .row_of_name(name)
+                .unwrap_or_else(|| panic!("{name} is there"));
+            app.panels[app.active].cursor_to(row);
+        };
+        let here = VPath::local(root);
+
+        put_cursor_on(&mut app, "spin.gif");
+        assert!(
+            app.archive_target().is_none(),
+            "`Enter` opens a picture, it does not go into it"
+        );
+        press(&mut app, "Ctrl+PgDn");
+        assert!(app.panel().cwd.in_container(), "inside the animation");
+        read(&mut app);
+        for frame in ["frame-0001.gif", "frame-0002.gif"] {
+            assert!(
+                app.panel().listing.row_of_name(frame).is_some(),
+                "{frame} is listed"
+            );
+        }
+        assert!(app.panel().listing.row_of_name("frame-0003.gif").is_none());
+        app.run(Command::NavParent);
+        read(&mut app);
+        assert_eq!(app.panel().cwd, here);
+        assert_eq!(
+            app.panel().current().map(|e| e.name_str().into_owned()),
+            Some("spin.gif".to_string()),
+            "coming out of an animation lands on it"
+        );
+
+        // A picture that does not move: asked, found to have one frame, and the panel is
+        // back where it was, on the picture, with the reason.
+        put_cursor_on(&mut app, "still.gif");
+        press(&mut app, "Ctrl+PgDn");
+        read(&mut app);
+        assert_eq!(app.panel().cwd, here, "nothing was gone into");
+        assert!(
+            app.status_error && app.status.contains("still.gif"),
+            "{}",
+            app.status
+        );
+        assert!(app.status.contains("one frame"), "{}", app.status);
+        read(&mut app);
+        assert_eq!(
+            app.panel().current().map(|e| e.name_str().into_owned()),
+            Some("still.gif".to_string())
+        );
+
+        // And on everything else the key is `Enter`.
+        put_cursor_on(&mut app, "sub");
+        press(&mut app, "Ctrl+PgDn");
+        assert_eq!(app.panel().cwd, VPath::local(root.join("sub")));
     }
 
     /// A tunnel goes over the connection the panel is on, so there has to be one, and what
