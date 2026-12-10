@@ -344,9 +344,22 @@ what was last saved.
 
 The key bar has room for twelve keys and the editor has many more. `Alt+F9` lists the ones
 described in the sections above — searching as you type, the word under the cursor, the block
-through a command and out to a file, its case, the paragraph, what can be inserted, line
-numbers, the language — each with the key that does it. Type to narrow the list, `Enter` runs
+through a command and out to a file, its case, the paragraph, its QR code, what can be
+inserted, line numbers, the language — each with the key that does it. Type to narrow the list, `Enter` runs
 the row, `Esc` goes back. `F9` alone is still the menu bar, as everywhere.
+
+# A QR code of the block (`Ctrl+Alt+Q`)
+
+`Ctrl+Alt+Q` draws a QR code of the marked block over the text, for a telephone to read off
+the screen; with nothing marked, of the whole text as it stands, saved or not, without the
+line break at its end. It is black on white in the middle of the screen, two rows of its
+squares to a row of text. Any key closes it, and that key is not typed.
+
+A QR code holds at most 2 953 bytes — the text is encoded as UTF-8, whatever code page the
+file is saved in — and a long one is large: a hundred bytes already want 45 columns by 23
+rows. A text that is too long, or a code that does not fit the window, is not drawn, and the
+status line says how many bytes there are or how many cells the code needs: mark less. The
+viewer has the same key.
 
 # A block through a command, and files in and out
 

@@ -22,6 +22,15 @@ Notable changes, newest first. The format follows
   before its path, looked for from the playlist's own folder, and the status line counts
   them. `F2` and `Shift+F2` go back to the text, `Shift+F4` to the hex, as for an office
   document; nothing is played and nothing is written.
+- `Ctrl+Alt+Q` in the editor and in the viewer draws a QR code of the text over it, for a
+  telephone to read off the screen: the editor's marked block, or its whole text; the
+  marked rows of the viewer's table, or its whole file. It is drawn in half blocks, two
+  modules to a row of text, black on white whatever the theme, with the standard's border
+  of four modules, in the middle of the screen; any key closes it. A code holds 2 953
+  bytes at the lowest error correction, which is what is used: more than that, or a code
+  larger than the window, is said on the status line with the numbers. Also a row of the
+  editor's `Alt+F9` list, and the commands `editor.qr` and `viewer.qr`. The symbol comes
+  from the `qrcodegen` crate (MIT, no dependencies of its own).
 
 ### Fixed
 

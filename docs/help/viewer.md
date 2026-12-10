@@ -220,6 +220,20 @@ where: decoding as far as the first bad character would hand you bytes nobody wr
 does not toggle back, because this is the one view that replaces the file rather than drawing
 it another way — `Esc` and opening it again are the way back.
 
+# A QR code of the text
+
+`Ctrl+Alt+Q` draws a QR code of the file over it, for a telephone to read off the screen: an
+address, a key, a command — whatever is easier to point a camera at than to type again. In a
+table with rows marked, the code is of those rows, as `Ctrl+C` would copy them. Any key
+closes it and the viewer is where it was.
+
+The code is black on white whatever the theme, with the light border a reader needs, in the
+middle of the screen; one row of text is two rows of its squares. A QR code holds at most
+2 953 bytes, and a long one is large — a hundred bytes already want 45 columns by 23 rows —
+so a text that is too long, or a code that does not fit the window, is not drawn: the status
+line says how many bytes there are, or how many cells the code needs. The line break at the
+end of a file is left out. The editor has the same key, for a marked block.
+
 # Tables
 
 A `.csv`, a `.tsv`, a `.jsonl` or a `.dbf` opens as a table rather than as the commas, the

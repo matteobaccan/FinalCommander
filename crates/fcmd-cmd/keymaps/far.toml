@@ -1801,3 +1801,16 @@ cmd = "viewer.print"
 keys = ["Alt+F5"]
 scope = "editor"
 cmd = "editor.print"
+
+# A QR code of the text, drawn over it for a telephone to read: the editor's marked block or
+# its whole text, the viewer's file or the marked rows of its table. `Q` for the code; the
+# panels' `Ctrl+Alt+Q` is another command, and neither of these two screens had the key.
+[[bind]]
+keys = ["Ctrl+Alt+Q"]
+scope = "viewer"
+cmd = "viewer.qr"
+
+[[bind]]
+keys = ["Ctrl+Alt+Q"]
+scope = "editor"
+cmd = "editor.qr"

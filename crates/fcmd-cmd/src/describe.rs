@@ -427,6 +427,12 @@ impl Command {
             Command::FilePrint => "print the file under the cursor, or the selected files",
             Command::ViewerPrint => "print the file being viewed",
             Command::EditorPrint => "print the marked block, or the whole text as it stands",
+            Command::ViewerQr => {
+                "a QR code of the file, or of a table's marked rows, drawn on the screen"
+            }
+            Command::EditorQr => {
+                "a QR code of the marked block, or of the whole text, drawn on the screen"
+            }
             Command::EditorPipe => "run the block, or the whole file, through a command",
             Command::EditorLineNumbers => "number the lines in the margin, or stop",
 

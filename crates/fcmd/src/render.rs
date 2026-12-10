@@ -802,6 +802,12 @@ fn draw_frame(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
             widgets::draw_dialog(buf, &app.theme, screen, title, lines, None);
             None
         }
+        // Asked from the viewer or the editor, and drawn over them above; here only if
+        // something else ever asks for one.
+        Mode::Qr { rows } => {
+            draw_qr(buf, screen, rows);
+            None
+        }
         Mode::Sites { cursor } => {
             draw_sites(app, buf, screen, *cursor);
             None
@@ -1830,7 +1836,30 @@ fn draw_dialog_over_screen(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)
             app.layout.list = list;
             None
         }
+        Mode::Qr { rows } => {
+            draw_qr(buf, screen, rows);
+            None
+        }
         _ => None,
+    }
+}
+
+/// A QR code in the middle of `area` (SPEC 05 §1.18): the rows are half blocks with the
+/// light border already around them, and they are black on white whatever the theme is —
+/// a reader wants the contrast the standard was written for, not the palette's taste.
+fn draw_qr(buf: &mut Buffer, area: Rect, rows: &[String]) {
+    let style = Style::new(
+        fcmd_ui::Color::Rgb(0, 0, 0),
+        fcmd_ui::Color::Rgb(255, 255, 255),
+    );
+    let height = rows.len() as u16;
+    let width = rows.first().map(|r| r.chars().count()).unwrap_or(0) as u16;
+    let x0 = area.x + area.w.saturating_sub(width) / 2;
+    let y0 = area.y + area.h.saturating_sub(height) / 2;
+    for (row, line) in rows.iter().enumerate() {
+        for (col, ch) in line.chars().enumerate() {
+            buf.set(x0 + col as u16, y0 + row as u16, ch, style);
+        }
     }
 }
 

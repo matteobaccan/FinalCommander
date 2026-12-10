@@ -676,6 +676,12 @@ pub enum Command {
     ViewerPrint,
     /// `Alt+F5` in the editor: print the marked block, or the whole text as it stands.
     EditorPrint,
+    /// `Ctrl+Alt+Q` in the viewer: a QR code of the file, or of a table's marked rows, drawn
+    /// over it.
+    ViewerQr,
+    /// `Ctrl+Alt+Q` in the editor: a QR code of the marked block, or of the whole text when
+    /// it is short enough, drawn over it.
+    EditorQr,
     /// `Alt+Shift+I`: a file read in at the cursor.
     EditorInsertFile,
     /// `Alt+Shift+W`: the marked block written to a file of its own.
@@ -1065,6 +1071,8 @@ impl Command {
             Command::FilePrint,
             Command::ViewerPrint,
             Command::EditorPrint,
+            Command::ViewerQr,
+            Command::EditorQr,
             Command::EditorPipe,
             Command::EditorLineNumbers,
         ];
@@ -1432,6 +1440,8 @@ impl Command {
             Command::FilePrint => "file.print".into(),
             Command::ViewerPrint => "viewer.print".into(),
             Command::EditorPrint => "editor.print".into(),
+            Command::ViewerQr => "viewer.qr".into(),
+            Command::EditorQr => "editor.qr".into(),
             Command::EditorPipe => "editor.block.pipe".into(),
             Command::EditorLineNumbers => "editor.line.numbers".into(),
         }
@@ -1778,6 +1788,8 @@ impl Command {
             ("file.print", _) => Command::FilePrint,
             ("viewer.print", _) => Command::ViewerPrint,
             ("editor.print", _) => Command::EditorPrint,
+            ("viewer.qr", _) => Command::ViewerQr,
+            ("editor.qr", _) => Command::EditorQr,
             ("editor.block.pipe", _) => Command::EditorPipe,
             ("editor.line.numbers", _) => Command::EditorLineNumbers,
             _ => return None,

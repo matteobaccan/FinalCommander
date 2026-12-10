@@ -3148,6 +3148,12 @@ pub enum Mode {
         title: String,
         lines: Vec<String>,
     },
+    /// A QR code of a text, drawn over the viewer or the editor it was asked from, which
+    /// waits underneath: the rows of half blocks, border included (SPEC 05 §1.18). Any key
+    /// closes it.
+    Qr {
+        rows: Vec<String>,
+    },
     /// The connection manager: the site list plus whatever is connected.
     Sites {
         cursor: usize,
@@ -6621,6 +6627,12 @@ impl App {
                     // A message shown over the viewer goes back to it.
                     self.restore_viewer();
                 }
+            }
+            // The code is something to point a camera at, not to work in: whatever key
+            // comes next is "I have it", and the screen underneath is back.
+            Mode::Qr { .. } => {
+                self.restore_editor();
+                self.restore_viewer();
             }
             Mode::MacroKey { steps } => self.macro_key(key, steps),
             Mode::LearnKeys(learn) => {
@@ -13705,6 +13717,8 @@ impl App {
             Command::FilePrint => self.ask_print(),
             Command::ViewerPrint if self.mode.viewer().is_some() => self.print_viewer(),
             Command::EditorPrint if self.mode.editor().is_some() => self.print_editor(),
+            Command::ViewerQr if self.mode.viewer().is_some() => self.show_qr(),
+            Command::EditorQr if self.mode.editor().is_some() => self.show_qr(),
             Command::ToolAi => self.open_ai_services(),
             Command::ToolSysLog => {
                 let m = self.i18n.t("syslog-reading");
@@ -23372,6 +23386,93 @@ impl App {
         }
     }
 
+    /// `Ctrl+Alt+Q` in the editor and in the viewer: a QR code of the text, drawn over it
+    /// for a telephone to read (SPEC 05 §1.18).
+    ///
+    /// The editor's marked block, or its whole text; the marked rows of the viewer's table,
+    /// or its whole file. A whole file has the line break at its end left out, which is
+    /// part of the file and not of the address somebody saved in it. What is too long for
+    /// a code, or makes one too large for this window, is said rather than drawn cut.
+    fn show_qr(&mut self) {
+        /// More than this many bytes of file cannot come out as few enough of text.
+        const READ: u64 = 4 * fcmd_view::qr::MAX_BYTES as u64;
+        // The text, or how many bytes there were when they are too many to be worth
+        // putting together.
+        let (text, room): (Result<String, u64>, (u16, u16)) =
+            if let Some(editor) = self.mode.editor() {
+                let text = match editor.block_text().filter(|t| !t.is_empty()) {
+                    Some(block) => Ok(block),
+                    None => {
+                        let buffer = &editor.buffer;
+                        let bytes: u64 = (0..buffer.len())
+                            .map(|i| buffer.line(i).len() as u64 + 1)
+                            .sum();
+                        if bytes > READ {
+                            Err(bytes)
+                        } else {
+                            Ok(buffer.to_text().trim_end_matches(['\n', '\r']).to_string())
+                        }
+                    }
+                };
+                (text, self.editor_size)
+            } else if let Some(viewer) = self.mode.viewer_mut() {
+                let marked = (viewer.table_marked_count() > 0)
+                    .then(|| viewer.table_copy())
+                    .flatten()
+                    .map(|(text, _)| text);
+                let text = match marked {
+                    Some(rows) => Ok(rows),
+                    None => match viewer.text_within(READ) {
+                        Some(text) => Ok(text.trim_end_matches(['\n', '\r']).to_string()),
+                        None => Err(viewer.len()),
+                    },
+                };
+                (text, self.viewer_size)
+            } else {
+                return;
+            };
+        let too_long = |app: &mut Self, bytes: u64| {
+            let m = app.i18n.t_args(
+                "qr-too-long",
+                &[
+                    ("bytes", (bytes as i64).into()),
+                    ("max", (fcmd_view::qr::MAX_BYTES as i64).into()),
+                ],
+            );
+            app.set_error(m);
+        };
+        let text = match text {
+            Ok(text) => text,
+            Err(bytes) => return too_long(self, bytes),
+        };
+        if text.is_empty() {
+            let m = self.i18n.t("qr-empty");
+            self.set_error(m);
+            return;
+        }
+        let Some(qr) = fcmd_view::qr::Qr::of(text.as_bytes()) else {
+            return too_long(self, text.len() as u64);
+        };
+        let rows = qr.rows();
+        if qr.columns() > room.0 as usize || rows.len() > room.1 as usize {
+            let m = self.i18n.t_args(
+                "qr-no-room",
+                &[
+                    ("cols", (qr.columns() as i64).into()),
+                    ("rows", (rows.len() as i64).into()),
+                ],
+            );
+            self.set_error(m);
+            return;
+        }
+        let m = self
+            .i18n
+            .t_args("qr-shown", &[("bytes", (text.len() as i64).into())]);
+        self.set_status(m);
+        self.park_front_screen();
+        self.mode = Mode::Qr { rows };
+    }
+
     /// `Alt+F5` in the editor: the block when there is one, else the whole text — what is on
     /// the screen, saved or not, written to a temporary file the printer reads.
     fn print_editor(&mut self) {
@@ -29900,6 +30001,10 @@ impl App {
                 self.print_editor();
                 return;
             }
+            Command::EditorQr => {
+                self.show_qr();
+                return;
+            }
             Command::EditorInsertOutput => {
                 self.editor_prompt(
                     PromptKind::EditorInsertOutput,
@@ -30249,6 +30354,7 @@ impl App {
                 (Command::EditorCase, "editor-tool-case"),
                 (Command::EditorCodec, "editor-tool-codec"),
                 (Command::EditorReflow, "editor-tool-reflow"),
+                (Command::EditorQr, "editor-tool-qr"),
             ],
             &[
                 (Command::EditorInsertFile, "editor-tool-insert-file"),
@@ -31570,6 +31676,10 @@ impl App {
         }
         if cmd == Command::ViewerPrint {
             self.print_viewer();
+            return;
+        }
+        if cmd == Command::ViewerQr {
+            self.show_qr();
             return;
         }
         // `Shift+F2` is Markdown's key, and "save as" wherever this program saves. On what
@@ -50315,7 +50425,7 @@ abcdefghij
         };
         assert_eq!(pick.kind, PickKind::EditorChoice);
         let rows: Vec<&PickRow> = pick.rows.iter().filter(|r| !r.separator).collect();
-        assert_eq!(rows.len(), 15);
+        assert_eq!(rows.len(), 16);
         for row in &rows {
             let id = row.value.strip_prefix("run:").expect("a command");
             let cmd = Command::parse(id).unwrap_or_else(|| panic!("{id} is no command"));
@@ -50355,6 +50465,147 @@ abcdefghij
         press(&mut app, "Alt+F9");
         press(&mut app, "Esc");
         assert!(matches!(app.mode, Mode::Editor(_)), "{:?}", app.mode);
+    }
+
+    /// `Ctrl+Alt+Q` draws the QR code of the text over the editor, black on white in the
+    /// middle of the screen with the editor still behind it, and any key closes it without
+    /// being typed. A marked block is what is encoded when there is one.
+    #[test]
+    fn ctrl_alt_q_draws_a_qr_code_over_the_editor_and_any_key_closes_it() {
+        use fcmd_view::qr::Qr;
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = editor_with_block(dir.path(), "https://e.example/a\nrest\n", 0, 0);
+        let mut buf = fcmd_ui::Buffer::new(100, 40);
+        crate::render::draw(&mut app, &mut buf);
+
+        // Nothing marked: the whole text, without the line break that ends the file.
+        press(&mut app, "Ctrl+Alt+Q");
+        let Mode::Qr { rows } = &app.mode else {
+            panic!("the code: {:?} {}", app.mode, app.status)
+        };
+        let whole = Qr::of(b"https://e.example/a\nrest").expect("short");
+        assert_eq!(rows, &whole.rows());
+        assert!(!app.status_error, "{}", app.status);
+
+        // Version 2: 25 modules and the border are 33 columns and 17 rows, centred in the
+        // screen above the key bar.
+        let (width, height) = (whole.columns() as u16, whole.rows().len() as u16);
+        assert_eq!((width, height), (33, 17));
+        crate::render::draw(&mut app, &mut buf);
+        let (x0, y0) = ((100 - width) / 2, (39 - height) / 2);
+        let lines = buf.to_lines();
+        for (n, row) in whole.rows().iter().enumerate() {
+            // A line of the screen comes without the blanks at its end.
+            let shown: String = format!("{:<100}", lines[y0 as usize + n])
+                .chars()
+                .skip(x0 as usize)
+                .take(width as usize)
+                .collect();
+            assert_eq!(&shown, row, "row {n}");
+        }
+        // Black on white whatever the theme, border included; the editor all around it.
+        let black = fcmd_ui::Color::Rgb(0, 0, 0);
+        let white = fcmd_ui::Color::Rgb(255, 255, 255);
+        for (x, y) in [
+            (x0, y0),
+            (x0 + width - 1, y0 + height - 1),
+            (x0 + 5, y0 + 3),
+        ] {
+            let cell = buf.get(x, y).expect("on the screen");
+            assert_eq!((cell.style.fg, cell.style.bg), (black, white), "{x},{y}");
+        }
+        assert_ne!(buf.get(x0 - 1, y0).expect("a cell").style.bg, white);
+        assert!(
+            buf.to_text().contains("https://e.example/a"),
+            "the editor behind"
+        );
+
+        // Any key: the editor is back, and the key was not typed into it.
+        press(&mut app, "x");
+        assert_eq!(editor_text(&app), "https://e.example/a\nrest\n");
+
+        // A block: only the block.
+        {
+            let Mode::Editor(e) = &mut app.mode else {
+                panic!("the editor: {:?}", app.mode)
+            };
+            use fcmd_edit::{BlockKind, Position};
+            e.move_to(Position::new(0, 0), false, BlockKind::Stream);
+            e.move_to(Position::new(0, 5), true, BlockKind::Stream);
+        }
+        press(&mut app, "Ctrl+Alt+Q");
+        let Mode::Qr { rows } = &app.mode else {
+            panic!("the code: {:?} {}", app.mode, app.status)
+        };
+        assert_eq!(rows, &Qr::of(b"https").unwrap().rows());
+        press(&mut app, "Esc");
+        assert!(matches!(app.mode, Mode::Editor(_)), "{:?}", app.mode);
+
+        // From the list of `Alt+F9` as from its key.
+        press(&mut app, "Alt+F9");
+        for c in "QR".chars() {
+            press(&mut app, &c.to_string());
+        }
+        press(&mut app, "Enter");
+        assert!(matches!(app.mode, Mode::Qr { .. }), "{:?}", app.mode);
+        press(&mut app, "Enter");
+        assert!(matches!(app.mode, Mode::Editor(_)), "{:?}", app.mode);
+    }
+
+    /// What is too long for a QR code, or makes one larger than the window, is said on the
+    /// status line and nothing is drawn; the same key over the viewer encodes its file.
+    #[test]
+    fn a_qr_code_that_cannot_be_shown_says_why_and_the_viewer_has_one_too() {
+        let dir = tempfile::tempdir().unwrap();
+        // 2 953 bytes are what a code holds; this is one more.
+        let long = "x".repeat(fcmd_view::qr::MAX_BYTES + 1);
+        let mut app = editor_with_block(dir.path(), &long, 0, 0);
+        let mut buf = fcmd_ui::Buffer::new(100, 40);
+        crate::render::draw(&mut app, &mut buf);
+        press(&mut app, "Ctrl+Alt+Q");
+        assert!(matches!(app.mode, Mode::Editor(_)), "{:?}", app.mode);
+        assert!(app.status_error, "{}", app.status);
+        assert!(app.status.contains("2954"), "{}", app.status);
+        assert!(app.status.contains("2953"), "{}", app.status);
+
+        // A text that fits a code and not this window: 500 bytes are version 15, 85 columns
+        // by 43 rows, and the window has 38 rows of text.
+        let wide = "y".repeat(500);
+        let mut app = editor_with_block(dir.path(), &wide, 0, 0);
+        crate::render::draw(&mut app, &mut buf);
+        press(&mut app, "Ctrl+Alt+Q");
+        assert!(matches!(app.mode, Mode::Editor(_)), "{:?}", app.mode);
+        assert!(app.status_error, "{}", app.status);
+        assert!(
+            app.status.contains("85") && app.status.contains("43"),
+            "{}",
+            app.status
+        );
+
+        // An empty text has nothing to encode.
+        let mut app = editor_with_block(dir.path(), "", 0, 0);
+        crate::render::draw(&mut app, &mut buf);
+        press(&mut app, "Ctrl+Alt+Q");
+        assert!(matches!(app.mode, Mode::Editor(_)), "{:?}", app.mode);
+        assert!(app.status_error, "{}", app.status);
+
+        // The viewer: the file it shows, and the key that closes the code leaves the viewer.
+        let file = dir.path().join("address.txt");
+        std::fs::write(&file, "https://e.example/a\n").unwrap();
+        let mut app = self::app();
+        app.open_viewer_on(&file, VPath::local(&file));
+        crate::render::draw(&mut app, &mut buf);
+        press(&mut app, "Ctrl+Alt+Q");
+        let Mode::Qr { rows } = &app.mode else {
+            panic!("the code: {:?} {}", app.mode, app.status)
+        };
+        let code = fcmd_view::qr::Qr::of(b"https://e.example/a").expect("short");
+        assert_eq!(rows, &code.rows());
+        crate::render::draw(&mut app, &mut buf);
+        let screen = buf.to_text();
+        assert!(screen.contains(code.rows()[2].trim()), "{screen}");
+        press(&mut app, "Esc");
+        assert!(app.mode.viewer().is_some(), "{:?}", app.mode);
     }
 
     /// `Alt+Shift+B` lists a row to encode and a row to decode for each format over the

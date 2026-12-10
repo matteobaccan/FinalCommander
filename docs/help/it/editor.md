@@ -361,9 +361,23 @@ quello salvato l'ultima volta.
 La barra dei tasti ha posto per dodici tasti e l'editor ne ha molti di più. `Alt+F9` elenca
 quelli descritti nelle sezioni qui sopra — cercare mentre si scrive, la parola sotto il
 cursore, il blocco attraverso un comando e fuori in un file, maiuscole e minuscole, il
-paragrafo, ciò che si può inserire, i numeri di riga, il linguaggio — ognuno con il tasto che
-lo fa. Scrivi per restringere l'elenco, `Invio` esegue la riga, `Esc` torna indietro. `F9` da
+paragrafo, il suo codice QR, ciò che si può inserire, i numeri di riga, il linguaggio —
+ognuno con il tasto che lo fa. Scrivi per restringere l'elenco, `Invio` esegue la riga, `Esc` torna indietro. `F9` da
 solo resta la barra dei menu, come ovunque.
+
+# Un codice QR del blocco (`Ctrl+Alt+Q`)
+
+`Ctrl+Alt+Q` disegna sopra il testo un codice QR del blocco marcato, da leggere con un
+telefono dallo schermo; senza nulla di marcato, di tutto il testo com'è in quel momento,
+salvato o no, senza l'a capo finale. È nero su bianco in mezzo allo schermo, due righe dei
+suoi quadretti per ogni riga di testo. Un tasto qualsiasi lo chiude, e quel tasto non viene
+scritto.
+
+Un codice QR contiene al massimo 2 953 byte — il testo è codificato in UTF-8, qualunque sia
+la tabella codici in cui il file è salvato — e uno lungo è grande: cento byte vogliono già 45
+colonne per 23 righe. Un testo troppo lungo, o un codice che non sta nella finestra, non
+viene disegnato, e la riga di stato dice quanti byte sono o di quante celle ha bisogno il
+codice: marca meno testo. Il visualizzatore ha lo stesso tasto.
 
 # Un blocco attraverso un comando, e file dentro e fuori
 

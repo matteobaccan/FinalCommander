@@ -2213,6 +2213,21 @@ impl Viewer {
         crate::document::is_document(name) || crate::playlist::is_playlist(name)
     }
 
+    /// Everything the viewer is reading, as text in its code page, when that is at most
+    /// `limit` bytes; `None` for anything longer. For what wants the whole of a short file
+    /// at once — the QR code of it (SPEC 05 §1.18) — where the viewer itself never does.
+    pub fn text_within(&mut self, limit: u64) -> Option<String> {
+        if self.source.len() > limit {
+            return None;
+        }
+        let bytes = self.source.read_vec(0, limit as usize).ok()?;
+        let bom = match crate::decode::sniff_bom(&bytes) {
+            Some((page, len)) if page == self.codepage => len,
+            _ => 0,
+        };
+        Some(self.codepage.decode(&bytes[bom..]))
+    }
+
     /// The playlist on screen as a list: its entries, and how many of its local files are
     /// not there. `None` when what is on screen is not that.
     pub fn playlist_counts(&self) -> Option<(usize, usize)> {
@@ -3987,6 +4002,18 @@ mod tests {
 
     fn para(text: &str) -> String {
         format!("<w:p><w:r><w:t>{text}</w:t></w:r></w:p>")
+    }
+
+    #[test]
+    fn a_short_file_is_handed_over_whole_as_text_and_a_long_one_is_not() {
+        let mut v = viewer("caf\u{e9}\n".as_bytes());
+        assert_eq!(v.text_within(100).as_deref(), Some("caf\u{e9}\n"));
+        assert_eq!(v.text_within(3), None);
+        // In its own code page, and without the mark that says which.
+        let mut wide = vec![0xFF, 0xFE];
+        wide.extend_from_slice(&Codepage::Utf16Le.encode("ciao"));
+        let mut v = viewer(&wide);
+        assert_eq!(v.text_within(100).as_deref(), Some("ciao"));
     }
 
     #[test]

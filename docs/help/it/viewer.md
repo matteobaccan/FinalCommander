@@ -240,6 +240,21 @@ e dove: decodificare fino al primo carattere sbagliato restituirebbe byte che no
 nessuno. Il tasto non torna indietro, perché questa è l'unica vista che *sostituisce* il file
 invece di disegnarlo in un altro modo — `Esc` e riaprirlo sono la strada per tornare.
 
+# Un codice QR del testo
+
+`Ctrl+Alt+Q` disegna sopra il file un suo codice QR, da leggere con un telefono dallo
+schermo: un indirizzo, una chiave, un comando — tutto ciò che è più facile inquadrare che
+riscrivere. In una tabella con righe marcate il codice è di quelle righe, come le copierebbe
+`Ctrl+C`. Un tasto qualsiasi lo chiude e il visualizzatore è dov'era.
+
+Il codice è nero su bianco qualunque sia il tema, con il bordo chiaro che serve a chi lo
+legge, in mezzo allo schermo; una riga di testo sono due righe dei suoi quadretti. Un codice
+QR contiene al massimo 2 953 byte, e uno lungo è grande — cento byte vogliono già 45 colonne
+per 23 righe — quindi un testo troppo lungo, o un codice che non sta nella finestra, non
+viene disegnato: la riga di stato dice quanti byte sono, o di quante celle ha bisogno il
+codice. L'a capo in fondo al file non viene incluso. L'editor ha lo stesso tasto, per un
+blocco marcato.
+
 # Le tabelle
 
 Un `.csv`, un `.tsv`, un `.jsonl` o un `.dbf` si apre come tabella invece che come le virgole,

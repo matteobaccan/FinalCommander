@@ -192,6 +192,7 @@ indistinguishable in a TTY — see §9.
 | a dBase table read further | — | — | LookDBF's keys where they are free: **Enter** or **m** a memo whole (`Esc` back), **Ctrl+F5** the marked rows only (its `F5`), **Ctrl+F6** sums (its `F6`), **Ctrl+F9** export to CSV or DBF (its `F9`), **F8** / **Shift+F8** / **Ctrl+T** the code page of a table that names none (its `Shift+F8`); its `Ctrl+I` is `Tab` to a terminal, hence `Ctrl+R` above. The structure is in the pane, **Shift+F11** |
 | an encoded file decoded | — | — | **Alt+B**: base64 (payload, PEM armour or a `data:` URI), base32, UUencode, XXencode, yEnc, quoted-printable, hex or percent-encoding, found from the file and decoded in place, shown as text or in the hex pane depending on what came out; **Shift+F2** saves it (SPEC 05 §1.13) |
 | a picture shown | — | — | **F3 on a `.png`, `.jpg`, `.gif` or `.bmp`** opens the picture, drawn in half blocks; `F4` goes on to the dump and the hex (SPEC 05 §1.14) |
+| a QR code of the text on the screen | — | — | **Ctrl+Alt+Q**: the file, or a table's marked rows, as a QR code drawn over the viewer; any key closes it (SPEC 05 §1.18) |
 | switch to editor | F6 | — | F6 |
 | search / next / previous | F7 / Shift+F7 or Space / Alt+F7 | F7 / Ctrl+S, Ctrl+R | F7 / n / N (and Shift+F7/Alt+F7) |
 | codepage | F8 toggle, Shift+F8 menu | Alt+E | Shift+F8 |
@@ -264,8 +265,8 @@ the screen, Alt+N line numbers, Alt+Shift+P the block through a command, Alt+Shi
 output and Alt+Shift+I a file in at the cursor, Alt+Shift+W the block to a file, Alt+C the case
 of the block, Alt+Shift+Y the syntax, Ctrl+S search as you type, Ctrl+F3 / Ctrl+Shift+F3 the
 next and the previous place the word under the cursor is written, Alt+P a paragraph to a width,
-Ctrl+F5 the date and time, Ctrl+F the file's path and Alt+Shift+F its name, Alt+F9 the list of
-the editor's commands. Movement, typing, Shift+arrows (stream block) and
+Ctrl+F5 the date and time, Ctrl+F the file's path and Alt+Shift+F its name, Ctrl+Alt+Q a QR
+code of the block or of the text, Alt+F9 the list of the editor's commands. Movement, typing, Shift+arrows (stream block) and
 Alt+Shift+arrows (column block) are handled by the editor itself and are not bindable yet.
 
 ## 8b. Netbox (connections)

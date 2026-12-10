@@ -759,6 +759,36 @@ marked. The look is a `stat` per entry, made once when the list is laid out.
 **Limits.** One megabyte; past it the status line says the document is too large and the
 file stays text. A playlist with no entry is not laid out at all.
 
+### 1.18 A QR code of the text (`Ctrl+Alt+Q`)
+
+A way to get a line of text from this screen to a telephone that shares nothing with it but
+a camera. `viewer.qr` and `editor.qr`, both on `Ctrl+Alt+Q` — the panels' `Ctrl+Alt+Q` is
+another command — and `editor.qr` also a row of the editor's list (§2.2q).
+
+**What is encoded.** In the editor the marked block, stream or column; with none, the whole
+text as it stands. In the viewer the marked rows of a table, as `Ctrl+C` copies them (§1.11);
+otherwise the whole of what the viewer is reading, decoded in its code page — for a laid-out
+document that is its text. A whole file loses the line breaks at its end; a block is taken
+as marked. The text is encoded as UTF-8 in one byte segment, at error correction L, in the
+smallest version that holds it: at most 2 953 bytes, version 40. An empty text has no code.
+
+**The drawing.** Half blocks — `▀`, `▄`, `█` and a space — so that one row of text is two
+rows of modules and the modules come out square; black on white, set as colours and not
+taken from the theme, because a reader wants the contrast the standard assumes; the
+standard's quiet zone of four modules on every side; centred in the screen above the key
+bar, over the viewer or the editor, which waits underneath as under a prompt. A version `v`
+symbol takes `4v + 25` columns and half as many rows, rounded up: 29 × 15 for version 1,
+185 × 93 for version 40. Any key closes it and is not passed on.
+
+**What is not drawn.** A text over 2 953 bytes — `too long for a QR code: N bytes, at most
+2953` — and a code larger than the text area of the window — `the QR code needs C×R cells`
+— are said on the status line, and nothing is drawn cut: half a code reads as nothing.
+
+**The encoder** is the `qrcodegen` crate, the reference implementation, MIT and without
+dependencies; `fcmd-view/src/qr.rs` asks it for the modules and draws them. Its tests read a
+version 1 symbol back — mask off, the zigzag, the byte segment — and check the finders, the
+timing lines and the format bits of larger ones.
+
 ### 1.11 Table mode: the tabular formats
 
 A commander opens a `.csv`, a `.jsonl` and a `.dbf` every day, and all three read as what they
@@ -1449,9 +1479,9 @@ has no name to insert and says so. The format of the date is not a setting.
 ### 2.2q The editor's own list of commands (`Alt+F9`)
 
 `F9` in the editor is the menu bar, whose menus are the panels'. `editor.tools` is the
-editor's own list: the commands of §2.2k–§2.2p and of §2.2b's choice of syntax, in four
-groups parted by rules, each row its label and the key the keymap in use binds it to
-(`Keymap::key_for`). `Enter` runs the row's command as its key would, with the editor back in
+editor's own list: the commands of §2.2k–§2.2p, the QR code of §1.18 and §2.2b's choice of
+syntax, in four groups parted by rules, each row its label and the key the keymap in use
+binds it to (`Keymap::key_for`). `Enter` runs the row's command as its key would, with the editor back in
 front first; the list narrows as one types.
 
 ### 2.2b Syntax highlighting

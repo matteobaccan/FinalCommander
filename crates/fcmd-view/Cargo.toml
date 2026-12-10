@@ -27,6 +27,12 @@ encoding_rs = "0.8"
 # this adds an edge and not a crate (THIRD-PARTY.md).
 flate2 = "1"
 memchr = "2"
+# The QR code of a piece of text, drawn on the screen (SPEC 05 §1.18): the symbol itself —
+# Reed-Solomon over GF(256), the placement, the eight masks and their penalty rules — from
+# the reference implementation by the author the others are checked against, rather than
+# four hundred lines of our own that would be right only if every telephone read them. MIT,
+# one file, no dependencies of its own, no `unsafe`; the drawing is ours.
+qrcodegen = "1.8"
 regex = "1"
 thiserror = "2"
 unicode-width = "0.2"
