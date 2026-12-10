@@ -445,7 +445,7 @@ Read on 10 December 2026 from <https://www.ghisler.com/plugins.htm>, the list Ch
 Ghisler keeps of the plugins for Total Commander: packer (WCX), file system (WFX), lister
 (WLX) and content (WDX) plugins, about 120 in all. Most of what they add we already do
 ourselves — ISO, DEB, RPM, CPIO, 7z and xz as folders, checksums, SFTP, WebDAV, the
-registry, the processes, the services, startup entries, a temporary panel, DBF, SQLite,
+registry, the processes, the services, startup entries, the installed programs, a temporary panel, DBF, SQLite,
 Markdown, the metadata of pictures and sound, the version of a program. Only what we do
 **not** do is below, and a gap already written above is not repeated. Nothing is taken from
 the plugins themselves but the idea: most are closed, and the few with sources are Delphi or
@@ -462,7 +462,6 @@ C for Windows. **Work** as in *Parity after 0.41*.
 | A catalog of a disk | Diskdir, DiskDir Extended, Catalog, CDDatabase | The listing of a tree — archives included — written to one file, and that file opened later as the folders it describes, with the disk long gone | M | The *Export or print a listing* above writes; this also reads back, and searches |
 | A script from the selection | MakeBAT | The selected names through a template into a `.bat`/`.sh` or a playlist | S | The user menu's list file does half of it |
 | A checksum list as a folder | Checksum | A `.md5`/`.sha256` file entered: its names, with which are there and which match | S | Verifying is in (3.12); browsing is not |
-| Installed programs | Uninstaller64 | Windows: the programs installed, their details, uninstalling one | S–M | From the registry's `Uninstall` keys, read already by the registry panel |
 | The event log | Events NT | Windows: the system's events as a panel | M | Through `wevtutil` as a program, as the services use `sc` |
 | A web page as a folder | HTTP browser, HTTP SmartBrowser | The links of a page as entries, entering one follows it, `F5` downloads | M | The HTTP client is there for WebDAV |
 | Mail as files | POP3/SMTP EmailPlugin | A POP3 mailbox as `.eml` files; sending one by copying it to an SMTP folder | M | IMAP is read already |
