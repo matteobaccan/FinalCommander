@@ -33,6 +33,7 @@ pub mod json;
 mod limits;
 pub mod mail;
 pub mod msg;
+mod msi;
 mod nest;
 mod rebuild;
 pub mod rtf;

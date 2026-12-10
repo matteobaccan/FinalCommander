@@ -214,7 +214,18 @@ pub(crate) fn index(
         source: e,
     };
     let mut file = BufReader::new(File::open(path).map_err(io)?);
-    let tables = tables(&mut file, name)?;
+    index_from(&mut file, name, limits, cancel)
+}
+
+/// The same index, of a cabinet that is not a file of its own: the one an installer
+/// carries as a stream (`msi.rs`).
+pub(crate) fn index_from(
+    file: &mut (impl Read + Seek),
+    name: &str,
+    limits: &Limits,
+    cancel: &CancelToken,
+) -> Result<Index> {
+    let tables = tables(file, name)?;
     if usize::from(tables.files) > limits.entries {
         return Err(ArcError::Refused {
             path: name.to_string(),
@@ -239,7 +250,7 @@ pub(crate) fn index(
         let offset = u32_at(&entry, 4);
         let folder = u16_at(&entry, 8);
         let (date, time, attributes) = (u16_at(&entry, 10), u16_at(&entry, 12), u16_at(&entry, 14));
-        let raw = c_string(&mut file).map_err(cut)?;
+        let raw = c_string(file).map_err(cut)?;
         // Bit 7 of the attributes says the name is UTF-8. Otherwise it is in whatever code
         // page the machine that made the cabinet was set to, which the cabinet does not
         // record; the Western one is the commonest and reads every byte as something.
@@ -349,7 +360,7 @@ fn inflate_block(packed: &[u8], history: &[u8], expect: usize) -> io::Result<Vec
 
 /// A folder's data, unpacked as it is read: the stream its files are slices of.
 pub(crate) struct FolderReader {
-    file: BufReader<File>,
+    file: BufReader<Box<dyn Source>>,
     method: u16,
     blocks_left: u16,
     block_reserve: usize,
@@ -368,8 +379,25 @@ pub(crate) fn folder(path: &Path, name: &str, at: u64) -> Result<(FolderReader, 
         path: name.to_string(),
         source: e,
     };
+    folder_from(Box::new(File::open(path).map_err(io)?), name, at)
+}
+
+/// What a cabinet is read from: a file, or a stream of an installer.
+pub(crate) trait Source: Read + Seek + Send {}
+impl<T: Read + Seek + Send> Source for T {}
+
+/// The same stream, of a cabinet that is not a file of its own.
+pub(crate) fn folder_from(
+    source: Box<dyn Source>,
+    name: &str,
+    at: u64,
+) -> Result<(FolderReader, u64)> {
+    let io = |e: io::Error| ArcError::Io {
+        path: name.to_string(),
+        source: e,
+    };
     let (index, offset) = folder_of(at);
-    let mut file = BufReader::with_capacity(64 * 1024, File::open(path).map_err(io)?);
+    let mut file = BufReader::with_capacity(64 * 1024, source);
     let tables = tables(&mut file, name)?;
     let folder = *tables
         .folders

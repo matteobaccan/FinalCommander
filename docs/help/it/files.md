@@ -583,8 +583,22 @@ serve e quale programma installare. E un file che continua da un cabinet di una 
 successivo viene elencato e rifiutato per nome; i file che stanno per intero in ciascun
 cabinet si leggono. Un cabinet non viene mai scritto.
 
-I formati che questo programma non legge da sé — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`,
-`.msi` — si aprono attraverso un programma già presente sulla macchina:
+`Enter` su un installatore di Windows, un `.msi`, entra anche lì. Ogni cabinet che il
+pacchetto porta con sé è una cartella — di solito `Data1.cab` — e dentro ci sono i file che
+l'installatore metterebbe sul disco, sotto le cartelle e i nomi che avrebbero lì:
+`ProgramFilesFolder/Acme/app.exe`, non i `filE3A1…` con cui li chiama il cabinet. `F3` ne
+legge uno, `F5` e `Shift+F2` li tirano fuori, e guardare non installa niente. Accanto ai
+cabinet, `!Tables` contiene le tabelle del pacchetto come testo separato da tabulazioni —
+`File.tsv`, `Registry.tsv`, `CustomAction.tsv`: ciò che l'installatore farebbe, da leggere
+prima di lasciarglielo fare — e gli altri flussi del pacchetto sono file con il loro nome:
+le icone, le immagini dei dialoghi, il riepilogo. Un modulo di unione, `.msm`, si apre allo
+stesso modo. È in sola lettura, e ha i due limiti del cabinet: un pacchetto compresso con
+**LZX** va a `7z` quando è installato e altrimenti viene elencato, con il motivo detto
+all'apertura di un file; e i file che un installatore tiene *accanto* a sé, in un `.cab` a
+parte o sciolti, non sono lì dentro da mostrare.
+
+I formati che questo programma non legge da sé — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`
+— si aprono attraverso un programma già presente sulla macchina:
 `7z`, in partenza. `Enter` entra esattamente come in uno zip, la cornice dice il formato, e il
 visualizzatore, la ricerca dentro gli archivi e `Ctrl+A` su una voce funzionano tutti. `F3`
 su una voce lancia di nuovo il programma, in una cartella temporanea che poi viene

@@ -216,6 +216,11 @@ impl Archive {
             Format::Eml => crate::mail::index_eml(path, &name, limits, cancel)?,
             Format::Mbox => crate::mail::index_mbox(path, &name, limits, cancel)?,
             Format::Msg => crate::msg::index(path, &name, limits, cancel)?,
+            Format::Msi => {
+                let found = crate::msi::index(path, &name, limits, cancel)?;
+                beyond = found.beyond;
+                found.entries
+            }
             f if f.is_single() => index_single(path, &name, &leaf, format, limits, cancel)?,
             _ => index_tar(path, &name, format, limits, cancel)?,
         };
@@ -579,6 +584,35 @@ impl Archive {
         let mut out = Vec::new();
         self.copy_out(inner, &mut out, cancel, &mut |_| {})?;
         Ok(out)
+    }
+
+    /// One file out of a cabinet's folder: `size` bytes, `offset` into what it unpacks to.
+    ///
+    /// A folder is one stream and the entry is a slice of it: what is in front is unpacked
+    /// and dropped, which is what a solid archive costs.
+    fn copy_out_of_folder(
+        &self,
+        folder: &mut crate::cab::FolderReader,
+        offset: u64,
+        size: u64,
+        out: &mut dyn Write,
+        cancel: &CancelToken,
+        progress: &mut dyn FnMut(u64),
+    ) -> Result<u64> {
+        let skipped = copy(
+            &mut (&mut *folder).take(offset),
+            &mut io::sink(),
+            cancel,
+            &mut |_| {},
+        )?;
+        if skipped != offset {
+            return Err(self.broken("the cabinet's data ends before this entry starts"));
+        }
+        let mut slice = crate::cab::Exactly {
+            inner: folder,
+            left: size,
+        };
+        copy(&mut slice, out, cancel, progress)
     }
 
     /// Write one entry to `dst`, reporting the bytes written as they go.
@@ -1029,22 +1063,37 @@ impl Archive {
                         ArcError::Refused { .. } => refused(),
                         other => other,
                     })?;
-                // A folder is one stream and the entry is a slice of it: what is in front
-                // is unpacked and dropped, which is what a solid archive costs.
-                let skipped = copy(
-                    &mut (&mut folder).take(offset),
-                    &mut io::sink(),
-                    cancel,
-                    &mut |_| {},
-                )?;
-                if skipped != offset {
-                    return Err(self.broken("the cabinet's data ends before this entry starts"));
+                self.copy_out_of_folder(&mut folder, offset, entry.size, out, cancel, progress)
+            }
+            Format::Msi => {
+                let at = entry.at.ok_or_else(|| ArcError::Refused {
+                    path: self.name(),
+                    reason: "this entry cannot be read here".to_string(),
+                })?;
+                // A cabinet in it that cannot be unpacked here refuses with the reason the
+                // index gave, which names the program that would read it.
+                let opened =
+                    crate::msi::open_entry(&self.source, &self.name(), at).map_err(|e| {
+                        match (e, &self.beyond) {
+                            (ArcError::Refused { path, .. }, Some(reason)) => ArcError::Refused {
+                                path,
+                                reason: reason.clone(),
+                            },
+                            (other, _) => other,
+                        }
+                    })?;
+                match opened {
+                    crate::msi::Opened::Plain(mut bytes) => copy(&mut bytes, out, cancel, progress),
+                    // A file the package carries in a cabinet: a cabinet's case, above.
+                    crate::msi::Opened::Cabinet(mut folder, offset) => self.copy_out_of_folder(
+                        &mut folder,
+                        offset,
+                        entry.size,
+                        out,
+                        cancel,
+                        progress,
+                    ),
                 }
-                let mut slice = crate::cab::Exactly {
-                    inner: folder,
-                    left: entry.size,
-                };
-                copy(&mut slice, out, cancel, progress)
             }
             Format::Rpm => {
                 // The payload is one compressed stream, walked up to the member: a compressed
@@ -1323,7 +1372,8 @@ pub(crate) fn decoder(path: &Path, format: Format) -> Result<Box<dyn Read>> {
         | Format::Json
         | Format::Eml
         | Format::Mbox
-        | Format::Msg => {
+        | Format::Msg
+        | Format::Msi => {
             return Err(ArcError::Broken {
                 path: name,
                 reason: format!("a {} is not a stream", format.label()),
@@ -2448,7 +2498,12 @@ mod tests {
             f.holds_many()
                 && !matches!(
                     f,
-                    Format::Sqlite | Format::Json | Format::Eml | Format::Mbox | Format::Msg
+                    Format::Sqlite
+                        | Format::Json
+                        | Format::Eml
+                        | Format::Mbox
+                        | Format::Msg
+                        | Format::Msi
                 )
         }) {
             let path = dir.path().join(format!("tree.{}", format.extension()));
@@ -3153,7 +3208,12 @@ mod tests {
             f.holds_many()
                 && !matches!(
                     f,
-                    Format::Sqlite | Format::Json | Format::Eml | Format::Mbox | Format::Msg
+                    Format::Sqlite
+                        | Format::Json
+                        | Format::Eml
+                        | Format::Mbox
+                        | Format::Msg
+                        | Format::Msi
                 )
         }) {
             let path = dir.path().join(format!("tree.{}", format.extension()));

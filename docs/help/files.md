@@ -560,8 +560,22 @@ wants and which program to install. And a file that runs from one cabinet of a s
 next is listed and refused by name; the files wholly inside each cabinet are read. A cabinet
 is never written.
 
-The formats this program does not read itself — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`,
-`.msi` — open through a program already on the machine: `7z`, by
+`Enter` on a Windows installer, an `.msi`, goes into it as well. Each cabinet the package
+carries is a folder — `Data1.cab`, usually — and inside it are the files the installer would
+put on the disk, under the folders and the names they would have there:
+`ProgramFilesFolder/Acme/app.exe`, not the `filE3A1…` the cabinet itself calls them. `F3`
+reads one, `F5` and `Shift+F2` take them out, and nothing is installed by looking. Beside
+the cabinets, `!Tables` holds the package's tables as tab-separated text — `File.tsv`,
+`Registry.tsv`, `CustomAction.tsv`: what the installer would do, to read before letting it
+— and the package's other streams are files under their own names: the icons, the
+pictures of its dialogs, the summary. A merge module, `.msm`, opens the same way. It is
+read only, and it has the cabinet's two limits: a package packed with **LZX** goes to `7z`
+when that is installed and is otherwise listed, with the reason said when a file is
+opened; and files an installer keeps *beside* itself, in a `.cab` of their own or loose,
+are not in it to show.
+
+The formats this program does not read itself — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`
+— open through a program already on the machine: `7z`, by
 default. `Enter` goes in exactly as it does into a zip, the frame names the format, and the
 viewer, the search inside archives and `Ctrl+A` on an entry all work. `F3` on an entry runs
 the program again, into a temporary folder that is removed afterwards, and `Esc` stops it.

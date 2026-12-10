@@ -79,7 +79,8 @@ where the code lives, not whether it is linked into the binary.
 | `cpio`, `rpm` | hand-written, no dependency (**implemented, read only**): newc, crc and odc headers, hard links answered with the bytes of the name that holds them; an `rpm` is its lead and two headers and a newc payload in gzip, bzip2, xz, zstd, lzma or none, told by its magic | READ SEEK for a `cpio`, READ for an `rpm`, whose payload is one compressed stream — and deliberately not CREATE: `rpmbuild` makes packages | M2 |
 | `gz`, `bz2`, `xz`, `zst` alone | the tar family's codecs without the tar (**implemented, read + create + rebuild**): an archive of one entry, named by gzip's header or by the file's name less the suffix | READ, CREATE from one file, WRITE as new bytes for that entry — and nothing else: a second name, a directory, a rename or a removal are refused by name | M2 |
 | `cab` | hand-written, no dependency (**implemented, read only**, `fcmd-arc::cab`): the header, the folder and file tables, and a folder's blocks with their checksums. Stored and **MSZIP** folders are unpacked here — MSZIP is deflate a block at a time, each block free to refer back into the 32 KiB before it, which is given to `flate2`'s decoder as a stored deflate block put in front of the real one, since the pure-Rust decoder takes no preset dictionary. A folder packed with **Quantum** or **LZX** is listed (the tables are not compressed) and not unpacked: the cache hands such a cabinet to a table's program when one claims it and is installed, and otherwise an entry refuses with the compressor's name and the program's. A file that crosses from one cabinet of a set into the next is listed and refused; the rest of that cabinet is read. Names are UTF-8 when the entry says so and Windows-1252 otherwise; times are DOS times read as UTC, as a zip's are | READ — a folder is one stream and a file a slice of it, so reading one unpacks what is in front of it; a test reads each folder once | M2 |
-| `rar`, `iso`, `lha`, `arj`, `wim`, `msi`… (and a `cab` packed with LZX or Quantum) | a program on the machine, from a MultiArc table (`docs/05-multiarc.md`); `7z` ships, `[[archiver]]` blocks add more | READ — and deliberately never WRITE (§9 there) | M2 |
+| `msi` | hand-written, on `fcmd-arc::cfb` and `fcmd-arc::cab` (**implemented, read only**, `fcmd-arc::msi`, §4e): the cabinets a package carries as folders, their files under the names its tables give them; the tables as text; the other streams as files | READ — a file is a slice of a cabinet's folder, as in a `cab` | M2 |
+| `rar`, `iso`, `lha`, `arj`, `wim`… (and a `cab`, or an `msi`'s cabinet, packed with LZX or Quantum) | a program on the machine, from a MultiArc table (`docs/05-multiarc.md`); `7z` ships, `[[archiver]]` blocks add more | READ — and deliberately never WRITE (§9 there) | M2 |
 | `ar` | hand-written, no dependency (**implemented, read only**): `.a`, `.ar`, and the Debian package family `.deb`/`.udeb`/`.ddeb`, whose `control.tar.*` and `data.tar.*` then open through §4's nesting. GNU and BSD long names both; the `/` and `/SYM64/` symbol tables are not listed as files | READ SEEK — and deliberately not CREATE: `ar` and `dpkg-deb` build these, and a `.deb` written without its `control.tar` would be a file that looks like a package and is not one | M2 |
 | `sftp` | `russh` + `russh-sftp` (**implemented**, `fcmd-net`) | READ WRITE CREATE DELETE RENAME SEEK TRUNCATE META_TIMES META_MODE META_OWNER LINKS RESUME RANDOM_WRITE CASE_SENSITIVE | M1 |
 | `ftp`/`ftps` | `suppaftp` (**implemented**, `fcmd-net`; explicit TLS with rustls, `MLSD` where the server has it) | READ WRITE CREATE DELETE RENAME META_TIMES (`MFMT`) META_MODE (`SITE CHMOD`) CASE_SENSITIVE — and deliberately not SEEK, TRUNCATE, RANDOM_WRITE, LINKS or RESUME | M2 |
@@ -297,6 +298,53 @@ FARMail's and MailView's idea — their code is GPL and none of it is used (`fcm
     to the files that come out, the total size to what they add up to.
 * Read only, and a file over 512 MiB is refused. Mail on a server is read through IMAP
   (§6.6); sending is not planned.
+
+### 4e. A Windows installer as a container
+
+The idea is the MSI packer plugin of Total Commander's; none of its code is used
+(`fcmd-arc::msi`). An `.msi` — and an `.msm`, a merge module — is an OLE compound file, read
+by the reader of §4d (`fcmd-arc::cfb`), holding a database and the streams it refers to.
+
+* **Stream names are unpacked.** Windows Installer writes two characters of a 64-letter
+  alphabet (`0-9A-Za-z._`, in that order) into one UTF-16 unit, `0x3800 + a + 64·b`, a
+  single one as `0x4800 + a`, and puts U+4840 in front of the name of a table. Anything
+  outside those ranges is itself.
+* **The database** is read as far as the names of the files need and no further. The string
+  pool is `_StringPool` (a code page whose top bit says string numbers are three bytes wide
+  rather than two, then a length and a use count per string, a string of 64 KiB or more
+  taking two places) over `_StringData` (the strings end to end, in that code page). A
+  table is stored by column — every row's first cell, then every row's second — a cell
+  being a string's number, a 16- or 32-bit integer with its top bit flipped, or, for a
+  column whose value is a stream, a mark that there is one; zero is null. What a table's
+  columns are comes from `_Columns` (table, number, name, type), whose own layout is fixed.
+  A table or a pool over 64 MiB is not read.
+* **A cabinet in the package** — any stream that is not a table and starts `MSCF`, which is
+  how the `Media` table's `#Data1.cab` is stored — is a folder, read by `fcmd-arc::cab`
+  straight out of the compound file, the stream's sectors followed where they lie and the
+  package never held in memory. A file in it is named by the key of its row in `File`, so
+  it is shown under what the tables say instead: the long half of `FileName`
+  (`short|long`), in the folder its `Component_` names through `Component.Directory_` and
+  the chain of `Directory.Directory_Parent`, each step the long target of `DefaultDir`
+  (`target:source`). The root of that tree (`TARGETDIR`) has no name worth showing; a
+  directory called `.` is its parent under another key, except straight under the root,
+  where it is a folder Windows names at install time and its key is shown
+  (`ProgramFilesFolder`). Keys are matched without case; a file the tables do not know
+  keeps the cabinet's name; two rows that give one path are `name` and `name~2`. A chain of
+  directories that loops is cut at 64 steps.
+* **The tables** are files too, `!Tables/<Table>.tsv`: tab-separated UTF-8, a heading line,
+  integers in decimal, null as nothing, a stream as `[stream]`, and a tab, a line end or a
+  backslash inside a string written `\t`, `\n`, `\r`, `\\`.
+* **Every other stream** is a file under its unpacked name, a control character written as
+  its number in brackets (`[5]SummaryInformation`); a storage inside the package is a
+  folder, eight levels deep at most. A package with no string pool has no tables to show:
+  its table streams are then files like the rest, marked `!`.
+* What `fcmd-arc::cab` cannot unpack (LZX, Quantum) is listed and refused with the
+  compressor's name, and the cache hands such a package to a table's program when one
+  claims it and is installed, as it does a cabinet (§3). Files a package leaves outside
+  itself — an external cabinet, loose files beside the `.msi` — are not shown: they are
+  not in it.
+* Read only. The limits of §4 apply to the directory of the compound file and to the
+  entries that come out.
 
 ## 5. Editing inside a VFS
 

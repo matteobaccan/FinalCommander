@@ -31,6 +31,18 @@ Notable changes, newest first. The format follows
   larger than the window, is said on the status line with the numbers. Also a row of the
   editor's `Alt+F9` list, and the commands `editor.qr` and `viewer.qr`. The symbol comes
   from the `qrcodegen` crate (MIT, no dependencies of its own).
+- **A Windows installer as a folder**: `Enter` on an `.msi` (or a merge module, `.msm`) goes
+  into it, read here with no program needed. Each cabinet the package carries is a folder
+  of the files it installs, under the folders and names they will have once installed —
+  `Data1.cab/ProgramFilesFolder/Acme/app.exe`, from the package's `File`, `Component` and
+  `Directory` tables — instead of the keys a cabinet inside an installer names them by;
+  `F3`, `F5` and `Shift+F2` take them out. The package's tables are there as tab-separated
+  text under `!Tables`, and every other stream (the summary, the icons, the custom
+  actions' files) is a file under its real name, the packed names of an installer's
+  streams undone. Read only. A package whose cabinet is packed with LZX is still handed to
+  `7z` where that is installed, as such a `.cab` is, and is listed with the reason where it
+  is not. The idea is the MSI plugin of Total Commander's; the code is ours, on the
+  compound-file and cabinet readers already here.
 
 ### Fixed
 

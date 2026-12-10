@@ -315,7 +315,23 @@ impl Cfb {
             return Err(format!("the stream {} is over the size limit", e.name));
         }
         let size = usize::try_from(e.size).map_err(|_| "too large".to_string())?;
-        let mut out = Vec::new();
+        let (unit, pieces) = self.pieces(e)?;
+        let mut out = Vec::with_capacity(size);
+        for &at in &pieces {
+            let take = unit.min(size - out.len());
+            let bytes = src.read_at(at, take);
+            if bytes.len() < take {
+                return Err(format!("the stream {} is cut short", e.name));
+            }
+            out.extend_from_slice(&bytes);
+        }
+        Ok(out)
+    }
+
+    /// Where a stream's bytes are in the file: the size of one piece — a sector, or a
+    /// mini-sector for a stream under the cutoff — and where each piece starts, in order.
+    fn pieces(&self, e: &Entry) -> Result<(usize, Vec<u64>), String> {
+        let size = usize::try_from(e.size).map_err(|_| "too large".to_string())?;
         if e.size < self.cutoff {
             if e.size > self.mini_len {
                 return Err(format!(
@@ -329,22 +345,16 @@ impl Cfb {
             if sectors.len() < want {
                 return Err(format!("the stream {} is cut short", e.name));
             }
-            out.reserve(size);
+            let mut out = Vec::with_capacity(want);
             for &m in &sectors {
                 let at = u64::from(m) << self.mini_shift;
                 let holder = usize::try_from(at >> self.shift)
                     .ok()
                     .and_then(|i| self.mini_chain.get(i))
                     .ok_or_else(|| "a mini-sector outside the mini-stream".to_string())?;
-                let offset =
-                    ((u64::from(*holder) + 1) << self.shift) + (at & ((1 << self.shift) - 1));
-                let take = mini.min(size - out.len());
-                let bytes = src.read_at(offset, take);
-                if bytes.len() < take {
-                    return Err(format!("the stream {} is cut short", e.name));
-                }
-                out.extend_from_slice(&bytes);
+                out.push(((u64::from(*holder) + 1) << self.shift) + (at & ((1 << self.shift) - 1)));
             }
+            Ok((mini, out))
         } else {
             if e.size > self.len {
                 return Err(format!("the stream {} is larger than the file", e.name));
@@ -355,17 +365,102 @@ impl Cfb {
             if sectors.len() < want {
                 return Err(format!("the stream {} is cut short", e.name));
             }
-            out.reserve(size);
-            for &s in &sectors {
-                let take = sector.min(size - out.len());
-                let bytes = src.read_at((u64::from(s) + 1) << self.shift, take);
-                if bytes.len() < take {
-                    return Err(format!("the stream {} is cut short", e.name));
-                }
-                out.extend_from_slice(&bytes);
-            }
+            Ok((
+                sector,
+                sectors
+                    .iter()
+                    .map(|&s| (u64::from(s) + 1) << self.shift)
+                    .collect(),
+            ))
         }
-        Ok(out)
+    }
+
+    /// A stream as something to read and seek in, without holding it: a cabinet inside an
+    /// installer is most of the installer, and a reader of it wants a few tables and then
+    /// one run of blocks.
+    pub fn stream<S: ReadAt>(&self, src: S, index: usize) -> Result<Stream<S>, String> {
+        let e = self
+            .entry(index)
+            .filter(|e| e.kind == Kind::Stream)
+            .ok_or_else(|| "not a stream".to_string())?;
+        let (unit, pieces) = self.pieces(e)?;
+        Ok(Stream {
+            src,
+            unit: unit as u64,
+            pieces,
+            size: e.size,
+            at: 0,
+        })
+    }
+}
+
+/// One stream of a compound file, read where it lies ([`Cfb::stream`]).
+pub struct Stream<S: ReadAt> {
+    src: S,
+    unit: u64,
+    pieces: Vec<u64>,
+    size: u64,
+    at: u64,
+}
+
+impl<S: ReadAt> std::io::Read for Stream<S> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if buf.is_empty() || self.at >= self.size {
+            return Ok(0);
+        }
+        // One piece at a time: the pieces of a stream need not follow one another on disk.
+        let within = self.at % self.unit;
+        let piece = usize::try_from(self.at / self.unit)
+            .ok()
+            .and_then(|i| self.pieces.get(i))
+            .ok_or_else(|| std::io::Error::other("a stream shorter than its size"))?;
+        let take = (self.unit - within)
+            .min(self.size - self.at)
+            .min(buf.len() as u64) as usize;
+        let bytes = self.src.read_at(piece + within, take);
+        if bytes.is_empty() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "the compound file ends inside a stream",
+            ));
+        }
+        buf[..bytes.len()].copy_from_slice(&bytes);
+        self.at += bytes.len() as u64;
+        Ok(bytes.len())
+    }
+}
+
+impl<S: ReadAt> std::io::Seek for Stream<S> {
+    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        let target = match to {
+            std::io::SeekFrom::Start(n) => Some(n),
+            std::io::SeekFrom::End(n) => self.size.checked_add_signed(n),
+            std::io::SeekFrom::Current(n) => self.at.checked_add_signed(n),
+        };
+        self.at = target.ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "a seek to before the start of a stream",
+            )
+        })?;
+        Ok(self.at)
+    }
+}
+
+/// A file on disk as a source: the installer reader's, which must not hold the whole file.
+impl ReadAt for std::fs::File {
+    fn read_at(&mut self, offset: u64, len: usize) -> Vec<u8> {
+        use std::io::{Read, Seek};
+        let mut out = Vec::new();
+        if self.seek(std::io::SeekFrom::Start(offset)).is_ok() {
+            // A read that fails gives what came before it, which is the trait's "fewer".
+            let _ = self.take(len as u64).read_to_end(&mut out);
+        }
+        out
+    }
+
+    fn size(&mut self) -> u64 {
+        self.metadata().map_or(0, |m| m.len())
     }
 }
 
@@ -768,6 +863,55 @@ mod tests {
             assert!(cfb.child(0, "inner").is_none());
             // The cap refuses before anything is read.
             assert!(cfb.read(&mut src, big, 100).is_err());
+        }
+    }
+
+    /// A stream read where it lies gives the bytes the whole read gives, from wherever it
+    /// is asked to start — in the mini-stream and out of it, in either size of sector.
+    #[test]
+    fn a_stream_is_read_and_sought_in_without_being_held() {
+        use std::io::{Read, Seek, SeekFrom};
+        let small: Vec<u8> = (0..1000u32).map(|i| (i % 251) as u8).collect();
+        let large: Vec<u8> = (0..20_000u32).map(|i| (i % 241) as u8).collect();
+        for major in [3, 4] {
+            let bytes = build::file(
+                major,
+                vec![
+                    build::stream("small", &small),
+                    build::stream("large", &large),
+                ],
+            );
+            let cfb = open(&bytes).unwrap();
+            for (name, want) in [("small", &small), ("large", &large)] {
+                let index = cfb.child(cfb.root(), name).unwrap();
+                let mut stream = cfb.stream(bytes.as_slice(), index).unwrap();
+                let mut all = Vec::new();
+                stream.read_to_end(&mut all).unwrap();
+                assert_eq!(&all, want, "{name}, version {major}");
+                // From the middle of a piece, across the end of it.
+                assert_eq!(stream.seek(SeekFrom::Start(700)).unwrap(), 700);
+                let mut part = [0u8; 200];
+                stream.read_exact(&mut part).unwrap();
+                assert_eq!(part, want[700..900]);
+                assert_eq!(
+                    stream.seek(SeekFrom::End(-3)).unwrap(),
+                    want.len() as u64 - 3
+                );
+                all.clear();
+                stream.read_to_end(&mut all).unwrap();
+                assert_eq!(all, want[want.len() - 3..]);
+                // Past the end there is nothing, and before the start is an error.
+                stream.seek(SeekFrom::Start(1 << 40)).unwrap();
+                assert_eq!(stream.read(&mut part).unwrap(), 0);
+                assert!(stream.seek(SeekFrom::Current(-(1 << 41))).is_err());
+            }
+            // A storage is not a stream, and a file cut short ends the read with an error.
+            assert!(cfb.stream(bytes.as_slice(), cfb.root()).is_err());
+            let index = cfb.child(cfb.root(), "large").unwrap();
+            let mut cut = cfb.stream(&bytes[..bytes.len() / 3], index).unwrap();
+            let mut all = Vec::new();
+            let _ = cut.read_to_end(&mut all);
+            assert!(all.len() < large.len());
         }
     }
 

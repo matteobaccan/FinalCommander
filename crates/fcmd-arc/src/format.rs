@@ -50,11 +50,14 @@ pub enum Format {
     /// One Outlook message: the same folder an `.eml` is, read out of the compound file a
     /// `.msg` is (`msg.rs`, on `cfb.rs`). Read only.
     Msg,
+    /// A Windows Installer package: its cabinets as folders, its tables as text, its other
+    /// streams as files (`msi.rs`, on `cfb.rs` and `cab.rs`). Read only.
+    Msi,
 }
 
 impl Format {
     /// Every format this crate knows, read or write.
-    pub const ALL: [Format; 20] = [
+    pub const ALL: [Format; 21] = [
         Format::Zip,
         Format::SevenZ,
         Format::Tar,
@@ -75,6 +78,7 @@ impl Format {
         Format::Eml,
         Format::Mbox,
         Format::Msg,
+        Format::Msi,
     ];
 
     /// The ones a dialog may offer to *create*.
@@ -110,6 +114,7 @@ impl Format {
                 | Format::Eml
                 | Format::Mbox
                 | Format::Msg
+                | Format::Msi
         )
     }
 
@@ -162,6 +167,7 @@ impl Format {
             Format::Eml => "eml",
             Format::Mbox => "mbox",
             Format::Msg => "msg",
+            Format::Msi => "msi",
         }
     }
 
@@ -188,6 +194,7 @@ impl Format {
             Format::Eml => "eml",
             Format::Mbox => "mbox",
             Format::Msg => "msg",
+            Format::Msi => "msi",
         }
     }
 
@@ -251,7 +258,7 @@ impl Format {
 }
 
 /// The name endings, in the order [`Format::of_name`] tries them.
-const BY_SUFFIX: [(&str, Format); 46] = [
+const BY_SUFFIX: [(&str, Format); 48] = [
     (".tar.gz", Format::TarGz),
     (".tgz", Format::TarGz),
     (".tar.bz2", Format::TarBz2),
@@ -299,6 +306,10 @@ const BY_SUFFIX: [(&str, Format); 46] = [
     // An Outlook message. The compound file it is written in is also what a `.doc` and an
     // `.msi` are, so the name is what offers it; what is inside decides whether it opens.
     (".msg", Format::Msg),
+    // A Windows Installer package and a merge module, which is one without the parts that
+    // make it install on its own. The same compound file again, so by the name again.
+    (".msi", Format::Msi),
+    (".msm", Format::Msi),
     // One compressed file, no tar. Last, so every `.tar.*` and `.t?z` above wins:
     // the list is searched in order and `.tar.gz` ends with `.gz` as well.
     (".gz", Format::Gz),
@@ -381,6 +392,9 @@ mod tests {
         assert_eq!(Format::of_name("app.jar"), Some(Format::Zip));
         assert_eq!(Format::of_name("backup.7Z"), Some(Format::SevenZ));
         assert_eq!(Format::of_name("notes.txt"), None);
+        // An installer and a merge module are the same thing to read.
+        assert_eq!(Format::of_name("Setup.MSI"), Some(Format::Msi));
+        assert_eq!(Format::of_name("crt.msm"), Some(Format::Msi));
         // `.gz` on its own is one compressed file, which is an archive of one entry.
         assert_eq!(Format::of_name("notes.txt.gz"), Some(Format::Gz));
         assert_eq!(Format::of_name("dump.sql.BZ2"), Some(Format::Bz2));
