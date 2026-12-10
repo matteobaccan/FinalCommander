@@ -6,6 +6,14 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.51.0] — 2026-12-10
+
+Brought forward from the Wednesday release, to be used at once. Five things Total
+Commander's plugins do, done here with no plugin: a QR code of the text drawn on the
+screen, the EBCDIC code pages, playlists laid out as a list, a Windows installer entered as
+a folder and an animated GIF entered as a folder of its frames. On Windows a document alone
+on the command line is opened, not waited for.
+
 ### Added
 
 - EBCDIC in the code page list (`Shift+F8`, in the viewer and in the editor): CP037 (United
