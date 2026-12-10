@@ -456,9 +456,8 @@ C for Windows. **Work** as in *Parity after 0.41*.
 | Disk images as folders | FATImage, IMG, DiskInternals Reader, Ext2+Reiser, Ext4 | A FAT12/16/32 floppy or USB image, an MBR or GPT partitioned one, an ext2/3/4 partition, read as folders; FAT written too | M each | Read only first. A crate each (`fatfs` is MIT/Apache; ext4 needs one that is not GPL), so each wants its justification |
 | Images of old machines | CPMImage, Dircbm, AmigaDX, LZX, hawcx | CP/M disks, Commodore 64 `.d64`, Amiga `.adf`, the LZX and HA archivers | S–M each | A hobby, and a loved one: the formats are small and documented, and need no crate |
 | More disc images | ISO plugin | BIN/CUE, Nero `.nrg`, CloneCD `.img` | S | ISO is read already; these are ISO 9660 at an offset |
-| An installer as a folder | MSI | The files inside a `.msi` | M | The compound file reader is there (`fcmd-arc::cfb`); the files are in CAB streams named by the `File` table |
 | Firefox's own compression | mozlz4 | `.jsonlz4`/`.mozlz4` bookmarks and sessions read as the JSON they are | S | LZ4 block format: a small decoder, or one crate |
-| Frames of a moving picture | GIF, AVI | An animated GIF as a folder of its frames; frames out of a video | S for GIF | The GIF decoder is in the tree for the pictures |
+| Frames of a video | AVI | Frames out of a video as a folder (animated GIFs are folders of frames already) | L | No video decoder in the tree |
 | A catalog of a disk | Diskdir, DiskDir Extended, Catalog, CDDatabase | The listing of a tree — archives included — written to one file, and that file opened later as the folders it describes, with the disk long gone | M | The *Export or print a listing* above writes; this also reads back, and searches |
 | A script from the selection | MakeBAT | The selected names through a template into a `.bat`/`.sh` or a playlist | S | The user menu's list file does half of it |
 | A checksum list as a folder | Checksum | A `.md5`/`.sha256` file entered: its names, with which are there and which match | S | Verifying is in (3.12); browsing is not |
@@ -471,9 +470,6 @@ C for Windows. **Work** as in *Parity after 0.41*.
 | Old Excel cells | Excellence | The cells of a `.xls` (BIFF), not only its summary | M | The compound file is read; BIFF records are the work |
 | A tree of a structured file | TreeView | JSON, YAML, TOML, XML and `.reg` as a tree that folds, with the path of the node to copy | M | The viewer shows them as text with colour |
 | A shortcut's insides | LinkInfo | A `.lnk`'s target, arguments, folder and icon in the viewer, and `Enter` going to the target | S | MS-SHLLINK is documented |
-| A QR code of the text | QRCode | The selection, or a short file, drawn as a QR code on the screen to read with a phone | S | Half blocks draw it; one small crate or a few hundred lines |
-| EBCDIC | EBCDICview | The EBCDIC code pages (037, 500, 1047) in the viewer's list | S | A table each |
-| Playlists | playlist | `.m3u`/`.pls` read with each entry's title, length and whether the file is there | S | |
 | Columns from content | ImgSize, Media, AudioInfo, Anytag, MIME Info, ExeInfo | A picture's width and height, a song's or a film's length, artist and title, the MIME type, the version of a program — as columns, to sort and to search by | S–M each | The readers are there for `F11` and the viewer; a column is reading them for every row |
 | The length of a path | Filename ChrCount | The number of characters of a full path as a column, to find the ones past Windows' 260 before a copy fails on them | S | |
 | What a file really is | TrID_Identifier | The type from the content, not the name, as a column and a search condition | S–M | Our format detection does it for archives and pictures; a table of signatures for the rest |
