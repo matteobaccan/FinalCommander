@@ -16,6 +16,12 @@ Notable changes, newest first. The format follows
   they are `ibm037`, `ibm500` and `ibm1047`, and `cp037` or the bare number read as well.
   The viewer breaks its lines at the byte `0x0A`, which is not EBCDIC's line feed: wrap
   with `F2` there. The editor breaks them where the page says.
+- A playlist — `.m3u`, `.m3u8`, `.pls` — opens in the viewer as a list to read: each entry
+  numbered, with its title and its length (`3:07`) from `#EXTINF` or `TitleN`/`LengthN`,
+  and under it the path or the address as written. A local file that is not there has `✗`
+  before its path, looked for from the playlist's own folder, and the status line counts
+  them. `F2` and `Shift+F2` go back to the text, `Shift+F4` to the hex, as for an office
+  document; nothing is played and nothing is written.
 
 ### Fixed
 

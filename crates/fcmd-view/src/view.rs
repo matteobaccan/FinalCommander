@@ -247,6 +247,11 @@ pub const MARKDOWN_LIMIT: u64 = 4 * 1024 * 1024;
 /// XML and the Markdown limit above for the text that comes of it.
 pub const DOCUMENT_LIMIT: u64 = 256 * 1024 * 1024;
 
+/// The largest playlist laid out as a list (SPEC 05 §1.17). The list is rendered as a
+/// document is, whole, and what it is rendered from has to stay under [`MARKDOWN_LIMIT`]
+/// with a line of its own added to every entry; a megabyte is ten thousand songs.
+pub const PLAYLIST_LIMIT: u64 = 1024 * 1024;
+
 /// The largest file table mode will read whole (SPEC 05 §1.11).
 ///
 /// Larger than the Markdown limit, because a table is data and a README is prose: a 16 MB CSV
@@ -406,6 +411,13 @@ pub struct Viewer {
     /// The office document whose text is on screen (SPEC 05 §1.16), when one is: the file
     /// itself, put aside while the viewer reads the text made from it.
     document: Option<Under>,
+    /// The folder a playlist's relative paths start from, when the playlist is a file on
+    /// this disk; set by whoever opened the viewer, the way [`Viewer::film_file`] is.
+    /// Without it no entry is looked for, and none is marked as missing.
+    pub playlist_dir: Option<std::path::PathBuf>,
+    /// The playlist on screen as a list: how many entries, and how many of its local
+    /// files are not there.
+    playlist: Option<(usize, usize)>,
     /// The rendered line the last search in a document's text stopped on, as the pair that
     /// names it; the search goes on from the line after.
     rendered_match: Option<(u64, usize)>,
@@ -543,6 +555,8 @@ impl Viewer {
             branch_stack: Vec::new(),
             markdown: None,
             document: None,
+            playlist_dir: None,
+            playlist: None,
             rendered_match: None,
             table: None,
             memo: None,
@@ -929,8 +943,7 @@ impl Viewer {
                     mode = base;
                 }
             }
-        } else if self.document.is_none() && crate::document::is_document(&self.path.display_name())
-        {
+        } else if self.document.is_none() && Self::lays_out(&self.path.display_name()) {
             // The laid-out mode of a document is its text or nothing: a file remembered
             // in this mode, or opened after another that was in it, is asked for here
             // without anybody having made the text, and Markdown laid out over the bytes
@@ -2187,11 +2200,50 @@ impl Viewer {
     /// Is this a file whose text the document view can show? Its name has to say so, and it
     /// has to be the file itself rather than something already made from one.
     pub fn renders_document(&mut self) -> bool {
-        crate::document::is_document(&self.path.display_name())
+        Self::lays_out(&self.path.display_name())
             && self.derived.is_none()
             && self.document.is_none()
             && self.parked.is_none()
             && self.source.len() <= DOCUMENT_LIMIT
+    }
+
+    /// Is this the name of a file that is shown as a text made from it: an office
+    /// document, or a playlist (SPEC 05 §1.17)?
+    fn lays_out(name: &str) -> bool {
+        crate::document::is_document(name) || crate::playlist::is_playlist(name)
+    }
+
+    /// The playlist on screen as a list: its entries, and how many of its local files are
+    /// not there. `None` when what is on screen is not that.
+    pub fn playlist_counts(&self) -> Option<(usize, usize)> {
+        self.playlist
+    }
+
+    /// A playlist as the Markdown of its list, counted on the way. `None` when it has no
+    /// entry: an empty playlist, or a file that is one by name alone, stays the text it is.
+    fn playlist_text(
+        &mut self,
+        name: &str,
+    ) -> Option<Result<String, crate::document::DocumentError>> {
+        if self.source.len() > PLAYLIST_LIMIT {
+            return Some(Err(crate::document::DocumentError::TooLarge));
+        }
+        let bytes = self
+            .source
+            .read_vec(0, PLAYLIST_LIMIT as usize)
+            .unwrap_or_default();
+        let text = if crate::playlist::is_utf8(name) {
+            Codepage::Utf8.decode(&bytes)
+        } else {
+            self.codepage.decode(&bytes)
+        };
+        let list = crate::playlist::parse(name, &text);
+        if list.entries.is_empty() {
+            return None;
+        }
+        let (markdown, missing) = crate::playlist::to_markdown(&list, self.playlist_dir.as_deref());
+        self.playlist = Some((list.entries.len(), missing));
+        Some(Ok(markdown))
     }
 
     /// Is a document's text what is on screen?
@@ -2211,9 +2263,20 @@ impl Viewer {
         // What the structure pane says is read from the file, and the file is about to be
         // put aside: read it now, while it is there to read.
         self.structure();
-        let text = match crate::document::to_markdown(&mut SourceBytes(self.source.as_mut())) {
-            Ok(text) => text,
-            Err(e) => return Some(Err(e)),
+        let name = self.path.display_name();
+        // A playlist is laid out by the same means: its list is Markdown made from it, the
+        // file is put aside, and every way back to the file is the one a document has.
+        let playlist = crate::playlist::is_playlist(&name);
+        let text = if playlist {
+            match self.playlist_text(&name)? {
+                Ok(text) => text,
+                Err(e) => return Some(Err(e)),
+            }
+        } else {
+            match crate::document::to_markdown(&mut SourceBytes(self.source.as_mut())) {
+                Ok(text) => text,
+                Err(e) => return Some(Err(e)),
+            }
         };
         let text: Box<dyn Source> = Box::new(crate::source::BytesSource::new(text.into_bytes()));
         self.document = Some(Under {
@@ -2222,7 +2285,14 @@ impl Viewer {
             codepage: self.codepage,
             codepage_label: self.codepage_label.take(),
         });
-        self.derived = Some("document text".to_string());
+        self.derived = Some(
+            if playlist {
+                "playlist"
+            } else {
+                "document text"
+            }
+            .to_string(),
+        );
         self.codepage = Codepage::Utf8;
         self.mode = Mode::Markdown;
         self.base_mode = Mode::Markdown;
@@ -2235,6 +2305,7 @@ impl Viewer {
         let under = self.document.take()?;
         self.source = under.source;
         self.derived = None;
+        self.playlist = None;
         self.codepage = under.codepage;
         self.codepage_label = under.codepage_label;
         self.base_mode = under.base_mode;
@@ -3916,6 +3987,95 @@ mod tests {
 
     fn para(text: &str) -> String {
         format!("<w:p><w:r><w:t>{text}</w:t></w:r></w:p>")
+    }
+
+    #[test]
+    fn a_playlist_opens_as_its_list_and_goes_back_to_its_text() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("here.mp3"), b"x").unwrap();
+        let text = "#EXTM3U\n#EXTINF:187,Band - Here\nhere.mp3\n#EXTINF:65,Gone\ngone.mp3\n";
+        let file = dir.path().join("mix.m3u");
+        std::fs::write(&file, text).unwrap();
+        let source = crate::source::FileSource::open(&file).unwrap();
+        let mut v = Viewer::new(Box::new(source), VPath::local(&file));
+        v.playlist_dir = Some(dir.path().to_path_buf());
+        assert_eq!(
+            v.mode,
+            Mode::Text,
+            "a playlist is text until it is laid out"
+        );
+        assert!(v.renders_document());
+        assert_eq!(v.playlist_counts(), None);
+        assert_eq!(v.as_document(), Some(Ok(())));
+        assert_eq!(v.mode, Mode::Markdown);
+        assert!(v.in_document());
+        assert_eq!(v.playlist_counts(), Some((2, 1)));
+        let rows: Vec<String> = v.rows(40, 10).into_iter().map(|r| r.text).collect();
+        assert_eq!(
+            rows,
+            [
+                "1. Band - Here (3:07)",
+                "   here.mp3",
+                "2. Gone (1:05)",
+                "   ✗ gone.mp3"
+            ]
+        );
+        // It is searched as it is shown.
+        let cancel = CancelToken::new();
+        assert!(v
+            .search("gone.mp3", SearchMode::Plain, false, false, &cancel)
+            .unwrap());
+
+        // `F2` is the way to the source, where it wraps as in any text from then on.
+        v.toggle_wrap();
+        assert_eq!(v.mode, Mode::Text);
+        assert!(!v.in_document());
+        assert_eq!(v.playlist_counts(), None);
+        assert_eq!(v.rows(40, 1)[0].text, "#EXTM3U");
+        // `Shift+F4` from the list is the hex of the file, not of the list.
+        assert_eq!(v.as_document(), Some(Ok(())));
+        v.toggle_hex();
+        assert_eq!(v.mode, Mode::Hex);
+        assert!(v.rows(80, 1)[0].text.contains("23 45 58 54"));
+        v.toggle_hex();
+        assert_eq!(v.mode, Mode::Text);
+        // Asked for by its mode — a file remembered as laid out — it is the list again.
+        v.set_mode(Mode::Markdown);
+        assert!(v.in_document());
+        assert_eq!(v.rows(40, 1)[0].text, "1. Band - Here (3:07)");
+    }
+
+    #[test]
+    fn a_playlist_with_nothing_in_it_or_too_much_stays_the_text_it_is() {
+        let empty = Box::new(BytesSource::new(b"#EXTM3U\n# nothing yet\n".to_vec()));
+        let mut v = Viewer::new(empty, VPath::local("empty.m3u"));
+        assert_eq!(v.as_document(), None);
+        assert_eq!(v.mode, Mode::Text);
+        v.set_mode(Mode::Markdown);
+        assert!(!v.in_document());
+
+        let line = "some/folder/with/a/song.mp3\n";
+        let big = line.repeat(PLAYLIST_LIMIT as usize / line.len() + 1);
+        let mut v = Viewer::new(
+            Box::new(BytesSource::new(big.into_bytes())),
+            VPath::local("big.m3u8"),
+        );
+        assert_eq!(
+            v.as_document(),
+            Some(Err(crate::document::DocumentError::TooLarge))
+        );
+        assert_eq!(v.mode, Mode::Text);
+
+        // A `.pls` is read by its keys, and with no folder given nothing is marked.
+        let pls = "[playlist]\nFile1=a.mp3\nTitle1=One\nLength1=59\n";
+        let mut v = Viewer::new(
+            Box::new(BytesSource::new(pls.as_bytes().to_vec())),
+            VPath::local("radio.pls"),
+        );
+        assert_eq!(v.as_document(), Some(Ok(())));
+        assert_eq!(v.playlist_counts(), Some((1, 0)));
+        let rows: Vec<String> = v.rows(40, 10).into_iter().map(|r| r.text).collect();
+        assert_eq!(rows, ["1. One (0:59)", "   a.mp3"]);
     }
 
     #[test]

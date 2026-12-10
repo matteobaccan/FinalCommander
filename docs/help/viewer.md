@@ -66,6 +66,32 @@ out from the part of it that happens to be on screen, so the document is rendere
 four megabytes it stays the source, and says so. *Interface → Markdown laid out to be read*
 turns the first screen back into the source for good.
 
+# Playlists
+
+`F3` on a playlist — `.m3u`, `.m3u8` or `.pls` — shows it as a list instead of the text it
+is: each entry has its number, its title and its length (`3:07`, `1:02:05`) where the
+playlist gives them (`#EXTINF` in an M3U, `TitleN` and `LengthN` in a PLS), and under them
+the path or the address exactly as written.
+
+```
+1. First Band - Opening (3:07)
+   music/opening.mp3
+2. Second Band - Lost
+   ✗ music/lost.mp3
+3. Radio One
+   http://radio.example/stream
+```
+
+A **`✗`** before a path says that file is not there. Relative paths are looked for from the
+folder the playlist is in, and the status line says how many entries there are and how many
+are missing when the list opens. Addresses are never tried, and a playlist read out of an
+archive or from a server has nothing marked: there is no folder to look in.
+
+The keys are an office document's: `F2` and `Shift+F2` go back to the text, `Shift+F4` to the
+hex, `F4` has the list in its cycle and `F7` searches it as it is on the screen. The list is
+only read — nothing is played from it and nothing is written. A playlist over one megabyte,
+or one with no entry in it, stays text.
+
 # Office documents
 
 `F3` on a word processor's document shows its text, laid out the same way: `.docx` and `.odt`

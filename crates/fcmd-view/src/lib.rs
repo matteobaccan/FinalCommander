@@ -33,6 +33,7 @@ mod ole;
 pub mod pdf;
 pub mod picture;
 pub mod pixels;
+pub mod playlist;
 pub mod search;
 pub mod source;
 pub mod strip;

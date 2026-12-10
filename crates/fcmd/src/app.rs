@@ -14762,9 +14762,30 @@ impl App {
                 // An office document opens as its text for the same reason and under the
                 // same setting (SPEC 05 §1.16): the words are what `F3` on a `.docx` is
                 // for. One that cannot be laid out says why and stays the bytes it is.
+                // A playlist opens as its list by the same rule (SPEC 05 §1.17). Its
+                // relative paths start from its own folder, which is only a place to look
+                // when the playlist is a file on this disk and not a copy fetched from a
+                // server or taken out of an archive.
+                if shown.is_local() && shown.as_path() == local {
+                    viewer.playlist_dir = local.parent().map(std::path::Path::to_path_buf);
+                }
                 if self.cfg.ui.markdown && !viewer.as_markdown() {
                     if let Some(Err(e)) = viewer.as_document() {
                         let m = self.i18n.t(document_error(e));
+                        self.set_status(m);
+                    }
+                    if let Some((count, missing)) = viewer.playlist_counts() {
+                        let id = match missing {
+                            0 => "viewer-playlist",
+                            _ => "viewer-playlist-missing",
+                        };
+                        let m = self.i18n.t_args(
+                            id,
+                            &[
+                                ("count", (count as i64).into()),
+                                ("missing", (missing as i64).into()),
+                            ],
+                        );
                         self.set_status(m);
                     }
                 }
@@ -43411,6 +43432,51 @@ run = ["echo one", "echo two", "echo three"]
 
         app.cfg.set("ui.window_title", "false").expect("a setting");
         assert_eq!(app.window_title(), None);
+    }
+
+    /// A playlist opens as its list, with the files that are not beside it marked and
+    /// counted on the status line; `F2` is the way to the text it is.
+    #[test]
+    fn a_playlist_opens_as_a_list_that_says_what_is_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("here.mp3"), b"x").unwrap();
+        let list = dir.path().join("mix.m3u");
+        std::fs::write(
+            &list,
+            "#EXTM3U\n#EXTINF:187,Band - Here\nhere.mp3\n#EXTINF:65,Gone\ngone.mp3\n",
+        )
+        .unwrap();
+        let mut app = app();
+        app.open_viewer_on(&list, VPath::local(&list));
+        let viewer = app.mode.viewer_mut().expect("the viewer");
+        assert_eq!(viewer.mode, fcmd_view::Mode::Markdown);
+        assert_eq!(viewer.playlist_counts(), Some((2, 1)));
+        let rows: Vec<String> = viewer.rows(40, 10).into_iter().map(|r| r.text).collect();
+        assert_eq!(
+            rows,
+            [
+                "1. Band - Here (3:07)",
+                "   here.mp3",
+                "2. Gone (1:05)",
+                "   ✗ gone.mp3"
+            ]
+        );
+        assert!(
+            app.status.contains('2') && app.status.contains('✗'),
+            "{}",
+            app.status
+        );
+
+        press(&mut app, "F2");
+        let viewer = app.mode.viewer_mut().expect("the viewer");
+        assert_eq!(viewer.mode, fcmd_view::Mode::Text);
+        assert_eq!(viewer.rows(40, 1)[0].text, "#EXTM3U");
+
+        // A copy of a playlist that lives somewhere else has no folder to look in.
+        let elsewhere = VPath::local(dir.path().join("sub").join("mix.m3u"));
+        app.open_viewer_on(&list, elsewhere);
+        let viewer = app.mode.viewer_mut().expect("the viewer");
+        assert_eq!(viewer.playlist_counts(), Some((2, 0)));
     }
 
     /// In the viewer and in the editor the title is the file, and it stays the file while a

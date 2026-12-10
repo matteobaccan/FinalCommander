@@ -163,6 +163,7 @@ since 0.41.0 also `MU` (muCommander), `NNN`, `RANGER`, `LF`, `BROOT`, `VIFM`, `X
 | 5.2 | Hex mode and dump mode, configurable bytes per row | FAR | ✓ |
 | 5.3 | Encoding detection + manual codepage selection, BOM handling, invalid-byte display | FAR/MC | ✓ |
 | 5.26 | **EBCDIC code pages**: CP037, CP500 and CP1047 in the code page list, decoded, searched and saved from tables of our own | TC (lister plugins) | ✓ |
+| 5.27 | **Playlists laid out** (`.m3u`, `.m3u8`, `.pls`): number, title, length and path or address per entry, a local file that is not there marked `✗` | TC (lister plugins) | ✓ |
 | 5.4 | Search (plain, case-insensitive, whole word, regex, hex pattern), search next/previous, highlight all hits, copy selection | FAR | ✓ |
 | 5.5 | Go to offset/line/percent; bookmarks 0..9; "undo position" | FAR | ✓ |
 | 5.6 | Streaming/mmap for huge files (GB+) without loading; follow mode (`tail -f`) | FAR/MTN2 | ✓ |

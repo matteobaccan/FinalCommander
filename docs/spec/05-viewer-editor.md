@@ -721,6 +721,44 @@ document inside an archive or on a server is laid out like one on the disk.
 of a hyperlink; formats inherited from named styles; `.doc`, `.rtf` and flat ODF (`.fodt`);
 the quick view, which lays out no Markdown either.
 
+### 1.17 Playlists: the list, laid out
+
+A playlist — `.m3u`, `.m3u8`, `.pls`, by its name — is text whose order suits a player and
+not a reader. `F3` shows it as a numbered list, by the mechanism of §1.16: the list is
+written as Markdown (`playlist.rs`), the file is put aside, and the viewer reads the list in
+its laid-out mode. So every key is a document's — `F2` and `Shift+F2` back to the text,
+`Shift+F4` to the hex of the file, the list in `F4`'s cycle, `F7` searching what is on
+screen — and *Interface → Markdown laid out to be read* is the setting that decides what
+`F3` opens it as. It is read-only: nothing is played and nothing is written.
+
+**An entry** is its number, then the title in bold and the length in brackets, then on a
+line of its own the path or address exactly as written; an entry with no title is its path
+on the first line. Every character Markdown would read as a mark is escaped, so a title is
+never a link or emphasis.
+
+| | M3U / M3U8 | PLS |
+| --- | --- | --- |
+| The entry | a line that does not start with `#` | `FileN=` |
+| Title | `#EXTINF:<seconds>[ attributes],<title>` on the line before; the comma is the first outside quotes | `TitleN=` |
+| Length | the seconds of `#EXTINF`, a fraction rounded; zero or less is none | `LengthN=`, `-1` is none |
+| Name of the list | `#PLAYLIST:`, shown as a heading | — |
+
+Keys and directives are read in any case, a PLS's entries in the order of their numbers, and
+a file that opens with `[playlist]` is a PLS whatever its name. A length is `m:ss`, and
+`h:mm:ss` from an hour up. An `.m3u8` is UTF-8; the other two are read in the code page the
+viewer detected. Any other `#` line is passed over.
+
+**What is missing.** An entry that is not an address (`scheme://`) is looked for as a file:
+as written when absolute, from the playlist's folder otherwise, and off Windows once more
+with `\` taken as the separator. One that is not there gets `✗` before its path, and the
+status line says `playlist: N entries, M not found (marked ✗)` when the list opens. The
+folder is given by whoever opens the viewer, and only when the playlist is a file on this
+disk: a copy fetched from a server or taken out of an archive has no folder, and nothing is
+marked. The look is a `stat` per entry, made once when the list is laid out.
+
+**Limits.** One megabyte; past it the status line says the document is too large and the
+file stays text. A playlist with no entry is not laid out at all.
+
 ### 1.11 Table mode: the tabular formats
 
 A commander opens a `.csv`, a `.jsonl` and a `.dbf` every day, and all three read as what they

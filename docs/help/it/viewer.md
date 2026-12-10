@@ -78,6 +78,32 @@ documento viene impaginato tutto. Oltre i quattro megabyte resta il sorgente, e 
 *Interfaccia → Markdown impaginato per essere letto* riporta la prima schermata al sorgente per
 sempre.
 
+# Playlist
+
+`F3` su una playlist — `.m3u`, `.m3u8` o `.pls` — la mostra come elenco invece che come il
+testo che è: ogni voce ha il suo numero, il titolo e la durata (`3:07`, `1:02:05`) dove la
+playlist li dà (`#EXTINF` in un M3U, `TitleN` e `LengthN` in un PLS), e sotto il percorso o
+l'indirizzo esattamente com'è scritto.
+
+```
+1. First Band - Opening (3:07)
+   music/opening.mp3
+2. Second Band - Lost
+   ✗ music/lost.mp3
+3. Radio One
+   http://radio.example/stream
+```
+
+Una **`✗`** davanti a un percorso dice che quel file non c'è. I percorsi relativi si cercano
+a partire dalla cartella in cui sta la playlist, e all'apertura la riga di stato dice quante
+voci ci sono e quante mancano. Gli indirizzi non vengono mai provati, e una playlist letta da
+un archivio o da un server non ha nulla di segnato: non c'è una cartella in cui guardare.
+
+I tasti sono quelli di un documento d'ufficio: `F2` e `Shift+F2` tornano al testo, `Shift+F4`
+all'esadecimale, `F4` ha l'elenco nel suo giro e `F7` vi cerca com'è sullo schermo. L'elenco
+si legge soltanto: da lì non si riproduce nulla e non si scrive nulla. Una playlist oltre un
+megabyte, o senza nemmeno una voce, resta testo.
+
 # Documenti d'ufficio
 
 `F3` su un documento di un programma di scrittura ne mostra il testo, impaginato allo stesso

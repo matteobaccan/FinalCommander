@@ -359,6 +359,8 @@ viewer-empty = (пусты файл)
 viewer-not-markdown = гэта не файл Markdown, або ён завялікі для вёрсткі
 viewer-document-too-large = дакумент завялікі для вёрсткі тэкстам
 viewer-document-unreadable = тэкст гэтага дакумента не ўдаецца прачытаць
+viewer-playlist = спіс прайгравання: запісаў — { $count }
+viewer-playlist-missing = спіс прайгравання: запісаў — { $count }, не знойдзена — { $missing } (пазначаны ✗)
 viewer-not-table = гэта не таблічны файл, або ён завялікі, каб прачытаць яго цалкам
 viewer-status = { $mode } { $codepage }  { $offset } / { $len }  { $percent }%
 

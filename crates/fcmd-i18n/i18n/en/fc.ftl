@@ -355,6 +355,8 @@ viewer-empty = (empty file)
 viewer-not-markdown = not a Markdown file, or too large to lay out
 viewer-document-too-large = the document is too large to lay out as text
 viewer-document-unreadable = the text of this document cannot be read
+viewer-playlist = playlist: { $count } entries
+viewer-playlist-missing = playlist: { $count } entries, { $missing } not found (marked ✗)
 viewer-not-table = not a tabular file, or too large to read whole
 viewer-status = { $mode } { $codepage }  { $offset } / { $len }  { $percent }%
 
