@@ -1,5 +1,7 @@
 use encoding_rs::{Encoding, UTF_16BE, UTF_16LE, WINDOWS_1252};
 
+pub use crate::ebcdic::Ebcdic;
+
 /// Code page 437 (the DOS box-drawing one): what a dump of an old file should look like.
 /// `encoding_rs` does not ship it, so the high half is a table.
 const CP437_HIGH: [char; 128] = [
@@ -16,7 +18,8 @@ const CP437_HIGH: [char; 128] = [
 ///
 /// Five are handled here, because the program has to: UTF-8 and the two UTF-16 byte orders
 /// are what a BOM names, and CP437 is the DOS box-drawing page that `encoding_rs` does not
-/// ship. Everything else is one of `encoding_rs`'s own encodings, which is what makes the
+/// ship. Neither does it ship EBCDIC, whose three pages are tables in [`crate::ebcdic`].
+/// Everything else is one of `encoding_rs`'s own encodings, which is what makes the
 /// list in `Shift+F8` as long as FAR's without a table per page (SPEC 05 §1.12).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Codepage {
@@ -25,6 +28,8 @@ pub enum Codepage {
     Utf16Be,
     Cp1252,
     Cp437,
+    /// One of the IBM mainframe pages: 037, 500 or 1047.
+    Ebcdic(Ebcdic),
     /// One of `encoding_rs`'s: single-byte pages, and the East Asian multi-byte ones.
     Enc(&'static Encoding),
 }
@@ -79,6 +84,7 @@ impl Codepage {
             Codepage::Utf16Be => "UTF-16BE",
             Codepage::Cp1252 => "CP1252 (Windows Latin-1)",
             Codepage::Cp437 => "CP437 (DOS Latin US)",
+            Codepage::Ebcdic(page) => page.name(),
             Codepage::Enc(enc) => MORE
                 .iter()
                 .find(|(e, _)| std::ptr::eq(*e, enc))
@@ -99,6 +105,7 @@ impl Codepage {
             Codepage::Utf16Be => "utf-16be",
             Codepage::Cp1252 => "windows-1252",
             Codepage::Cp437 => "cp437",
+            Codepage::Ebcdic(page) => page.id(),
             Codepage::Enc(enc) => enc.name(),
         }
     }
@@ -117,6 +124,11 @@ impl Codepage {
             "utf-16be" | "utf16be" => return Some(Codepage::Utf16Be),
             "cp437" | "cp-437" | "437" | "ibm437" => return Some(Codepage::Cp437),
             _ => {}
+        }
+        // Before `encoding_rs` is asked: it knows none of these, and must not be given the
+        // chance to take `500` for something else.
+        if let Some(page) = Ebcdic::parse(&want) {
+            return Some(Codepage::Ebcdic(page));
         }
         // `cp-1251` is nobody's label but everybody's spelling.
         let tries = [
@@ -163,10 +175,13 @@ impl Codepage {
         Codepage::Cp437,
     ];
 
-    /// Every code page the program offers, in the order the list shows them.
+    /// Every code page the program offers, in the order the list shows them: the five of
+    /// [`Codepage::ALL`], `encoding_rs`'s, and the EBCDIC pages last — they are in the list
+    /// for the file that came off a mainframe, not in the cycle `F8` walks by default.
     pub fn every() -> Vec<Codepage> {
         let mut all: Vec<Codepage> = Codepage::ALL.to_vec();
         all.extend(MORE.iter().map(|(enc, _)| Codepage::Enc(enc)));
+        all.extend(Ebcdic::ALL.iter().map(|page| Codepage::Ebcdic(*page)));
         all
     }
 
@@ -195,6 +210,7 @@ impl Codepage {
             Codepage::Utf16Be => UTF_16BE.decode(bytes).0.into_owned(),
             Codepage::Cp1252 => WINDOWS_1252.decode(bytes).0.into_owned(),
             Codepage::Enc(enc) => enc.decode(bytes).0.into_owned(),
+            Codepage::Ebcdic(page) => page.decode(bytes),
             Codepage::Cp437 => bytes
                 .iter()
                 .map(|b| match b {
@@ -220,6 +236,7 @@ impl Codepage {
             Codepage::Cp437 => text
                 .chars()
                 .all(|c| (c as u32) < 0x80 || CP437_HIGH.contains(&c)),
+            Codepage::Ebcdic(page) => page.can_encode(text),
             Codepage::Cp1252 => !WINDOWS_1252.encode(text).2,
             Codepage::Enc(enc) => !enc.encode(text).2,
         }
@@ -234,6 +251,7 @@ impl Codepage {
             Codepage::Utf16Be => text.encode_utf16().flat_map(|u| u.to_be_bytes()).collect(),
             Codepage::Cp1252 => WINDOWS_1252.encode(text).0.into_owned(),
             Codepage::Enc(enc) => enc.encode(text).0.into_owned(),
+            Codepage::Ebcdic(page) => page.encode(text),
             // CP437's low half is ASCII, control bytes included: a tab and a line break
             // are themselves, which matters when the text being encoded is a *file* rather
             // than a search query.
@@ -425,6 +443,58 @@ mod tests {
         assert_ne!(bytes, "Привет".as_bytes(), "it is not UTF-8");
         assert_eq!(koi8.decode(&bytes), "Привет");
         assert_eq!(koi8.unit(), 1);
+    }
+
+    /// The mainframe pages are in the list, read back from what the configuration writes
+    /// and from what somebody would type, and are searched in their own bytes.
+    #[test]
+    fn the_ebcdic_pages_are_offered_parsed_and_encoded() {
+        let every = Codepage::every();
+        for (page, label) in [
+            (Ebcdic::Cp037, "CP037 (EBCDIC US)"),
+            (Ebcdic::Cp500, "CP500 (EBCDIC International)"),
+            (Ebcdic::Cp1047, "CP1047 (EBCDIC Latin-1 Open Systems)"),
+        ] {
+            let cp = Codepage::Ebcdic(page);
+            assert!(every.contains(&cp), "{label}");
+            assert_eq!(cp.name(), label);
+            assert_eq!(cp.unit(), 1);
+            assert_eq!(cp.decode(&[0xC1, 0x81, 0xF0, 0x40]), "Aa0 ");
+            assert_eq!(cp.encode("Aa0 "), [0xC1, 0x81, 0xF0, 0x40]);
+        }
+        // They are not in the five `F8` walks until somebody marks them.
+        assert!(!Codepage::ALL
+            .iter()
+            .any(|c| matches!(c, Codepage::Ebcdic(_))));
+
+        let us = Some(Codepage::Ebcdic(Ebcdic::Cp037));
+        for id in [
+            "ibm037", "IBM037", "cp037", "CP-037", "ibm-037", "037", "37",
+        ] {
+            assert_eq!(Codepage::parse(id), us, "{id}");
+        }
+        let international = Some(Codepage::Ebcdic(Ebcdic::Cp500));
+        for id in ["ibm500", "cp500", "500"] {
+            assert_eq!(Codepage::parse(id), international, "{id}");
+        }
+        let open = Some(Codepage::Ebcdic(Ebcdic::Cp1047));
+        for id in ["ibm1047", "cp1047", "CP-1047", "1047"] {
+            assert_eq!(Codepage::parse(id), open, "{id}");
+        }
+
+        // The brackets are what tells the three apart in a C source.
+        let page = |id: &str| Codepage::parse(id).expect("an EBCDIC page");
+        assert_eq!(page("037").decode(&[0xBA, 0xBB]), "[]");
+        assert_eq!(page("500").decode(&[0x4A, 0x5A]), "[]");
+        assert_eq!(page("1047").decode(&[0xAD, 0xBD]), "[]");
+        assert_eq!(page("037").decode(&[0x5F, 0xB0]), "¬^");
+        assert_eq!(page("500").decode(&[0xBA, 0x5F]), "¬^");
+        assert_eq!(page("1047").decode(&[0xB0, 0x5F]), "¬^");
+
+        // A page that holds Latin-1 says so about what is outside it.
+        let cp = Codepage::Ebcdic(Ebcdic::Cp1047);
+        assert!(cp.can_encode("crème [brûlée]"));
+        assert!(!cp.can_encode("Привет"));
     }
 
     /// `F8` walks the pages one has marked, and a page outside that list lands on its first

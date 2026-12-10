@@ -12,6 +12,13 @@ file as one, `Ins` marks a page as one you use — it gets a `*` and comes to th
 gives it a name of your own. `F8` then walks the pages you marked, and the five the program
 handles itself while you have marked none.
 
+The list ends with three **EBCDIC** pages, for a file that came off an IBM mainframe or an
+AS/400: CP037 (United States and Canada), CP500 (International) and CP1047 (Latin-1 for open
+systems, the one z/OS UNIX uses). They differ in a handful of signs — the square brackets,
+`^`, `¬`, `|` and `!` — so if the brackets of a listing come out as `Ý` and `¨`, try the next
+one. A search looks for the page's own bytes, whether or not case matters. Such a file
+seldom has the byte the viewer breaks lines at: `F2` wraps it.
+
 `F7` opens the search dialog: what to look for, whether it is plain text, a run of hex
 bytes or a regular expression, whether case matters, whether only whole words count — and
 then *Find next* or *Find previous*, because they are the same question asked twice.

@@ -14,6 +14,13 @@ scrive: `Invio` legge il file con quella, `Ins` segna una pagina come una di que
 prende un `*` e sale in cima — e `F4` le dà un nome tuo. `F8` poi percorre le pagine che hai
 segnato, e le cinque che il programma gestisce da sé fin quando non ne segni nessuna.
 
+L'elenco finisce con tre pagine **EBCDIC**, per un file arrivato da un mainframe IBM o da un
+AS/400: CP037 (Stati Uniti e Canada), CP500 (internazionale) e CP1047 (Latin-1 per i sistemi
+aperti, quella di z/OS UNIX). Differiscono in pochi segni — le parentesi quadre, `^`, `¬`,
+`|` e `!` — quindi se le quadre di un listato escono come `Ý` e `¨`, prova la successiva. La
+ricerca cerca i byte della pagina stessa, con o senza distinzione fra maiuscole e minuscole.
+Un file così di rado contiene il byte a cui il visualizzatore va a capo: `F2` lo manda a capo.
+
 `F7` apre il dialogo di ricerca:
 cosa cercare, se è testo semplice, una sequenza di byte esadecimali o un'espressione regolare,
 se contano le maiuscole, se contano solo le parole intere — e poi *Trova successivo* o *Trova

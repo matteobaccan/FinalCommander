@@ -71,6 +71,20 @@ the Windows pages, CP866 and the two Macintosh ones, the ISO-8859 family, KOI8-R
 and the East Asian multi-byte pages — which is what makes the list as long as FAR's without a
 table per page in this repository.
 
+**EBCDIC** is the exception that does need tables: `encoding_rs` implements the encodings of
+the web and EBCDIC was never one. Three pages are offered, last in the list — CP037 (United
+States and Canada), CP500 (International) and CP1047 (Latin-1 for open systems) — each a
+256-entry table in `fcmd-view/src/ebcdic.rs`, every one a permutation of Latin-1, so a page
+can write exactly Latin-1 and what is outside it becomes the page's own `?` (`0x6F`) in a
+search and is refused in a save. Their ids are `ibm037`, `ibm500` and `ibm1047`; `cp037`,
+`cp-037` and the bare number (`37` too) read as the same page. They are not among the five
+`F8` walks by default, nor among the pages *Find files* and the recode dialog offer. A plain
+search without case looks for each character as the page's byte in either case; *whole
+words* is not applied there. The viewer's lines still break at the byte `0x0A` and nowhere
+else, which is not EBCDIC's line feed (`0x25`) nor its next-line (`0x15`): such a file is a
+single long line until `F2` wraps it. The editor, which splits the decoded text, breaks at
+`0x25`.
+
 **The list.** `Shift+F8` in the viewer, which is FAR's own key there (on a panel `Shift+F8`
 deletes). It is a list one types into, the page the file is being read as is marked, and:
 

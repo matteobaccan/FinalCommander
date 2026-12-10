@@ -19,6 +19,7 @@ pub mod dfm;
 pub mod diff;
 pub mod disasm;
 pub mod document;
+mod ebcdic;
 pub mod guides;
 pub mod il;
 pub mod jvm;
@@ -47,7 +48,7 @@ pub mod wasm;
 
 pub use asm::{assemble, AsmError, Assembled};
 pub use bindiff::BinDiff;
-pub use decode::{detect, looks_binary, sniff_bom, Codepage};
+pub use decode::{detect, looks_binary, sniff_bom, Codepage, Ebcdic};
 pub use diff::{Diff, Side};
 pub use disasm::{
     analyze, disassemble, probe, resolve_targets, Arch, Binary, DisasmError, Format, Line, Target,

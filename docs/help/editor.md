@@ -104,7 +104,8 @@ with one.
 `Shift+F8` is where you change it. The list has three groups, and in each the row that is true
 now is marked: the end of line (LF, CRLF, CR), the byte order mark (written or not), and every
 code page, in the order the viewer's list has them. `Enter` on a row converts; type to narrow
-the list, which is the quick way to a page among forty.
+the list, which is the quick way to a page among forty. The last three are EBCDIC — CP037,
+CP500 and CP1047 — which hold Latin-1 and nothing beyond it.
 
 A conversion changes nothing on the disk by itself. The file becomes modified, the status line
 shows the new answer, and `F2` writes it; `Ctrl+Z` takes it back, one conversion at a time,

@@ -108,6 +108,7 @@ comincia con quello.
 momento è segnata: il fine riga (LF, CRLF, CR), il byte order mark (scritto o no), e tutte le
 tabelle codici, nell'ordine dell'elenco del visualizzatore. `Enter` su una riga converte;
 scrivi per restringere l'elenco, che è il modo svelto di arrivare a una tabella fra quaranta.
+Le ultime tre sono EBCDIC — CP037, CP500 e CP1047 — che contengono Latin-1 e niente di più.
 
 Una conversione da sola non cambia nulla sul disco. Il file risulta modificato, la riga di
 stato mostra la nuova risposta, e `F2` la scrive; `Ctrl+Z` la annulla, una conversione alla

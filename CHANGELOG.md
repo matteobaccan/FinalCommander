@@ -6,6 +6,17 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- EBCDIC in the code page list (`Shift+F8`, in the viewer and in the editor): CP037 (United
+  States and Canada), CP500 (International) and CP1047 (Latin-1 for open systems), each a
+  table of its own, since they are not encodings of the web. A file off a mainframe reads
+  as text, is searched in its own bytes — with or without case — and the editor saves in
+  the page it read; marked with `Ins`, a page joins the ones `F8` walks. In `fcmd.toml`
+  they are `ibm037`, `ibm500` and `ibm1047`, and `cp037` or the bare number read as well.
+  The viewer breaks its lines at the byte `0x0A`, which is not EBCDIC's line feed: wrap
+  with `F2` there. The editor breaks them where the page says.
+
 ### Fixed
 
 - On Windows a document alone on the command line — the name `Ctrl+Enter` puts there, then

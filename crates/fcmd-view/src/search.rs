@@ -121,6 +121,31 @@ pub fn compile_with(
                 .map_err(|e| SearchError::Regex(e.to_string()))?;
             Ok(Pattern::Regex(re))
         }
+        // An EBCDIC page has its letters where ASCII has none, so folding case on the
+        // query's UTF-8 would look for bytes the file does not hold: each character is
+        // looked for as the page's own byte, in either case. Words have no boundary a
+        // byte pattern can ask for there, so *whole words* is not applied.
+        SearchMode::Plain if case_insensitive && matches!(codepage, Codepage::Ebcdic(_)) => {
+            let mut pattern = String::new();
+            for c in query.chars() {
+                let mut forms = vec![c];
+                forms.extend(c.to_lowercase());
+                forms.extend(c.to_uppercase());
+                pattern.push('[');
+                for form in forms {
+                    for byte in codepage.encode(&form.to_string()) {
+                        pattern.push_str(&format!("\\x{byte:02X}"));
+                    }
+                }
+                pattern.push(']');
+            }
+            let re = RegexBuilder::new(&pattern)
+                .unicode(false)
+                .dot_matches_new_line(true)
+                .build()
+                .map_err(|e| SearchError::Regex(e.to_string()))?;
+            Ok(Pattern::Regex(re))
+        }
         SearchMode::Plain if case_insensitive || whole_words => {
             let escaped = regex::escape(query);
             let pattern = if whole_words {
@@ -375,6 +400,22 @@ mod tests {
         // The same query as UTF-8 bytes is simply not in this file.
         let utf8 = compile("café", SearchMode::Plain, false, Codepage::Utf8).unwrap();
         assert!(find(&mut s, &utf8, 0, false, &CancelToken::new()).is_none());
+    }
+
+    #[test]
+    fn an_ebcdic_file_is_searched_in_its_own_bytes_in_either_case() {
+        let page = Codepage::parse("ibm037").expect("EBCDIC is offered");
+        // "HELLO, World" as the page writes it; no byte of it is the ASCII of a letter.
+        let mut s = BytesSource::new(page.encode("say HELLO, World"));
+        let exact = compile("World", SearchMode::Plain, false, page).unwrap();
+        let m = find(&mut s, &exact, 0, false, &CancelToken::new()).unwrap();
+        assert_eq!((m.offset, m.len), (11, 5));
+        let loose = compile("hello, world", SearchMode::Plain, true, page).unwrap();
+        let m = find(&mut s, &loose, 0, false, &CancelToken::new()).unwrap();
+        assert_eq!((m.offset, m.len), (4, 12));
+        // The same words in ASCII are not in this file.
+        let ascii = compile("hello", SearchMode::Plain, true, Codepage::Utf8).unwrap();
+        assert!(find(&mut s, &ascii, 0, false, &CancelToken::new()).is_none());
     }
 
     #[test]
