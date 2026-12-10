@@ -6737,13 +6737,15 @@ pub fn natural_cmp_bytes(a: &[u8], b: &[u8], case_sensitive: bool) -> Ordering {
         std::fs::write(&path, b"ABCDEFGH").unwrap();
         let mut app = app("far", "en");
         app.open_hex(&path);
+        // With the spaces around it: the random name of the temporary folder in the header
+        // can hold the letters `ins` too.
         let out = frame(&mut app, 100, 20);
-        assert!(out.contains("ovr"), "{out}");
-        assert!(!out.contains("ins"), "{out}");
+        assert!(out.contains("  ovr  "), "{out}");
+        assert!(!out.contains("  ins  "), "{out}");
 
         app.handle_input(Input::Key("Ins".parse().unwrap()));
         let out = frame(&mut app, 100, 20);
-        assert!(out.contains("ins"), "{out}");
+        assert!(out.contains("  ins  "), "{out}");
     }
 
     #[test]
