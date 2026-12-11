@@ -6,6 +6,14 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows a command line with quotes in it reached `cmd` broken: the line went as one
+  argument, written the way C programs read one back, with a backslash before each quote,
+  and `cmd` reads those backslashes as part of the line. A document opened from the command
+  line (`start "" …`, 0.51.0) failed with *the network path was not found*, and a `ren` of a
+  name with spaces in it ended with 1. `cmd` is now given `/S /C "line"` as written.
+
 ## [0.51.0] — 2026-12-10
 
 Brought forward from the Wednesday release, to be used at once. Five things Total

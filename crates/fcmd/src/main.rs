@@ -3062,10 +3062,9 @@ fn shell_failed(program: &str, line: &str, e: &std::io::Error) -> String {
 /// Run a line with the terminal given to it: the program reads the keyboard and draws on the
 /// screen itself, and what it prints is not kept — it was on the screen, where it belongs.
 fn run_interactive(line: &str, cwd: &std::path::Path) -> Option<i32> {
-    use std::process::Command;
     let shell = LINE_SHELL.read().map(|s| s.clone()).unwrap_or_default();
-    let (program, args) = fcmd_term::run_line_with(&shell, line);
-    match Command::new(&program).args(args).current_dir(cwd).status() {
+    let (program, mut command) = fcmd_term::line_command(&shell, line);
+    match command.current_dir(cwd).status() {
         Ok(status) => status.code(),
         Err(e) => {
             eprintln!("{}", shell_failed(&program, line, &e));
@@ -3085,13 +3084,12 @@ fn run_interactive(line: &str, cwd: &std::path::Path) -> Option<i32> {
 /// nothing of a half-finished answer can reach the buffer.
 fn run_pipe(line: &str, cwd: &std::path::Path, input: Option<&str>) -> Result<String, String> {
     use std::io::{Read, Write};
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     const MAX_OUTPUT: u64 = 64 * 1024 * 1024;
 
     let shell = LINE_SHELL.read().map(|s| s.clone()).unwrap_or_default();
-    let (program, args) = fcmd_term::run_line_with(&shell, line);
-    let mut child = Command::new(&program)
-        .args(args)
+    let (program, mut command) = fcmd_term::line_command(&shell, line);
+    let mut child = command
         .current_dir(cwd)
         .stdin(if input.is_some() {
             Stdio::piped()
@@ -3168,14 +3166,12 @@ fn run_shell(
     report: &dyn Fn(String),
 ) -> (String, Option<i32>) {
     use std::io::Read;
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     const MAX_OUTPUT: usize = 4 * 1024 * 1024;
 
     // Each shell asked its own way: `cmd /C`, PowerShell's `-Command`, everybody else's `-c`.
     let shell = LINE_SHELL.read().map(|s| s.clone()).unwrap_or_default();
-    let (program, args) = fcmd_term::run_line_with(&shell, line);
-    let mut command = Command::new(&program);
-    command.args(args);
+    let (program, mut command) = fcmd_term::line_command(&shell, line);
     command
         .current_dir(cwd)
         .stdin(Stdio::null())

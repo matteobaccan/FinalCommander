@@ -353,6 +353,44 @@ pub fn run_line_with(shell: &str, line: &str) -> (String, Vec<String>) {
     (program, args)
 }
 
+/// A process ready to run one command line in `shell`, as [`run_line_with`] asks it, and the
+/// program's name for a message when it cannot be started.
+///
+/// `cmd.exe` is the exception to handing the line over as one argument. Windows writes an
+/// argument with quotes inside it the way C programs read it back, with a backslash before
+/// each quote, and `cmd` is not a C program: `start "" "a b.xlsx"` reached it as
+/// `start \"\" \"a b.xlsx\"`, and `start` went looking for a network path called `\\`. It is
+/// given `/S /C "line"` as written instead, which `cmd` reads as: drop the first quote and the
+/// last one, and run what is between exactly as it is.
+pub fn line_command(shell: &str, line: &str) -> (String, std::process::Command) {
+    let (program, mut args) = run_line_with(shell, line);
+    let mut command = std::process::Command::new(&program);
+    let raw = cmd_raw_tail(&program, &mut args);
+    command.args(&args);
+    #[cfg(windows)]
+    if let Some(raw) = raw {
+        use std::os::windows::process::CommandExt;
+        command.raw_arg(raw);
+    }
+    #[cfg(not(windows))]
+    if let Some(raw) = raw {
+        // No `cmd` outside Windows to read it, but the line still goes, whole.
+        command.args(["/S", "/C", raw.as_str()]);
+    }
+    (program, command)
+}
+
+/// For `cmd`, the `/C` and the line taken off the end of `args` and given back as the one
+/// piece of the command line that must reach it untouched: `/S /C "line"`.
+fn cmd_raw_tail(program: &str, args: &mut Vec<String>) -> Option<String> {
+    if shell_name(program) != "cmd" || args.len() < 2 || args[args.len() - 2] != "/C" {
+        return None;
+    }
+    let line = args.pop()?;
+    args.pop();
+    Some(format!("/S /C \"{line}\""))
+}
+
 /// One argument, safe to hand a shell: wrapped in single quotes, with any of its own closed,
 /// escaped and reopened. The form every POSIX shell and `fish` read the same way.
 pub fn quote(arg: &str) -> String {
@@ -362,6 +400,23 @@ pub fn quote(arg: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `cmd` is given its line as written, quotes and all, and not as an argument with
+    /// backslashes before its quotes, which it would read as part of the line.
+    #[test]
+    fn cmd_gets_its_line_untouched() {
+        let line = r#"cmd /c start "" "C:\data\Q3 report.xlsx""#;
+        let (program, mut args) = run_line_with("cmd.exe /Q", line);
+        assert_eq!(
+            cmd_raw_tail(&program, &mut args).as_deref(),
+            Some(r#"/S /C "cmd /c start "" "C:\data\Q3 report.xlsx"""#)
+        );
+        assert_eq!(args, ["/Q"]);
+        // Every other shell keeps the line as its last argument.
+        let (program, mut args) = run_line_with("pwsh", line);
+        assert_eq!(cmd_raw_tail(&program, &mut args), None);
+        assert_eq!(args.last().map(String::as_str), Some(line));
+    }
 
     /// Each shell is handed a line the way it reads one.
     #[test]
