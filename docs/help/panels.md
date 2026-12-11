@@ -503,6 +503,12 @@ without a name is used once and not kept, and the first row takes the filter off
 What is selected is what the next operation acts on. With nothing selected it is the row under
 the cursor — so `F5` on one file copies that file, and nobody has to select it first.
 
+A selection lasts as long as the panel stays in its directory: going to another one starts
+with nothing selected. Entering an archive is the exception — or any file read as a folder,
+an `.msi`, an animated GIF — because one comes back out of it: the files that were selected
+here are selected again on the way back, those that are still there. Going from inside the
+archive to some other directory lets them go.
+
 # When the function keys are taken
 
 macOS keeps `F9` and `F10` for its windows, and some keyboards have no function keys at all.

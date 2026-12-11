@@ -178,6 +178,10 @@ pub struct Panel {
     /// Raised when the rows change, so that a worker still asking a plugin about the old
     /// ones stops at the next file instead of running the program for nobody.
     pub plugin_cancel: Arc<std::sync::atomic::AtomicBool>,
+    /// The marks of the directories left for an archive inside them, by name, outermost
+    /// first: coming back out finds them as they were (the author, 11 December 2026). Going
+    /// anywhere that is neither inside those archives nor back to their directory drops them.
+    pub kept_marks: Vec<(VPath, Vec<std::ffi::OsString>)>,
 }
 
 impl Panel {
@@ -196,6 +200,7 @@ impl Panel {
             git_status: Default::default(),
             plugin_cells: Default::default(),
             plugin_cancel: Default::default(),
+            kept_marks: Vec::new(),
             view,
             base_look: None,
             show_hidden,
@@ -344,6 +349,17 @@ impl Panel {
         self.real_paths = self.read_names(&mut entries);
         self.listing = Listing::new(entries, generation);
         self.selection.retain_existing(&self.listing);
+        // Back in a directory left for an archive in it: its marks again, on the names that
+        // are still there.
+        let here_now = self.cwd.normalised();
+        if let Some(at) = self.kept_marks.iter().position(|(dir, _)| *dir == here_now) {
+            let (_, names) = self.kept_marks.remove(at);
+            for entry in &self.listing.entries {
+                if entry.kind != EntryKind::Parent && names.contains(&entry.name) {
+                    self.selection.set(entry.id, true);
+                }
+            }
+        }
         self.rebuild();
         // A name somebody asked for wins over the one we were on, once.
         let wanted = self.want_cursor.take();
@@ -427,6 +443,23 @@ impl Panel {
             self.history.truncate(self.history_pos + 1);
             self.history.push(path.clone());
             self.history_pos = self.history.len() - 1;
+        }
+        // Into an archive from here: this directory's marks are kept for the way back out.
+        // Anywhere else, the ones kept for a directory this is not inside are let go.
+        let entering = path.depth() > self.cwd.depth() && self.temp.is_none();
+        if entering && !self.selection.is_empty() {
+            let names = self
+                .listing
+                .entries
+                .iter()
+                .filter(|e| self.selection.contains(e.id))
+                .map(|e| e.name.clone())
+                .collect();
+            self.kept_marks.push((self.cwd.normalised(), names));
+        }
+        let target = path.normalised();
+        if !target.in_container() {
+            self.kept_marks.retain(|(dir, _)| *dir == target);
         }
         self.cwd = path;
         self.temp = None;
@@ -750,6 +783,61 @@ mod tests {
             2,
         );
         assert_eq!(p.current().unwrap().name_str(), before);
+    }
+
+    /// Marks made here, an archive entered and left: the marks are there again, on the names
+    /// that still are. Somewhere else entirely, they are forgotten.
+    #[test]
+    fn the_marks_are_back_after_a_visit_to_an_archive() {
+        let mut p = panel();
+        let listing = p.listing.clone();
+        for name in ["alpha.txt", "gamma.txt"] {
+            let id = listing.entries.iter().find(|e| e.name == name).unwrap().id;
+            p.selection.set(id, true);
+        }
+        let home = p.cwd.clone();
+        let relist = |p: &mut Panel, generation| {
+            p.set_listing(
+                vec![
+                    Entry::parent_entry(),
+                    entry("docs", EntryKind::Dir),
+                    entry("alpha.txt", EntryKind::File),
+                    entry("beta.txt", EntryKind::File),
+                    entry("gamma.txt", EntryKind::File),
+                ],
+                generation,
+            )
+        };
+        let marked = |p: &Panel| {
+            let mut names: Vec<String> = p
+                .listing
+                .entries
+                .iter()
+                .filter(|e| p.selection.contains(e.id))
+                .map(|e| e.name_str().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+
+        let archive = home.join("pack.zip").enter("/");
+        p.go(archive.clone(), true);
+        assert!(p.selection.is_empty());
+        p.set_listing(vec![entry("inner.txt", EntryKind::File)], 2);
+        p.go(archive.with_inner("/sub"), true);
+        p.set_listing(vec![entry("deeper.txt", EntryKind::File)], 3);
+        p.go(home.clone(), true);
+        relist(&mut p, 4);
+        assert_eq!(marked(&p), ["alpha.txt", "gamma.txt"]);
+        assert!(p.kept_marks.is_empty());
+
+        // Into the archive again, then out to another directory: nothing comes back later.
+        p.go(archive, true);
+        p.go(VPath::local("/tmp"), true);
+        p.set_listing(vec![entry("other.txt", EntryKind::File)], 5);
+        p.go(home, true);
+        relist(&mut p, 6);
+        assert!(marked(&p).is_empty());
     }
 
     #[test]

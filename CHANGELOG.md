@@ -6,6 +6,13 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The files selected in a panel are selected again after a visit to an archive — or any file
+  read as a folder — in that directory: entering it and coming back out finds them as they
+  were, those still there. Going from inside the archive to another directory forgets them,
+  and any other change of directory starts with nothing selected, as before.
+
 ## [0.51.1] — 2026-12-11
 
 Brought forward the day after, to be used at once: on Windows a command line with quotes

@@ -537,6 +537,12 @@ Quello che è selezionato è quello su cui agisce l'operazione successiva. Senza
 selezionato è la riga sotto il cursore — così `F5` su un file copia quel file, e nessuno deve
 selezionarlo prima.
 
+Una selezione dura finché il pannello resta nella sua cartella: andando in un'altra si parte
+senza niente di selezionato. Entrare in un archivio fa eccezione — o in qualunque file letto
+come cartella, un `.msi`, una GIF animata — perché da lì si torna indietro: i file che erano
+selezionati qui lo sono di nuovo all'uscita, quelli che ci sono ancora. Andare da dentro
+l'archivio in un'altra cartella le lascia perdere.
+
 # Quando i tasti funzione sono occupati
 
 macOS tiene `F9` e `F10` per le sue finestre, e alcune tastiere non hanno tasti funzione.

@@ -56042,6 +56042,68 @@ abcdefghij
     // ── writing into an archive (SPEC 04 §4) ────────────────────────────────────────────────
 
     /// A zip with three entries, and a panel standing inside it at its root.
+    /// Files selected beside an archive, the archive entered with `Enter` and left with
+    /// `Ctrl+PgUp`: the same files are selected again (the author, 11 December 2026).
+    #[test]
+    fn the_selection_is_back_after_a_visit_to_an_archive() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let (_, zip) = app_inside_a_zip(root);
+        for name in ["a.txt", "b.txt", "c.txt"] {
+            std::fs::write(root.join(name), name).unwrap();
+        }
+        let mut app = app_on_disk(root);
+        let read = |app: &mut App| {
+            let path = app.panels[app.active].cwd.clone();
+            let result = if path.in_container() {
+                let vfs = fcmd_vfs::ArcVfs::new(fcmd_arc::Limits::default());
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .build()
+                    .unwrap();
+                rt.block_on(fcmd_vfs::Vfs::list(&vfs, &path, CancelToken::new()))
+                    .map_err(|e| e.to_string())
+            } else {
+                Ok(fcmd_vfs::local::list_blocking(&path, &CancelToken::new()).unwrap())
+            };
+            let (panel, generation) = (app.active, app.panels[app.active].generation);
+            app.handle_event(Event::Listed {
+                panel,
+                generation,
+                result,
+            });
+        };
+        let selected = |app: &App| {
+            let panel = &app.panels[app.active];
+            let mut names: Vec<String> = panel
+                .listing
+                .entries
+                .iter()
+                .filter(|e| panel.selection.contains(e.id))
+                .map(|e| e.name_str().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        read(&mut app);
+        for name in ["a.txt", "c.txt"] {
+            cursor_on(&mut app, name);
+            press(&mut app, "Ins");
+        }
+        assert_eq!(selected(&app), ["a.txt", "c.txt"]);
+
+        cursor_on(&mut app, "box.zip");
+        press(&mut app, "Enter");
+        read(&mut app);
+        assert!(app.panels[app.active].cwd.in_container());
+        assert!(selected(&app).is_empty());
+        press(&mut app, "Ctrl+PgUp");
+        read(&mut app);
+        assert_eq!(app.panels[app.active].cwd, VPath::local(root));
+        assert_eq!(selected(&app), ["a.txt", "c.txt"]);
+        assert_eq!(app.panels[app.active].current().unwrap().name_str(), "box.zip");
+        drop(zip);
+    }
+
     fn app_inside_a_zip(root: &std::path::Path) -> (App, std::path::PathBuf) {
         let zip = root.join("box.zip");
         let file = std::fs::File::create(&zip).unwrap();
