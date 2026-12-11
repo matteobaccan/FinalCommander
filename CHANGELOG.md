@@ -6,6 +6,12 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.51.1] — 2026-12-11
+
+Brought forward the day after, to be used at once: on Windows a command line with quotes
+in it reaches `cmd` as it was written, so a document opened from the command line and a
+`ren` of names with spaces work again.
+
 ### Fixed
 
 - On Windows a command line with quotes in it reached `cmd` broken: the line went as one

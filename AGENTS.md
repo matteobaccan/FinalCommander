@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.51.0 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.51.1 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.0 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,6 +208,9 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **0.51.1** — brought forward the day after: `cmd` given its line raw (`/S /C "line"`
+  through `raw_arg`), since Windows' backslashes before inner quotes broke `start "" …`
+  and any quoted name.
 - **0.51.0** — brought forward (10 December): ideas from Total Commander's plugin list —
   a QR code of the text (`Ctrl+Alt+Q`, `qrcodegen`), EBCDIC 037/500/1047, `.m3u`/`.pls`
   as a list, `.msi` as a folder with the installed names, an animated GIF's frames behind
