@@ -56100,7 +56100,10 @@ abcdefghij
         read(&mut app);
         assert_eq!(app.panels[app.active].cwd, VPath::local(root));
         assert_eq!(selected(&app), ["a.txt", "c.txt"]);
-        assert_eq!(app.panels[app.active].current().unwrap().name_str(), "box.zip");
+        assert_eq!(
+            app.panels[app.active].current().unwrap().name_str(),
+            "box.zip"
+        );
         drop(zip);
     }
 
