@@ -662,6 +662,7 @@ enter-opens-message = Enter: az üzenet megnyitása
 enter-opens-mailbox = Enter: megnyitás postafiókként
 enter-opens-database = Enter: megnyitás adatbázisként
 enter-opens-json = Enter: megnyitás faként
+enter-opens-disc = Enter: megnyitás lemezképként
 opt-dirs-first = Mappák előre
 opt-selected-first = Kijelöltek előre
 opt-reverse = Fordított sorrend

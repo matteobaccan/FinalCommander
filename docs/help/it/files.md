@@ -605,7 +605,23 @@ cambiato che spesso è tutto ciò che il file ne conserva. `F3` ne mostra uno e 
 fuori, come qualsiasi file. Una GIF che non si muove non ha niente in cui entrare:
 `Ctrl+PgDn` lo dice e il pannello resta dov'era. Su tutto il resto `Ctrl+PgDn` è `Enter`.
 
-I formati che questo programma non legge da sé — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`
+`Enter` entra anche in un'immagine di disco, e la legge qui: un `.iso`, e un `.nrg` di Nero.
+Dentro c'è il file system ISO 9660 del disco con i nomi migliori che porta — quelli di Rock
+Ridge, che portano con sé i permessi e i collegamenti simbolici di un disco Unix, o i nomi
+lunghi di Joliet, oppure le maiuscole corte dello standard senza il loro `;1`. `F3` legge un
+file, `F5` e `Shift+F2` li tirano fuori, e si leggono solo i settori richiesti, per cui
+l'immagine di un DVD si apre in fretta come una piccola. Anche un `.img` o un `.bin` viene
+aperto **quando è un disco** — i settori grezzi da 2352 byte di CloneCD, Mode 1 o Mode 2, o
+gli stessi senza intestazione — e lo si decide cercandoci il descrittore del disco, non dal
+nome: l'`.img` di un floppy o di una chiavetta non è un disco, ed `Enter` su di esso fa
+quello che ha sempre fatto. Tre cose non si leggono qui. Un disco con **UDF** — la maggior
+parte dei DVD — viene passato a `7z` quando è installato, perché il lato UDF può contenere
+più del lato ISO 9660; senza `7z` si mostra il lato ISO 9660, e un disco che ha solo UDF non
+si apre. Un file i cui pezzi sono sparsi sul disco resta fuori dall'elenco. E un disco
+audio, le sessioni successive di un disco multisessione e un foglio `.cue` non hanno niente
+in cui entrare. Un'immagine di disco non viene mai scritta.
+
+I formati che questo programma non legge da sé — `.rar`, `.wim`, `.lha`, `.arj`
 — si aprono attraverso un programma già presente sulla macchina:
 `7z`, in partenza. `Enter` entra esattamente come in uno zip, la cornice dice il formato, e il
 visualizzatore, la ricerca dentro gli archivi e `Ctrl+A` su una voce funzionano tutti. `F3`

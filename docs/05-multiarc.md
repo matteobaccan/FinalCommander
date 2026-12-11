@@ -293,6 +293,13 @@ deflate, which `flate2` already gives. What is left of it for the table is a cab
 with LZX or Quantum, or a file split across a set: the cache reads the tables itself, sees
 which it is, and hands those — and only those — to `7z`.
 
+`iso` followed in its turn, and for the reason `cab` did: it needed no crate. ISO 9660 is a
+few fixed records, and the same reader serves the images that are ISO 9660 at an offset — a
+CloneCD `.img`, a `.bin`, a Nero `.nrg` — which `7z` does not all read
+(`crates/fcmd-arc/src/iso.rs`, SPEC 04 §4g). What is left of it for the table is UDF: a disc
+that has only UDF is not read here and goes to `7z` by its name, and one that has both is
+read here and handed over where `7z` is installed, since its UDF side may hold more.
+
 ## 10. Running it
 
 Built, with §9 decided:

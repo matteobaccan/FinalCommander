@@ -12123,6 +12123,7 @@ impl App {
             Some(fcmd_arc::Format::Mbox) => ("enter-opens-mailbox", String::new()),
             Some(fcmd_arc::Format::Sqlite) => ("enter-opens-database", String::new()),
             Some(fcmd_arc::Format::Json) => ("enter-opens-json", String::new()),
+            Some(fcmd_arc::Format::Iso) => ("enter-opens-disc", String::new()),
             Some(format) => ("enter-opens-archive", format.label().to_string()),
             // A format only a program on this machine reads: the program is named, since it
             // is what will run.
@@ -32017,10 +32018,19 @@ impl App {
             return None;
         }
         let name = entry.name_str();
-        if !fcmd_vfs::ArcVfs::looks_like_archive(std::path::Path::new(&*name)) {
+        if fcmd_vfs::ArcVfs::looks_like_archive(std::path::Path::new(&*name)) {
+            return Some(panel.path_of(entry).enter("/"));
+        }
+        // The one exception to the name deciding: an `.img` or a `.bin` is a disc image
+        // or anything else, and nothing about its name says which. A file on this disk is
+        // asked — a few bytes at the places a disc keeps its descriptor — and one that is
+        // not a disc is opened as it always was.
+        if !fcmd_arc::iso::could_be_image(&name) {
             return None;
         }
-        Some(panel.path_of(entry).enter("/"))
+        let path = panel.path_of(entry);
+        (path.is_local() && !path.in_container() && fcmd_arc::iso::is_disc_image(&path.os()))
+            .then(|| path.enter("/"))
     }
 
     /// What `Ctrl+PgDn` goes into and `Enter` does not: a file that is something to open —
@@ -45392,6 +45402,109 @@ run = ["echo one", "echo two", "echo three"]
         );
     }
 
+    /// `Enter` goes into a disc image: an `.iso` by its name, and an `.img` when its bytes
+    /// say it is one. An `.img` of something else — a floppy — is not gone into, and
+    /// nothing is said about it: it is a file to open, as it was.
+    #[test]
+    fn enter_goes_into_a_disc_image_and_leaves_any_other_img_alone() {
+        // The smallest disc there is, written by hand: the primary descriptor at sector
+        // 16, its terminator, and a root directory of one file at sector 18.
+        const SECTOR: usize = 2048;
+        let record = |name: &[u8], lba: u32, len: u32, flags: u8| {
+            let mut r = vec![0u8; 33];
+            r[2..6].copy_from_slice(&lba.to_le_bytes());
+            r[10..14].copy_from_slice(&len.to_le_bytes());
+            r[18..25].copy_from_slice(&[126, 11, 4, 8, 21, 13, 0]);
+            r[25] = flags;
+            r[32] = name.len() as u8;
+            r.extend_from_slice(name);
+            if r.len() % 2 == 1 {
+                r.push(0);
+            }
+            r[0] = r.len() as u8;
+            r
+        };
+        let mut disc = vec![0u8; 20 * SECTOR];
+        disc[16 * SECTOR..16 * SECTOR + 7].copy_from_slice(b"\x01CD001\x01");
+        let root = record(&[0], 18, SECTOR as u32, 2);
+        disc[16 * SECTOR + 156..16 * SECTOR + 156 + root.len()].copy_from_slice(&root);
+        disc[17 * SECTOR..17 * SECTOR + 7].copy_from_slice(b"\xffCD001\x01");
+        let mut records = root.clone();
+        records.extend_from_slice(&record(&[1], 18, SECTOR as u32, 2));
+        records.extend_from_slice(&record(b"HELLO.TXT;1", 19, 6, 0));
+        disc[18 * SECTOR..18 * SECTOR + records.len()].copy_from_slice(&records);
+        disc[19 * SECTOR..19 * SECTOR + 6].copy_from_slice(b"hello\n");
+        // The same sectors as CloneCD keeps them: 2352 bytes each, Mode 1.
+        let mut raw = Vec::new();
+        for sector in disc.chunks(SECTOR) {
+            raw.extend_from_slice(&[0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0]);
+            raw.extend_from_slice(&[0, 2, 0, 1]);
+            raw.extend_from_slice(sector);
+            raw.extend_from_slice(&[0u8; 288]);
+        }
+        let mut floppy = vec![0u8; 1_474_560];
+        floppy[..3].copy_from_slice(&[0xeb, 0x3c, 0x90]);
+        floppy[54..62].copy_from_slice(b"FAT12   ");
+        floppy[510..512].copy_from_slice(&[0x55, 0xaa]);
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("plain.iso"), &disc).unwrap();
+        std::fs::write(root.join("clonecd.img"), &raw).unwrap();
+        std::fs::write(root.join("floppy.img"), &floppy).unwrap();
+
+        let mut app = app_on_disk(root);
+        let read = |app: &mut App| {
+            let path = app.panels[app.active].cwd.clone();
+            let result = if path.in_container() {
+                let vfs = fcmd_vfs::ArcVfs::new(fcmd_arc::Limits::default());
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .build()
+                    .unwrap();
+                rt.block_on(fcmd_vfs::Vfs::list(&vfs, &path, CancelToken::new()))
+                    .map_err(|e| e.to_string())
+            } else {
+                Ok(fcmd_vfs::local::list_blocking(&path, &CancelToken::new()).unwrap())
+            };
+            let (panel, generation) = (app.active, app.panels[app.active].generation);
+            app.handle_event(Event::Listed {
+                panel,
+                generation,
+                result,
+            });
+        };
+        let put_cursor_on = |app: &mut App, name: &str| {
+            let row = app.panels[app.active]
+                .listing
+                .row_of_name(name)
+                .unwrap_or_else(|| panic!("{name} is there"));
+            app.panels[app.active].cursor_to(row);
+        };
+        let here = VPath::local(root);
+
+        for image in ["plain.iso", "clonecd.img"] {
+            put_cursor_on(&mut app, image);
+            let inside = app.archive_target().unwrap_or_else(|| panic!("{image}"));
+            assert_eq!(inside, here.join(image).enter("/"), "{image}");
+            app.run(Command::NavEnter);
+            assert!(app.panel().cwd.in_container(), "inside {image}");
+            read(&mut app);
+            assert!(
+                app.panel().listing.row_of_name("HELLO.TXT").is_some(),
+                "{image} lists its file"
+            );
+            app.run(Command::NavParent);
+            read(&mut app);
+            assert_eq!(app.panel().cwd, here, "out of {image}");
+        }
+
+        put_cursor_on(&mut app, "floppy.img");
+        assert!(
+            app.archive_target().is_none(),
+            "a floppy's image is not a disc to go into"
+        );
+    }
+
     /// An animated GIF is a picture to `Enter` and a folder of its frames to `Ctrl+PgDn`;
     /// one that does not move is a folder to neither, and the panel says so and stays.
     #[cfg(feature = "full")]
@@ -56882,6 +56995,19 @@ abcdefghij
         );
         assert_eq!(app.enter_opens(&text), None);
         assert_eq!(app.enter_opens(&dir), None);
+        // A disc image under the names that say so, with or without a program for it.
+        for name in ["debian-12.iso", "backup.NRG"] {
+            let disc = file(name, fcmd_core::EntryKind::File);
+            assert_eq!(app.highlight.key(&disc), "file.archive", "{name}");
+            assert_eq!(
+                app.enter_opens(&disc),
+                Some(app.i18n.t("enter-opens-disc")),
+                "{name}"
+            );
+        }
+        // An `.img` may be one or may not: nothing is promised by its name.
+        let img = file("disk.img", fcmd_core::EntryKind::File);
+        assert_eq!(app.enter_opens(&img), None);
 
         app.cfg.set("panel.mark_openable", "false").unwrap();
         app.apply_config(&["panel.mark_openable"]);

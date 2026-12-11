@@ -665,6 +665,7 @@ enter-opens-message = Enter: otvoriť správu
 enter-opens-mailbox = Enter: otvoriť ako poštovú schránku
 enter-opens-database = Enter: otvoriť ako databázu
 enter-opens-json = Enter: otvoriť ako strom
+enter-opens-disc = Enter: otvoriť ako obraz disku
 opt-dirs-first = Najprv priečinky
 opt-selected-first = Najprv vybraté súbory
 opt-reverse = Obrátené poradie

@@ -654,6 +654,7 @@ enter-opens-message = Enter: открыть письмо
 enter-opens-mailbox = Enter: открыть как почтовый ящик
 enter-opens-database = Enter: открыть как базу данных
 enter-opens-json = Enter: открыть как дерево
+enter-opens-disc = Enter: открыть как образ диска
 opt-dirs-first = Папки первыми
 opt-selected-first = Отмеченные файлы первыми
 opt-reverse = Обратный порядок

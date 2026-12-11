@@ -221,7 +221,7 @@ Why each one is a program and not part of fcmd:
 
 | Program | For | Why it is not built in |
 | --- | --- | --- |
-| `7z` | archives fcmd does not read itself: rar, cab, iso, lha, arj, msi, wim, dmg… | RAR's unpacking code comes under its own licence, not an open one, and the rest are dozens of formats one program already reads well. A table drives it (`[[archiver]]`, *Formats of your own*), and it is only ever asked to list and extract |
+| `7z` | archives fcmd does not read itself: rar, lha, arj, wim, dmg, a disc image with UDF, a cab or an msi packed with LZX… | RAR's unpacking code comes under its own licence, not an open one, and the rest are dozens of formats one program already reads well. A table drives it (`[[archiver]]`, *Formats of your own*), and it is only ever asked to list and extract |
 | `git` | the Git panel (`Ctrl+Alt+G`) and the branch in the prompt | what a repository holds is what `git` says it holds; a second implementation inside fcmd could disagree with the first |
 | `javap`, `ilspycmd`, `python3`, `wasm2wat`, `objdump`, `retdec-decompiler` | `Shift+F6` in the viewer, through the `[[decompile]]` rules | each is a specialist's project for one kind of code; fcmd disassembles machine code itself and leaves decompiling to them |
 | `ffmpeg` | the frames of a video in the viewer and the quick view (`F3`, `Ctrl+Q`), and playing one without sound | video codecs carry patents, the libraries that decode them are LGPL or GPL, and no pure-Rust decoder is ready; without it a video opens as its bytes and `Shift+F11` still reads its container |

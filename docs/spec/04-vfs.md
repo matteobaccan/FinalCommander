@@ -80,7 +80,8 @@ where the code lives, not whether it is linked into the binary.
 | `gz`, `bz2`, `xz`, `zst` alone | the tar family's codecs without the tar (**implemented, read + create + rebuild**): an archive of one entry, named by gzip's header or by the file's name less the suffix | READ, CREATE from one file, WRITE as new bytes for that entry — and nothing else: a second name, a directory, a rename or a removal are refused by name | M2 |
 | `cab` | hand-written, no dependency (**implemented, read only**, `fcmd-arc::cab`): the header, the folder and file tables, and a folder's blocks with their checksums. Stored and **MSZIP** folders are unpacked here — MSZIP is deflate a block at a time, each block free to refer back into the 32 KiB before it, which is given to `flate2`'s decoder as a stored deflate block put in front of the real one, since the pure-Rust decoder takes no preset dictionary. A folder packed with **Quantum** or **LZX** is listed (the tables are not compressed) and not unpacked: the cache hands such a cabinet to a table's program when one claims it and is installed, and otherwise an entry refuses with the compressor's name and the program's. A file that crosses from one cabinet of a set into the next is listed and refused; the rest of that cabinet is read. Names are UTF-8 when the entry says so and Windows-1252 otherwise; times are DOS times read as UTC, as a zip's are | READ — a folder is one stream and a file a slice of it, so reading one unpacks what is in front of it; a test reads each folder once | M2 |
 | `msi` | hand-written, on `fcmd-arc::cfb` and `fcmd-arc::cab` (**implemented, read only**, `fcmd-arc::msi`, §4e): the cabinets a package carries as folders, their files under the names its tables give them; the tables as text; the other streams as files | READ — a file is a slice of a cabinet's folder, as in a `cab` | M2 |
-| `rar`, `iso`, `lha`, `arj`, `wim`… (and a `cab`, or an `msi`'s cabinet, packed with LZX or Quantum) | a program on the machine, from a MultiArc table (`docs/05-multiarc.md`); `7z` ships, `[[archiver]]` blocks add more | READ — and deliberately never WRITE (§9 there) | M2 |
+| `iso` | hand-written, no dependency (**implemented, read only**, `fcmd-arc::iso`, §4g): ISO 9660 with Rock Ridge or Joliet names, over a sector view that reads a plain `.iso`, raw sectors of 2352, 2336 and 2448 bytes (CloneCD `.img`, `.bin`) and the first data track of a Nero `.nrg` | READ SEEK — a file is a run of sectors | M2 |
+| `rar`, `lha`, `arj`, `wim`… (and a disc image with UDF on it, and a `cab`, or an `msi`'s cabinet, packed with LZX or Quantum) | a program on the machine, from a MultiArc table (`docs/05-multiarc.md`); `7z` ships, `[[archiver]]` blocks add more | READ — and deliberately never WRITE (§9 there) | M2 |
 | `ar` | hand-written, no dependency (**implemented, read only**): `.a`, `.ar`, and the Debian package family `.deb`/`.udeb`/`.ddeb`, whose `control.tar.*` and `data.tar.*` then open through §4's nesting. GNU and BSD long names both; the `/` and `/SYM64/` symbol tables are not listed as files | READ SEEK — and deliberately not CREATE: `ar` and `dpkg-deb` build these, and a `.deb` written without its `control.tar` would be a file that looks like a package and is not one | M2 |
 | `sftp` | `russh` + `russh-sftp` (**implemented**, `fcmd-net`) | READ WRITE CREATE DELETE RENAME SEEK TRUNCATE META_TIMES META_MODE META_OWNER LINKS RESUME RANDOM_WRITE CASE_SENSITIVE | M1 |
 | `ftp`/`ftps` | `suppaftp` (**implemented**, `fcmd-net`; explicit TLS with rustls, `MLSD` where the server has it) | READ WRITE CREATE DELETE RENAME META_TIMES (`MFMT`) META_MODE (`SITE CHMOD`) CASE_SENSITIVE — and deliberately not SEEK, TRUNCATE, RANDOM_WRITE, LINKS or RESUME | M2 |
@@ -381,6 +382,64 @@ The idea is the GIF packer plugin of Total Commander's; none of its code is used
   limit on entries. Read only.
 * Behind the feature `frames` of `fcmd-arc`, which `fcmd`'s `full` turns on: the compact
   build has no pictures and no frames, and says so when asked for them.
+
+### 4g. A disc image as a container
+
+The idea is the ISO plugin of Total Commander's; none of its code is used (`fcmd-arc::iso`).
+Two layers, and the first knows nothing of the second.
+
+* **The sector view.** A file system on a disc counts in logical sectors of 2048 bytes; an
+  image says where sector 0 starts, how far apart sectors are and where the 2048 bytes sit
+  in each. The shapes read: 2048 bytes back to back (a plain `.iso`); raw sectors of 2352
+  bytes — twelve of sync `00 FF×10 00`, a header whose fourth byte is the mode, data at
+  byte 16 in Mode 1 and at byte 24 in Mode 2 Form 1, after its subheader (CloneCD's `.img`,
+  a `.bin`); 2336 bytes, Mode 2 without sync and header, data at byte 8; 2448 bytes, a raw
+  sector followed by its subchannel.
+* **Which shape** is found, never assumed from the name: the primary volume descriptor
+  (`01 "CD001"`) is looked for at logical sector 16 under each shape in turn, a raw sector
+  that carries its sync being believed about its mode. The first place it is found is the
+  layout; a file where it is found nowhere is not a disc image, and answers as a file
+  nothing reads.
+* **Nero.** An `.nrg` ends with `NER5` and an eight-byte offset, or `NERO` and a four-byte
+  one, pointing at a run of chunks (four letters, a big-endian length, the bytes). `DAOX` /
+  `DAOI` (disc at once: a header of 22 bytes, then per track the sector size and the
+  offsets of index 0, index 1 and the end, in 42 or 30 bytes) and `ETN2` / `ETNF` (track
+  at once: per track an offset and a length, in 32 or 20 bytes) say where tracks start;
+  each is tried, in order, with the sector size the chunk gives first, and the first that
+  holds a descriptor is the disc — the first data track. Where no chunk reads, the usual
+  places are tried as for any image: the start of the file, and behind a lead-in of 150
+  sectors. Written from the published descriptions of the format and tested on images
+  built by the tests, not on ones Nero wrote.
+* **ISO 9660.** The descriptors from sector 16; the directories from the root, breadth
+  first, a directory read whole (at most 32 MiB) and a sector visited once, so a tree that
+  points back at itself ends. Names, best first: **Rock Ridge** when the root's own record
+  announces it (`SP`) — `NM` names, through `CE` continuation areas; `PX` permission bits;
+  `SL` symbolic links; `CL`/`RE` relocated directories — else **Joliet** (a supplementary
+  descriptor whose escape sequence is `%/@`, `%/C` or `%/E`; UCS-2 big-endian), else the
+  primary names as Latin-1, without the `;1` and the trailing dot. A record's date is the
+  entry's time, with its offset from Greenwich applied.
+* **Extents.** A file in several extents (flag `0x80`) is one entry when each extent
+  starts where the one before ended, which is how they are mastered; scattered extents and
+  interleaved files are left out, and associated files (resource forks) are not listed.
+* **UDF.** `NSR02` or `NSR03` in the recognition sequence after the descriptors means the
+  disc also carries UDF, which is not read here and may hold more than the ISO 9660 side.
+  Such an image is marked as *read here, but not all of it*, like a cabinet packed with LZX
+  (§3): the cache hands it to a table's program when one claims the name and is installed
+  — `7z` claims `.iso` — and otherwise the ISO 9660 listing stands. A disc with no ISO 9660
+  descriptor at all is not this format, and goes to the table or to nobody.
+* **By name and by bytes.** `.iso` and `.nrg` are in the list of names `Enter` goes into
+  (§4) and in `<arc>`. `.img` and `.bin` are not: on a file of this disk with one of those
+  names `nav.enter` asks `iso::is_disc_image` — a handful of reads of a few bytes — and
+  goes in only on a yes; on a no the file is opened as any other. This is the one place a
+  key reads a file to decide, beside `.db`. A path that leads inside an image under any
+  name opens by its bytes.
+* **Not read:** an audio track, the later sessions of a multisession disc (the first data
+  track's sectors are counted from zero), El Torito boot images, Mode 2 Form 2 sectors
+  (read as if they held 2048 bytes), a `.cue` sheet and CloneCD's `.ccd`/`.sub`.
+* Read only. A file comes out by seeking to its first sector, through a buffer the steps
+  between sectors are taken in; nothing but one directory is ever held in memory. The
+  limits of §4 apply to the entries; a file that runs past the end of a cut image is
+  refused by name with the number of bytes missing.
 
 ## 5. Editing inside a VFS
 

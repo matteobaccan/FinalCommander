@@ -455,7 +455,7 @@ C for Windows. **Work** as in *Parity after 0.41*.
 | --- | --- | --- | --- | --- |
 | Disk images as folders | FATImage, IMG, DiskInternals Reader, Ext2+Reiser, Ext4 | A FAT12/16/32 floppy or USB image, an MBR or GPT partitioned one, an ext2/3/4 partition, read as folders; FAT written too | M each | Read only first. A crate each (`fatfs` is MIT/Apache; ext4 needs one that is not GPL), so each wants its justification |
 | Images of old machines | CPMImage, Dircbm, AmigaDX, LZX, hawcx | CP/M disks, Commodore 64 `.d64`, Amiga `.adf`, the LZX and HA archivers | S–M each | A hobby, and a loved one: the formats are small and documented, and need no crate |
-| More disc images | ISO plugin | BIN/CUE, Nero `.nrg`, CloneCD `.img` | S | ISO is read already; these are ISO 9660 at an offset |
+| More disc images | ISO plugin | A `.cue` sheet entered as its disc (a data `.bin` is entered by itself already), the data track of a later session, audio tracks as `.wav`, UDF | S–M | ISO 9660 in `.iso`, `.nrg`, `.img` and `.bin` is read in process (SPEC 04 §4g); UDF goes through `7z` |
 | Firefox's own compression | mozlz4 | `.jsonlz4`/`.mozlz4` bookmarks and sessions read as the JSON they are | S | LZ4 block format: a small decoder, or one crate |
 | Frames of a video | AVI | Frames out of a video as a folder (animated GIFs are folders of frames already) | L | No video decoder in the tree |
 | A catalog of a disk | Diskdir, DiskDir Extended, Catalog, CDDatabase | The listing of a tree — archives included — written to one file, and that file opened later as the folders it describes, with the disk long gone | M | The *Export or print a listing* above writes; this also reads back, and searches |

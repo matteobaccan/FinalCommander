@@ -668,6 +668,7 @@ enter-opens-message = Enter: відкрити лист
 enter-opens-mailbox = Enter: відкрити як поштову скриньку
 enter-opens-database = Enter: відкрити як базу даних
 enter-opens-json = Enter: відкрити як дерево
+enter-opens-disc = Enter: відкрити як образ диска
 opt-dirs-first = Папки спочатку
 opt-selected-first = Позначені файли спочатку
 opt-reverse = Зворотний порядок

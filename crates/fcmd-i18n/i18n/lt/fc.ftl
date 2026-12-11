@@ -668,6 +668,7 @@ enter-opens-message = Enter: atidaryti laišką
 enter-opens-mailbox = Enter: atidaryti kaip pašto dėžutę
 enter-opens-database = Enter: atidaryti kaip duomenų bazę
 enter-opens-json = Enter: atidaryti kaip medį
+enter-opens-disc = Enter: atidaryti kaip disko atvaizdį
 opt-dirs-first = Pirmiau katalogai
 opt-selected-first = Pirmiau pažymėti failai
 opt-reverse = Atvirkštinė tvarka

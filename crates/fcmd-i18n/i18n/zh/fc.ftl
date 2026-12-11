@@ -654,6 +654,7 @@ enter-opens-message = Enter：打开邮件
 enter-opens-mailbox = Enter：作为邮箱打开
 enter-opens-database = Enter：作为数据库打开
 enter-opens-json = Enter：作为树打开
+enter-opens-disc = Enter：作为光盘映像打开
 opt-dirs-first = 文件夹优先
 opt-selected-first = 已选文件优先
 opt-reverse = 反向顺序

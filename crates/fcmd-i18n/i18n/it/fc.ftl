@@ -654,6 +654,7 @@ enter-opens-message = Invio: apri il messaggio
 enter-opens-mailbox = Invio: apri come casella di posta
 enter-opens-database = Invio: apri come database
 enter-opens-json = Invio: apri come albero
+enter-opens-disc = Invio: apri come immagine disco
 opt-dirs-first = Prima le cartelle
 opt-selected-first = Prima i file selezionati
 opt-reverse = Ordine inverso

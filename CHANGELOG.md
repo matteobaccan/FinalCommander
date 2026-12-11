@@ -6,6 +6,24 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Disc images as folders, read here**: `Enter` on an `.iso` or a Nero `.nrg` goes into it,
+  and so does `Enter` on an `.img` (CloneCD) or a `.bin` when its bytes say it is a compact
+  disc — an `.img` of a floppy or a memory stick is left alone, opened as it was before.
+  The reader is our own (`fcmd-arc::iso`, the idea from Total Commander's ISO plugin):
+  ISO 9660 with the long names of Rock Ridge (and its permissions, symbolic links and deep
+  directories) or of Joliet, over the sectors wherever the image keeps them — 2048 bytes
+  back to back, raw sectors of 2352 bytes in Mode 1 or Mode 2 Form 1, 2336 without their
+  header, 2448 with their subchannel, and the first data track of a Nero image written
+  disc-at-once or track-at-once, either version. `F3` reads a file and `F5` and `Shift+F2`
+  take files out, by seeking to their sectors: an image is never read whole. An `.iso` no
+  longer needs `7z`. It still goes to `7z`, where that is installed, when the disc carries
+  UDF — alone, which is not read here, or beside ISO 9660, since the UDF side may hold more;
+  without `7z` the ISO 9660 side of such a disc is what is shown. A file in several extents
+  is read when they follow one another on the disc; an audio disc, a later session of a
+  multisession disc and a `.cue` sheet are not read. Read only.
+
 ### Changed
 
 - **`F1` is organised as FAR's help is.** It takes the whole screen but a column each side,

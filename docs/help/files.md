@@ -582,7 +582,23 @@ is often all the file keeps of it. `F3` shows one and `F5` copies it out, like a
 A GIF that does not move has nothing to go into: `Ctrl+PgDn` on it says so and the panel
 stays where it was. On everything else `Ctrl+PgDn` is `Enter`.
 
-The formats this program does not read itself — `.rar`, `.iso`, `.wim`, `.lha`, `.arj`
+`Enter` goes into a disc image as well, and reads it here: an `.iso`, and a Nero `.nrg`.
+Inside is the disc's ISO 9660 file system with the best names it carries — Rock Ridge's,
+which bring the permissions and the symbolic links of a Unix disc with them, or Joliet's
+long names, or else the short capitals of the standard without their `;1`. `F3` reads a
+file, `F5` and `Shift+F2` take files out, and only the sectors asked for are read, so a
+DVD's image opens as quickly as a small one. An `.img` or a `.bin` is entered too **when it
+is a disc** — CloneCD's raw sectors of 2352 bytes, Mode 1 or Mode 2, or the same without
+their headers — which is decided by looking for the disc's descriptor in it, not by the
+name: an `.img` of a floppy or a memory stick is not a disc, and `Enter` on it does what
+it always did. Three things are not read here. A disc with **UDF** on it — most DVDs — is
+handed to `7z` when that is installed, because the UDF side may hold more than the ISO 9660
+side; without `7z` the ISO 9660 side is shown, and a disc that has only UDF does not open.
+A file whose pieces are scattered over the disc is left out of the list. And an audio disc,
+the later sessions of a multisession disc and a `.cue` sheet have nothing in them to go
+into. A disc image is never written.
+
+The formats this program does not read itself — `.rar`, `.wim`, `.lha`, `.arj`
 — open through a program already on the machine: `7z`, by
 default. `Enter` goes in exactly as it does into a zip, the frame names the format, and the
 viewer, the search inside archives and `Ctrl+A` on an entry all work. `F3` on an entry runs

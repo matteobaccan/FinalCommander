@@ -654,6 +654,7 @@ enter-opens-message = Enter: Nachricht öffnen
 enter-opens-mailbox = Enter: als Postfach öffnen
 enter-opens-database = Enter: als Datenbank öffnen
 enter-opens-json = Enter: als Baum öffnen
+enter-opens-disc = Enter: als Disc-Abbild öffnen
 opt-dirs-first = Ordner zuerst
 opt-selected-first = Ausgewählte Dateien zuerst
 opt-reverse = Umgekehrte Reihenfolge

@@ -665,6 +665,7 @@ enter-opens-message = Enter: otwórz wiadomość
 enter-opens-mailbox = Enter: otwórz jako skrzynkę pocztową
 enter-opens-database = Enter: otwórz jako bazę danych
 enter-opens-json = Enter: otwórz jako drzewo
+enter-opens-disc = Enter: otwórz jako obraz płyty
 opt-dirs-first = Najpierw foldery
 opt-selected-first = Zaznaczone najpierw
 opt-reverse = Porządek odwrotny

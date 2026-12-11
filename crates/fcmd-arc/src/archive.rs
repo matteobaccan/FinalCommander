@@ -187,8 +187,12 @@ impl Archive {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let format =
-            Format::of_bytes(&head[..read], &leaf).ok_or(ArcError::Unknown(name.clone()))?;
+        // A disc image is the one format whose first bytes say nothing: under a name that
+        // says nothing either — an `.img`, a `.bin` — the place its descriptor would be is
+        // looked at before the file is given up.
+        let format = Format::of_bytes(&head[..read], &leaf)
+            .or_else(|| crate::iso::is_disc_image(path).then_some(Format::Iso))
+            .ok_or(ArcError::Unknown(name.clone()))?;
         // A gzip magic says gzip and no more. `Format::of_bytes` has only the first bytes to
         // go on, so it answers from the name and leaves the real question here, where the
         // file is: decompress the front of the stream and look for the word a tar header
@@ -217,6 +221,11 @@ impl Archive {
             Format::Mbox => crate::mail::index_mbox(path, &name, limits, cancel)?,
             Format::Msg => crate::msg::index(path, &name, limits, cancel)?,
             Format::Gif => crate::frames::index(path, &name, limits, cancel)?,
+            Format::Iso => {
+                let found = crate::iso::index(path, &name, limits, cancel)?;
+                beyond = found.beyond;
+                found.entries
+            }
             Format::Msi => {
                 let found = crate::msi::index(path, &name, limits, cancel)?;
                 beyond = found.beyond;
@@ -1102,6 +1111,26 @@ impl Archive {
                     ),
                 }
             }
+            Format::Iso => {
+                // A file on a disc is a run of sectors: one seek, through whatever the
+                // image keeps between one sector and the next.
+                let at = entry.at.ok_or_else(|| ArcError::Broken {
+                    path: self.name(),
+                    reason: "the index does not say where this entry is".to_string(),
+                })?;
+                let mut bytes = crate::iso::reader(&self.source, &self.name(), at, entry.size)?;
+                let read = copy(&mut bytes, out, cancel, progress)?;
+                if read < entry.size {
+                    return Err(ArcError::Broken {
+                        path: self.name(),
+                        reason: format!(
+                            "the image ends {} bytes before {inner} does",
+                            entry.size - read
+                        ),
+                    });
+                }
+                Ok(read)
+            }
             Format::Rpm => {
                 // The payload is one compressed stream, walked up to the member: a compressed
                 // tar's case. The limits are the ones the index was built under, which this
@@ -1381,7 +1410,8 @@ pub(crate) fn decoder(path: &Path, format: Format) -> Result<Box<dyn Read>> {
         | Format::Mbox
         | Format::Msg
         | Format::Msi
-        | Format::Gif => {
+        | Format::Gif
+        | Format::Iso => {
             return Err(ArcError::Broken {
                 path: name,
                 reason: format!("a {} is not a stream", format.label()),
@@ -2452,6 +2482,16 @@ mod tests {
                         .collect(),
                     blocks: None,
                 }]);
+                let mut out = out;
+                out.write_all(&bytes).unwrap();
+            }
+            Format::Iso => {
+                // A disc with a Joliet tree, which is what keeps the names as they are.
+                let bytes = crate::iso::tests::iso(&crate::iso::tests::Disc {
+                    files: names,
+                    joliet: true,
+                    ..Default::default()
+                });
                 let mut out = out;
                 out.write_all(&bytes).unwrap();
             }
@@ -4068,6 +4108,207 @@ mod tests {
         let archive = with.open(&plain, &CancelToken::new()).expect("it opens");
         assert_eq!(archive.format(), Some(Format::Cab));
         assert_eq!(runner.calls().len(), 1, "nothing was run for it");
+    }
+
+    // ── disc images ─────────────────────────────────────────────────────────────────────────
+
+    /// A disc image is read here under any of its names and in any of its wrappers, and a
+    /// file comes out of it by `F5`'s road — `extract` — as well as by `F3`'s.
+    #[test]
+    fn a_disc_image_is_entered_and_its_files_come_out_whatever_wraps_its_sectors() {
+        use crate::iso::tests::{headerless, iso, nrg, raw, Disc, Nero};
+        let dir = tempfile::tempdir().unwrap();
+        let plain = iso(&Disc {
+            files: &TREE,
+            joliet: true,
+            ..Default::default()
+        });
+        let mut cache = Cache::new(Limits::default());
+        cache.tools.clear();
+        for (name, bytes) in [
+            ("tree.iso", plain.clone()),
+            ("clonecd.img", raw(&plain, 1)),
+            ("xa.img", raw(&plain, 2)),
+            ("track01.bin", headerless(&plain)),
+            (
+                "new.nrg",
+                nrg(&raw(&plain, 1), 2352, Nero::DaoX, 150 * 2352),
+            ),
+            ("old.nrg", nrg(&plain, 2048, Nero::DaoI, 150 * 2048)),
+            ("tao.nrg", nrg(&plain, 0, Nero::Etn2, 0)),
+            ("old-tao.nrg", nrg(&raw(&plain, 2), 0, Nero::EtnF, 0)),
+            // A name that says nothing: the bytes still do.
+            ("backup.dat", plain.clone()),
+        ] {
+            let path = dir.path().join(name);
+            std::fs::write(&path, bytes).unwrap();
+            let archive = cache.open(&path, &CancelToken::new()).expect(name);
+            assert_eq!(archive.format(), Some(Format::Iso), "{name}");
+            assert_eq!(archive.label(), "iso", "{name}");
+            assert_eq!(archive.beyond(), None, "{name}");
+            let root: Vec<String> = archive
+                .list("/")
+                .iter()
+                .map(|e| e.name_str().into_owned())
+                .collect();
+            assert_eq!(root, ["readme.md", "src"], "{name}");
+            for (file, want) in TREE {
+                let inner = format!("/{file}");
+                assert_eq!(
+                    archive.read(&inner, &CancelToken::new()).expect(name),
+                    want,
+                    "{name}: {file}"
+                );
+                let to = dir.path().join("out.bin");
+                let wrote = archive
+                    .extract(&inner, &to, &CancelToken::new(), &mut |_| {})
+                    .expect(name);
+                assert_eq!(wrote, want.len() as u64, "{name}: {file}");
+                assert_eq!(std::fs::read(&to).unwrap(), want, "{name}: {file}");
+            }
+            let report = archive
+                .verify(&CancelToken::new(), &mut |_, _, _| {})
+                .expect("a report");
+            assert!(report.is_whole(), "{name}: {:?}", report.bad);
+            assert_eq!(report.members, 3, "{name}");
+        }
+    }
+
+    /// An `.img` is not always a disc. One that is not is nobody's: the same answer a text
+    /// file gets, so whatever `Enter` did with it before is what it still does.
+    #[test]
+    fn an_image_that_is_not_a_disc_is_still_not_an_archive() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("floppy.img");
+        let mut floppy = vec![0u8; 1_474_560];
+        floppy[..3].copy_from_slice(&[0xeb, 0x3c, 0x90]);
+        floppy[54..62].copy_from_slice(b"FAT12   ");
+        floppy[510..512].copy_from_slice(&[0x55, 0xaa]);
+        std::fs::write(&path, floppy).unwrap();
+        let cache = Cache::new(Limits::default());
+        match cache.open(&path, &CancelToken::new()) {
+            Err(ArcError::Unknown(_)) => {}
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// An `.iso` is read here first. What is left for the program that used to read all of
+    /// them: a disc with nothing but UDF on it, which this crate does not read, and a disc
+    /// with both file systems, whose UDF side may hold more.
+    #[test]
+    fn an_iso_goes_to_a_program_only_for_the_udf_this_crate_does_not_read() {
+        use crate::iso::tests::{iso, Disc};
+        let dir = tempfile::tempdir().unwrap();
+        let runner = Arc::new(Canned::listing(WIM_LISTING));
+        let with = Cache::new(Limits::default())
+            .with_tools(vec![Arc::new(table())])
+            .with_runner(runner.clone());
+
+        // ISO 9660 alone: no program is asked.
+        let plain = dir.path().join("plain.iso");
+        std::fs::write(
+            &plain,
+            iso(&Disc {
+                files: &TREE,
+                joliet: true,
+                ..Default::default()
+            }),
+        )
+        .unwrap();
+        let archive = with.open(&plain, &CancelToken::new()).expect("it opens");
+        assert_eq!(archive.format(), Some(Format::Iso));
+        assert!(runner.calls().is_empty(), "nothing was run for it");
+
+        // UDF alone: not a disc this crate reads, so the table that claims the name has it.
+        let udf = dir.path().join("udf.iso");
+        let mut bytes = vec![0u8; 40 * 2048];
+        bytes[16 * 2048 + 1..16 * 2048 + 6].copy_from_slice(b"BEA01");
+        bytes[17 * 2048 + 1..17 * 2048 + 6].copy_from_slice(b"NSR03");
+        bytes[18 * 2048 + 1..18 * 2048 + 6].copy_from_slice(b"TEA01");
+        std::fs::write(&udf, bytes).unwrap();
+        let archive = with.open(&udf, &CancelToken::new()).expect("the program");
+        assert_eq!(archive.format(), None, "the program read it");
+        assert_eq!(runner.calls().len(), 1);
+        // With no program for it, it is a file nothing opens — not a broken archive.
+        let mut alone = Cache::new(Limits::default());
+        alone.tools.clear();
+        assert!(matches!(
+            alone.open(&udf, &CancelToken::new()),
+            Err(ArcError::Unknown(_))
+        ));
+
+        // Both: the program's where it is installed, and read here where it is not.
+        let bridge = dir.path().join("bridge.iso");
+        std::fs::write(
+            &bridge,
+            iso(&Disc {
+                files: &TREE,
+                joliet: true,
+                udf: true,
+                ..Default::default()
+            }),
+        )
+        .unwrap();
+        let archive = with.open(&bridge, &CancelToken::new()).expect("it opens");
+        assert_eq!(archive.format(), None, "the program read it");
+        assert_eq!(runner.calls().len(), 2);
+        let archive = alone.open(&bridge, &CancelToken::new()).expect("it opens");
+        assert_eq!(archive.format(), Some(Format::Iso));
+        assert!(archive.beyond().unwrap().contains("UDF"));
+        assert_eq!(
+            archive.read("/src/main.rs", &CancelToken::new()).unwrap(),
+            b"fn main() {}\n"
+        );
+        let mut absent = table();
+        absent.program = "fcmd-no-such-archiver".to_string();
+        let mut without = Cache::new(Limits::default());
+        without.tools = vec![Arc::new(absent)];
+        let archive = without
+            .open(&bridge, &CancelToken::new())
+            .expect("it opens");
+        assert_eq!(archive.format(), Some(Format::Iso));
+        assert!(archive.beyond().unwrap().contains("fcmd-no-such-archiver"));
+    }
+
+    /// An image cut short still lists — the directories are at its start — and the file
+    /// that is not all there says so instead of coming out short.
+    #[test]
+    fn a_file_past_the_end_of_a_cut_image_is_refused_and_the_others_are_read() {
+        use crate::iso::tests::{iso, raw, Disc};
+        let dir = tempfile::tempdir().unwrap();
+        let big: Vec<u8> = (0..20_000u32).map(|n| (n % 251) as u8).collect();
+        // Files are laid down in the order given, so the big one is the last on the disc.
+        let files: [(&str, &[u8]); 2] = [("first.txt", b"all here\n"), ("last.bin", &big)];
+        let plain = iso(&Disc {
+            files: &files,
+            joliet: true,
+            ..Default::default()
+        });
+        for (name, mut bytes) in [("cut.iso", plain.clone()), ("cut.img", raw(&plain, 1))] {
+            bytes.truncate(bytes.len() - 6 * 2352);
+            let path = dir.path().join(name);
+            std::fs::write(&path, bytes).unwrap();
+            let archive =
+                Archive::open(&path, &Limits::default(), &CancelToken::new()).expect(name);
+            assert_eq!(
+                archive.read("/first.txt", &CancelToken::new()).expect(name),
+                b"all here\n"
+            );
+            let error = archive.read("/last.bin", &CancelToken::new()).unwrap_err();
+            assert!(
+                matches!(error, ArcError::Broken { .. }),
+                "{name}: {error:?}"
+            );
+            assert!(
+                error.to_string().contains("the image ends"),
+                "{name}: {error}"
+            );
+            let report = archive
+                .verify(&CancelToken::new(), &mut |_, _, _| {})
+                .expect("a report");
+            assert_eq!(report.bad.len(), 1, "{name}: {report:?}");
+            assert_eq!(report.bad[0].0, "/last.bin", "{name}");
+        }
     }
 
     // ── rar, through the table ──────────────────────────────────────────────────────────────

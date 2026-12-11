@@ -56,11 +56,14 @@ pub enum Format {
     /// An animated GIF: its frames as still pictures (`frames.rs`). Read only, and never
     /// offered by its name — see [`Format::of_name`] and [`Format::inside_on_request`].
     Gif,
+    /// A disc image: an ISO 9660 file system, in a plain `.iso`, in the raw sectors of a
+    /// CloneCD `.img` or a `.bin`, or in a Nero `.nrg` (`iso.rs`). Read only.
+    Iso,
 }
 
 impl Format {
     /// Every format this crate knows, read or write.
-    pub const ALL: [Format; 22] = [
+    pub const ALL: [Format; 23] = [
         Format::Zip,
         Format::SevenZ,
         Format::Tar,
@@ -83,6 +86,7 @@ impl Format {
         Format::Msg,
         Format::Msi,
         Format::Gif,
+        Format::Iso,
     ];
 
     /// The ones a dialog may offer to *create*.
@@ -120,6 +124,7 @@ impl Format {
                 | Format::Msg
                 | Format::Msi
                 | Format::Gif
+                | Format::Iso
         )
     }
 
@@ -174,6 +179,7 @@ impl Format {
             Format::Msg => "msg",
             Format::Msi => "msi",
             Format::Gif => "gif",
+            Format::Iso => "iso",
         }
     }
 
@@ -202,6 +208,7 @@ impl Format {
             Format::Msg => "msg",
             Format::Msi => "msi",
             Format::Gif => "gif",
+            Format::Iso => "iso",
         }
     }
 
@@ -224,9 +231,13 @@ impl Format {
     /// the last file in one is not.
     /// An `ar` says it too, and more simply than a tar: a header of sixty ASCII bytes, the
     /// member's bytes after it, no compression anywhere. So does a `cpio`. An `rpm` does not:
-    /// its cpio is compressed, and is a compressed tar's case again.
+    /// its cpio is compressed, and is a compressed tar's case again. A disc image is the
+    /// plainest of all: a file is a run of sectors, and its directory says which.
     pub fn seekable(self) -> bool {
-        matches!(self, Format::Zip | Format::Tar | Format::Ar | Format::Cpio)
+        matches!(
+            self,
+            Format::Zip | Format::Tar | Format::Ar | Format::Cpio | Format::Iso
+        )
     }
 
     /// The format a *name* suggests. Longest suffix first, so `.tar.gz` is not read as `.gz`.
@@ -248,6 +259,11 @@ impl Format {
     /// `.gif` is not on it either, and is the far end of the same line: `Enter` on a
     /// picture shows the picture. An animation's frames are a folder only to somebody who
     /// asks for the inside by name ([`Format::inside_on_request`]).
+    ///
+    /// A disc image is offered as `.iso` and `.nrg`, which are nothing else. `.img` and
+    /// `.bin` are not on the list, as `.db` is not: half of them are something else — a
+    /// floppy, a memory stick, firmware — so one is let in only when its bytes say it is a
+    /// disc (`iso::could_be_image`, `iso::is_disc_image`).
     pub fn of_name(name: &str) -> Option<Format> {
         let lower = name.to_ascii_lowercase();
         BY_SUFFIX
@@ -279,7 +295,7 @@ impl Format {
 }
 
 /// The name endings, in the order [`Format::of_name`] tries them.
-const BY_SUFFIX: [(&str, Format); 48] = [
+const BY_SUFFIX: [(&str, Format); 50] = [
     (".tar.gz", Format::TarGz),
     (".tgz", Format::TarGz),
     (".tar.bz2", Format::TarBz2),
@@ -331,6 +347,9 @@ const BY_SUFFIX: [(&str, Format); 48] = [
     // make it install on its own. The same compound file again, so by the name again.
     (".msi", Format::Msi),
     (".msm", Format::Msi),
+    // A disc image under the two names that say so: the plain one, and Nero's.
+    (".iso", Format::Iso),
+    (".nrg", Format::Iso),
     // One compressed file, no tar. Last, so every `.tar.*` and `.t?z` above wins:
     // the list is searched in order and `.tar.gz` ends with `.gz` as well.
     (".gz", Format::Gz),
@@ -393,6 +412,9 @@ impl Format {
         if head.len() > 262 && (&head[257..262] == b"ustar") {
             return Some(Format::Tar);
         }
+        // A disc image says nothing in its first bytes: its descriptor is sixteen sectors
+        // in, wherever the image keeps those. `Archive::open_with` looks there, having
+        // the file.
         by_name
     }
 }
@@ -421,6 +443,11 @@ mod tests {
         // An installer and a merge module are the same thing to read.
         assert_eq!(Format::of_name("Setup.MSI"), Some(Format::Msi));
         assert_eq!(Format::of_name("crt.msm"), Some(Format::Msi));
+        // A disc image by the two names that mean nothing else; the others by their bytes.
+        assert_eq!(Format::of_name("debian-12.ISO"), Some(Format::Iso));
+        assert_eq!(Format::of_name("backup.nrg"), Some(Format::Iso));
+        assert_eq!(Format::of_name("disk.img"), None);
+        assert_eq!(Format::of_name("track01.bin"), None);
         // A picture is a picture to `Enter`, and has an inside only for whoever asks.
         assert_eq!(Format::of_name("spinner.gif"), None);
         assert_eq!(Format::inside_on_request("Spinner.GIF"), Some(Format::Gif));
@@ -507,7 +534,10 @@ mod tests {
         for f in Format::ALL {
             assert_eq!(
                 f.seekable(),
-                matches!(f, Format::Zip | Format::Tar | Format::Ar | Format::Cpio),
+                matches!(
+                    f,
+                    Format::Zip | Format::Tar | Format::Ar | Format::Cpio | Format::Iso
+                ),
                 "{}",
                 f.label()
             );

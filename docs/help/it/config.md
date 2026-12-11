@@ -226,7 +226,7 @@ Perché ognuno è un programma a parte e non è dentro fcmd:
 
 | Programma | Serve per | Perché non è integrato |
 | --- | --- | --- |
-| `7z` | gli archivi che fcmd non legge da sé: rar, cab, iso, lha, arj, msi, wim, dmg… | il codice che spacchetta RAR ha una licenza sua, non aperta, e gli altri sono decine di formati che un programma legge già bene. Lo guida una tabella (`[[archiver]]`, *Formati tuoi*) e gli si chiede soltanto di elencare ed estrarre |
+| `7z` | gli archivi che fcmd non legge da sé: rar, lha, arj, wim, dmg, un'immagine di disco con UDF, un cab o un msi compresso con LZX… | il codice che spacchetta RAR ha una licenza sua, non aperta, e gli altri sono decine di formati che un programma legge già bene. Lo guida una tabella (`[[archiver]]`, *Formati tuoi*) e gli si chiede soltanto di elencare ed estrarre |
 | `git` | il pannello Git (`Ctrl+Alt+G`) e il ramo nel prompt | cosa contiene un repository è quello che dice `git`; una seconda implementazione dentro fcmd potrebbe non essere d'accordo con la prima |
 | `javap`, `ilspycmd`, `python3`, `wasm2wat`, `objdump`, `retdec-decompiler` | `Shift+F6` nel visualizzatore, tramite le regole `[[decompile]]` | ognuno è il lavoro di uno specialista per un tipo di codice; fcmd disassembla da sé il codice macchina e lascia a loro la decompilazione |
 | `ffmpeg` | i fotogrammi di un video nel visualizzatore e nella vista rapida (`F3`, `Ctrl+Q`), e la sua riproduzione senza audio | i codec video sono coperti da brevetti, le librerie che li decodificano sono LGPL o GPL e non c'è ancora un decoder pronto in Rust puro; senza, un video si apre come i suoi byte e `Shift+F11` ne legge comunque il contenitore |

@@ -654,6 +654,7 @@ enter-opens-message = Intro: abrir el mensaje
 enter-opens-mailbox = Intro: abrir como buzón
 enter-opens-database = Intro: abrir como base de datos
 enter-opens-json = Intro: abrir como árbol
+enter-opens-disc = Intro: abrir como imagen de disco
 opt-dirs-first = Carpetas primero
 opt-selected-first = Archivos seleccionados primero
 opt-reverse = Orden inverso
