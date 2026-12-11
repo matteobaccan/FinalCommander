@@ -18,11 +18,15 @@ disassemblatore del visualizzatore, l'editor esadecimale — qui ci sono su tutt
 
 # Da dove cominciare
 
-`F1` apre l'aiuto per il posto in cui sei: i tasti di quella schermata, ognuno con una riga
-che dice cosa fa, raggruppati per argomento. `Destra` da lì porta al capitolo che spiega la
-schermata per esteso, `Esc` all'indice, e uscire dall'aiuto ti rimette dove eri. `F7`
-ovunque nell'aiuto cerca una parola in tutti i capitoli insieme ed elenca le righe che la
-contengono; `Invio` su una apre il suo capitolo in quel punto. `F9` è la
+`F1` apre l'aiuto per il posto in cui sei, a tutto schermo: i tasti di quella schermata,
+ognuno con una riga che dice cosa fa, raggruppati per argomento — dieci tasti che fanno la
+stessa cosa a dieci scorciatoie sono una riga sola, `Alt+0…9` — e sotto gli argomenti del
+manuale su quella schermata. `Invio` li mostra nell'indice. L'indice (`Shift+F1`) è un
+albero: ogni capitolo e, sotto, gli argomenti di cui è fatto, una pagina ciascuno.
+`Ctrl+PgGiù` passa all'argomento successivo e `Ctrl+PgSu` a quello prima, `Backspace` torna
+alla pagina di prima, ed `Esc` esce dall'aiuto da qualunque punto e ti rimette dove eri,
+come in FAR. `F7` ovunque nell'aiuto cerca una parola in tutti gli argomenti insieme ed
+elenca le righe che la contengono; `Invio` su una apre il suo argomento in quel punto. `F9` è la
 barra dei menu, che nomina ogni dialogo e il tasto che lo apre: si accende senza coprire
 niente, e `Invio`, `↓` o la lettera disegnata su un titolo tira giù quel menu — `Esc` lo
 richiude e un secondo `Esc` restituisce i pannelli. `F10` esce da qualunque cosa tu sia

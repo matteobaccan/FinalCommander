@@ -16,11 +16,15 @@ all three.
 
 # Where to start
 
-`F1` opens the help for where you are: the keys of that screen, each with a line saying what
-it does, grouped by subject. `Right` from there is the chapter that explains the screen at
-length, `Esc` is the table of contents, and leaving the help puts you back where you were.
-`F7` anywhere in the help looks for a word in every chapter at once and lists the lines that
-have it; `Enter` on one opens its chapter there.
+`F1` opens the help for where you are, over the whole screen: the keys of that screen, each
+with a line saying what it does, grouped by subject — ten keys that do the same thing to ten
+shortcuts are one line, `Alt+0…9` — and under them the topics of the manual about that
+screen. `Enter` shows those topics in the contents. The contents (`Shift+F1`) are a tree:
+each chapter, and under it the topics it is made of, one page each. `Ctrl+PgDn` reads on to
+the next topic and `Ctrl+PgUp` back to the one before, `Backspace` goes back to the page
+before, and `Esc` leaves the help from anywhere and puts you back where you were, as in FAR.
+`F7` anywhere in the help looks for a word in every topic at once and lists the lines that
+have it; `Enter` on one opens its topic there.
 `F9` is the menu bar, which names every dialog and the key that opens it: it lights up without
 covering anything, and `Enter`, `↓` or the letter drawn on a title pulls that menu down —
 `Esc` rolls it back up and a second one gives the panels back. `F10` leaves whatever you are

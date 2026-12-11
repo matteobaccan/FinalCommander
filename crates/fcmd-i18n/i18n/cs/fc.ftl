@@ -68,9 +68,9 @@ prompt-search = Rychlé hledání:
 
 # Dialogs
 dialog-error = Chyba
-dialog-help-hint = Esc se vrací k obsahu · F7 hledá ve všech kapitolách · F1 zavírá · ↑↓ PgUp PgDn posouvají
+dialog-help-hint = Esc zavře · Backspace zpět · Shift+F1 obsah · Ctrl+PgUp/PgDn předchozí/další téma · F7 hledá
 dialog-help-index = FinalCommander { $version } — Nápověda
-dialog-help-hint-index = Enter otevře kapitolu · F7 hledá ve všech kapitolách · Esc zavírá
+dialog-help-hint-index = Enter otevře téma · F7 hledá ve všech tématech · Esc zavře
 help-search-prompt = Hledat v nápovědě
 help-search-none = Žádný řádek nápovědy neobsahuje „{ $query }“
 help-search-title = „{ $query }“ v nápovědě: řádků — { $count }
@@ -1468,6 +1468,7 @@ help-here-editor = Editor
 help-here-hex = Šestnáctkový editor
 help-here-dialog = Tento dialog
 help-in-english = Tato kapitola ještě nebyla přeložena do vašeho jazyka, proto následuje anglicky. Klávesy a nastavení, které jmenuje, jsou ve všech jazycích stejné.
+help-here-topics = Více o této obrazovce — Enter ukáže tato témata v obsahu
 help-about-byline = FinalCommander { $version } — autor: Matteo Baccan
 key-ok = OK
 key-cancel = Storno

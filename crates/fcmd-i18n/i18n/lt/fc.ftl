@@ -68,9 +68,9 @@ prompt-search = Greita paieška:
 
 # Dialogs
 dialog-error = Klaida
-dialog-help-hint = Esc grįžta į turinį · F7 ieško visuose skyriuose · F1 uždaro · ↑↓ PgUp PgDn slenka
+dialog-help-hint = Esc uždaro · Backspace atgal · Shift+F1 turinys · Ctrl+PgUp/PgDn ankstesnė/kita tema · F7 ieško
 dialog-help-index = FinalCommander { $version } — Pagalba
-dialog-help-hint-index = Enter atveria skyrių · F7 ieško visuose skyriuose · Esc uždaro
+dialog-help-hint-index = Enter atveria temą · F7 ieško visose temose · Esc uždaro
 help-search-prompt = Ieškoti pagalboje
 help-search-none = Nė vienoje pagalbos eilutėje nėra „{ $query }“
 help-search-title = „{ $query }“ pagalboje: eilučių { $count }
@@ -1472,6 +1472,7 @@ help-here-editor = Redaktorius
 help-here-hex = Hex redaktorius
 help-here-dialog = Šis dialogas
 help-in-english = Šis skyrius į jūsų kalbą dar neišverstas, todėl toliau pateikiamas angliškai. Jame minimi klavišai ir nustatymai visose kalbose tie patys.
+help-here-topics = Daugiau apie šį ekraną — Enter parodo šias temas turinyje
 help-about-byline = FinalCommander { $version } — autorius Matteo Baccan
 key-ok = Gerai
 key-cancel = Atšaukt

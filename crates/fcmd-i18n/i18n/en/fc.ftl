@@ -68,9 +68,9 @@ prompt-search = Quick search:
 
 # Dialogs
 dialog-error = Error
-dialog-help-hint = Esc goes back to the contents · F7 searches every chapter · F1 closes · ↑↓ PgUp PgDn to scroll
+dialog-help-hint = Esc closes · Backspace goes back · Shift+F1 contents · Ctrl+PgUp/PgDn previous/next topic · F7 searches
 dialog-help-index = FinalCommander { $version } — Help
-dialog-help-hint-index = Enter opens a chapter · F7 searches every chapter · Esc closes
+dialog-help-hint-index = Enter opens a topic · F7 searches every topic · Esc closes
 help-search-prompt = Search the help
 help-search-none = No line of the help holds “{ $query }”
 help-search-title = “{ $query }” in the help: { $count } lines
@@ -1460,6 +1460,7 @@ help-here-editor = The editor
 help-here-hex = The hex editor
 help-here-dialog = This dialog
 help-in-english = This chapter has not been translated into your language yet, so it follows in English. The keys and the settings it names are the same in every language.
+help-here-topics = More about this screen — Enter shows these topics in the contents
 help-about-byline = FinalCommander { $version } — by Matteo Baccan
 key-ok = OK
 key-cancel = Cancel

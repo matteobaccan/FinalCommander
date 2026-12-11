@@ -8,6 +8,16 @@ Notable changes, newest first. The format follows
 
 ### Changed
 
+- **`F1` is organised as FAR's help is.** It takes the whole screen but a column each side,
+  instead of a narrow box. The written chapters are cut at their headings into topics, a page
+  each, and the contents (`Shift+F1`) are a tree: each chapter with its topics under it.
+  `Ctrl+PgDn` and `Ctrl+PgUp` read on to the next topic or back without going through the
+  contents, `Backspace` (or `Alt+F1`) goes back along the pages one came through, and `Esc`
+  leaves the help from anywhere, where it used to go to the contents first. The page of keys
+  `F1` opens is shorter: commands that say the same thing are one row, and a run of digits is
+  written once — `Alt+0…9` rather than ten lines of "go to a folder shortcut" — and under the
+  keys are the topics of the manual about that screen, which `Enter` shows in the contents.
+
 - The site's help is now its Features section: one page for each part of a chapter instead of
   one long page for the chapter, a tree of every chapter and part beside the text — folded
   into a list at the top on a narrow screen — and a way to the previous and the next part at

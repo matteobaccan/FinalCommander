@@ -68,9 +68,9 @@ prompt-search = Rýchle hľadanie:
 
 # Dialogs
 dialog-error = Chyba
-dialog-help-hint = Esc späť na obsah · F7 hľadá vo všetkých kapitolách · F1 zatvorí · ↑↓ PgUp PgDn posun
+dialog-help-hint = Esc zatvorí · Backspace späť · Shift+F1 obsah · Ctrl+PgUp/PgDn predchádzajúca/ďalšia téma · F7 hľadá
 dialog-help-index = FinalCommander { $version } — Pomocník
-dialog-help-hint-index = Enter otvorí kapitolu · F7 hľadá vo všetkých kapitolách · Esc zatvorí
+dialog-help-hint-index = Enter otvorí tému · F7 hľadá vo všetkých témach · Esc zatvorí
 help-search-prompt = Hľadať v pomocníkovi
 help-search-none = Žiadny riadok pomocníka neobsahuje „{ $query }“
 help-search-title = „{ $query }“ v pomocníkovi: riadkov { $count }
@@ -1469,6 +1469,7 @@ help-here-editor = Editor
 help-here-hex = Hex editor
 help-here-dialog = Tento dialóg
 help-in-english = Táto kapitola ešte nebola preložená do vášho jazyka, preto nasleduje po anglicky. Klávesy a nastavenia, ktoré spomína, sú vo všetkých jazykoch rovnaké.
+help-here-topics = Viac o tejto obrazovke — Enter ukáže tieto témy v obsahu
 help-about-byline = FinalCommander { $version } — autor Matteo Baccan
 key-ok = OK
 key-cancel = Storno

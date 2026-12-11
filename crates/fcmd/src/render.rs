@@ -4413,17 +4413,13 @@ fn draw_help(
     screen: Rect,
 ) {
     let index = chapter == crate::help::Chapter::Index;
-    // The written chapters are prose and want room to be read; the index is a short list and
-    // looks silly stretched across a wide terminal. Prose is also easier to read short of the
-    // full width, so a wide terminal gets a column rather than a sentence from edge to edge.
-    let box_w = if index {
-        screen.w.saturating_sub(6).clamp(24, 60)
-    } else {
-        screen.w.saturating_sub(4).clamp(24, 86)
-    };
-    // The text is laid out for the box it will be drawn in, not for the panel's width.
-    let lines = app.help_rows(chapter, box_w.saturating_sub(4) as usize);
-    let box_h = screen.h.saturating_sub(2).max(6);
+    // FAR's window: the whole screen but a column each side and a row above and below, for
+    // the contents and for a page alike. A help that is read wants the room; the text inside
+    // stops short of the full width on a very wide terminal, where prose stops reading.
+    let box_w = screen.w.saturating_sub(2).max(24).min(screen.w);
+    let width = crate::app::help_text_width(screen.w);
+    let lines = app.help_rows(chapter, width);
+    let box_h = screen.h.saturating_sub(2).max(6).min(screen.h);
     let x = screen.x + (screen.w - box_w) / 2;
     let y = screen.y + (screen.h - box_h) / 2;
     let area = Rect::new(x, y, box_w, box_h);
@@ -4431,11 +4427,26 @@ fn draw_help(
     let style = app.theme.dialog();
     buf.fill(area, ' ', style);
     // The frame names the chapter one is in, and the index names the program.
-    let title = match crate::help::chapters(&app.i18n)
-        .into_iter()
-        .find(|(c, _)| *c == chapter)
-    {
-        Some((_, name)) => name,
+    let entries = crate::help::contents(&app.i18n);
+    let title = match crate::help::contents_row(&entries, chapter)
+        .filter(|_| !index)
+        .map(|row| {
+            // A topic is named with its chapter, the way a book's running head does.
+            let topic = &entries[row];
+            match entries[..row].iter().rposition(|e| e.depth == 0) {
+                Some(head) if topic.depth > 0 => {
+                    format!("{} › {}", entries[head].title, topic.title)
+                }
+                _ => topic.title.clone(),
+            }
+        })
+        .or_else(|| {
+            crate::help::chapters(&app.i18n)
+                .into_iter()
+                .find(|(c, _)| *c == chapter)
+                .map(|(_, name)| name)
+        }) {
+        Some(name) => name,
         // The index's frame names the program and the version: the first question a tester
         // asks, and the one place it is always to hand.
         None => app.i18n.t_args(
@@ -4451,24 +4462,29 @@ fn draw_help(
     );
 
     let inner = area.inner();
+    // A column of air on each side of the text, inside the frame.
+    let (text_x, text_w) = (inner.x + 1, inner.w.saturating_sub(2));
+    let text_right = text_x + text_w;
     let visible = inner.h.saturating_sub(1) as usize;
     let max_scroll = lines.len().saturating_sub(visible);
-    let scroll = scroll.min(max_scroll);
+    // The contents are longer than a screen now that they hold every topic, so they scroll
+    // to keep the cursor in view, a little above the middle, as a list does.
+    let scroll = if index {
+        at.saturating_sub(visible / 3).min(max_scroll)
+    } else {
+        scroll.min(max_scroll)
+    };
     for (row, line) in lines.iter().skip(scroll).take(visible).enumerate() {
         let y = inner.y + row as u16;
         // In the index the row under the cursor is drawn as chosen, because the index is a
         // list one picks from rather than a page one reads.
         if index && scroll + row == at {
             let style = app.theme.fg_on("menu.selected.fg", "menu.selected.bg");
-            let text = format!(
-                " {text:<w$}",
-                text = line.text,
-                w = inner.w.saturating_sub(1) as usize
-            );
-            buf.put_str(inner.x, y, &text, style, inner.w);
+            let text = format!("{text:<w$}", text = line.text, w = text_w as usize);
+            buf.put_str(text_x, y, &text, style, text_w);
             continue;
         }
-        buf.put_str(inner.x, y, &line.text, style, inner.w);
+        buf.put_str(text_x, y, &line.text, style, text_w);
         // The row says what its own runs are — a heading, a bullet, a table's frame, a code
         // span — the way the viewer's Markdown view does, and the dialog paints them in its
         // own inks rather than the viewer's: a help page is read on a dialog background.
@@ -4479,24 +4495,24 @@ fn draw_help(
             if text.is_empty() {
                 continue;
             }
-            let x = inner.x
+            let x = text_x
                 + line.text[..span.start]
                     .chars()
                     .filter_map(unicode_width::UnicodeWidthChar::width)
                     .sum::<usize>() as u16;
-            if x >= inner.right() {
+            if x >= text_right {
                 continue;
             }
             let mut painted = style.with_fg(app.theme.color(help_ink(span.class)));
             painted.bold = span.bold;
-            buf.put_str(x, y, text, painted, inner.right() - x);
+            buf.put_str(x, y, text, painted, text_right - x);
         }
     }
     // The last body line names the configuration directory: the first thing anyone asks.
     if index && lines.len().saturating_sub(scroll) < visible {
         let row = lines.len() - scroll;
         buf.put_str(
-            inner.x,
+            text_x,
             inner.y + row as u16 + 1,
             &format!("config: {}", app.config_file().display()),
             style,
@@ -6357,18 +6373,24 @@ pub fn natural_cmp_bytes(a: &[u8], b: &[u8], case_sensitive: bool) -> Ordering {
                 .any(|l| l.contains("F5") && l.contains("copy what is selected")),
             "{page:?}"
         );
-        app.handle_input(Input::Key("Esc".parse().unwrap()));
+        app.handle_input(Input::Key("Shift+F1".parse().unwrap()));
         let index = frame(&mut app, 80, 24);
-        // The frame names the program and the version, and the body is the chapter list.
+        // The frame names the program and the version, and the body is the contents.
         assert!(index.contains("FinalCommander"), "{index}");
         assert!(index.contains("What this is"), "{index}");
-        assert!(index.contains("Every command"), "{index}");
-        assert!(index.contains("Enter opens a chapter"), "{index}");
+        assert!(index.contains("Enter opens a topic"), "{index}");
+        app.handle_input(Input::Key("End".parse().unwrap()));
+        let end = frame(&mut app, 80, 24);
+        assert!(
+            end.contains("Every command"),
+            "the contents scroll to the cursor: {end}"
+        );
 
         // Into the keys chapter: its own title in the frame, and the bindings in the body.
-        let keys_at = crate::help::chapters(&app.i18n)
+        app.handle_input(Input::Key("Home".parse().unwrap()));
+        let keys_at = crate::help::contents(&app.i18n)
             .iter()
-            .position(|(c, _)| *c == crate::help::Chapter::Keys)
+            .position(|e| e.chapter == crate::help::Chapter::Keys)
             .unwrap();
         for _ in 0..keys_at {
             app.handle_input(Input::Key("Down".parse().unwrap()));
@@ -6384,7 +6406,7 @@ pub fn natural_cmp_bytes(a: &[u8], b: &[u8], case_sensitive: bool) -> Ordering {
         assert_ne!(scrolled, keys, "PgDn did not scroll the chapter");
 
         // And a written chapter is prose, drawn wide.
-        app.handle_input(Input::Key("Esc".parse().unwrap()));
+        app.handle_input(Input::Key("Backspace".parse().unwrap()));
         app.handle_input(Input::Key("Home".parse().unwrap()));
         app.handle_input(Input::Key("Enter".parse().unwrap()));
         let prose = frame(&mut app, 80, 24);

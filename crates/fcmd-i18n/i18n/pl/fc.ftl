@@ -68,9 +68,9 @@ prompt-search = Szybkie szukanie:
 
 # Dialogs
 dialog-error = Błąd
-dialog-help-hint = Esc wraca do spisu treści · F7 szuka we wszystkich rozdziałach · F1 zamyka · ↑↓ PgUp PgDn przewijają
+dialog-help-hint = Esc zamyka · Backspace wstecz · Shift+F1 spis treści · Ctrl+PgUp/PgDn poprzedni/następny temat · F7 szuka
 dialog-help-index = FinalCommander { $version } — Pomoc
-dialog-help-hint-index = Enter otwiera rozdział · F7 szuka we wszystkich rozdziałach · Esc zamyka
+dialog-help-hint-index = Enter otwiera temat · F7 szuka we wszystkich tematach · Esc zamyka
 help-search-prompt = Szukaj w pomocy
 help-search-none = Żaden wiersz pomocy nie zawiera „{ $query }”
 help-search-title = „{ $query }” w pomocy: wierszy — { $count }
@@ -1468,6 +1468,7 @@ help-here-editor = Edytor
 help-here-hex = Edytor szesnastkowy
 help-here-dialog = To okno dialogowe
 help-in-english = Ten rozdział nie został jeszcze przetłumaczony na twój język, więc dalej jest po angielsku. Klawisze i ustawienia, które wymienia, są takie same w każdym języku.
+help-here-topics = Więcej o tym ekranie — Enter pokaże te tematy w spisie treści
 help-about-byline = FinalCommander { $version } — autor: Matteo Baccan
 key-ok = OK
 key-cancel = Anuluj

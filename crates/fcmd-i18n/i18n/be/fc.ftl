@@ -68,9 +68,9 @@ prompt-search = Хуткі пошук:
 
 # Dialogs
 dialog-error = Памылка
-dialog-help-hint = Esc вяртае да зместу · F7 шукае ва ўсіх раздзелах · F1 закрывае · ↑↓ PgUp PgDn гартаюць
+dialog-help-hint = Esc зачыняе · Backspace назад · Shift+F1 змест · Ctrl+PgUp/PgDn папярэдняя/наступная тэма · F7 пошук
 dialog-help-index = FinalCommander { $version } — Дапамога
-dialog-help-hint-index = Enter адкрывае раздзел · F7 шукае ва ўсіх раздзелах · Esc закрывае
+dialog-help-hint-index = Enter адкрывае тэму · F7 шукае ва ўсіх тэмах · Esc зачыняе
 help-search-prompt = Пошук у дапамозе
 help-search-none = Ніводзін радок дапамогі не змяшчае «{ $query }»
 help-search-title = «{ $query }» у дапамозе: радкоў — { $count }
@@ -1471,6 +1471,7 @@ help-here-editor = Рэдактар
 help-here-hex = Шаснаццатковы рэдактар
 help-here-dialog = Гэты дыялог
 help-in-english = Гэты раздзел яшчэ не перакладзены на вашу мову, таму далей ён па-англійску. Клавішы і налады, якія ён называе, аднолькавыя ва ўсіх мовах.
+help-here-topics = Падрабязней пра гэты экран — Enter пакажа гэтыя тэмы ў змесце
 help-about-byline = FinalCommander { $version } — аўтар: Matteo Baccan
 key-ok = OK
 key-cancel = Адмена

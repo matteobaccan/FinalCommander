@@ -100,7 +100,14 @@ and preview pipeline. Licensing basis: `docs/01-licensing.md`.
 
 ## 6b. The help, and the manual page
 
-`F1` opens a book with chapters. Half of them are prose, written under `docs/help/` and
+`F1` opens a book with chapters, in FAR's window: the whole screen but a column each side.
+The written chapters are cut at their `#` headings into **topics**, a page each; the contents
+are a tree of the chapters with their topics under them, `Ctrl+PgDn`/`Ctrl+PgUp` read on to
+the next topic or back, `Backspace` (or `Alt+F1`) returns along the pages one came through,
+`Shift+F1` is the contents and `Esc` leaves from anywhere. The page `F1` opens is the keys of
+the screen one is on — commands that say the same thing merged into one row, a run of
+digits written `Alt+0…9` — followed by the topics of the chapter about that screen, which
+`Enter` shows in the contents. Half of the chapters are prose, written under `docs/help/` and
 compiled into the binary so the program carries its own manual and a release is still one
 file; the other half — the keys, every command with the keys that reach it, every setting with
 its value — is **generated at the moment it is opened**, from the keymap as loaded and the

@@ -16,7 +16,14 @@
 pub enum Chapter {
     /// The list of chapters.
     Index,
+    /// A whole written chapter, every topic of it one after the other: what a search of
+    /// the old single page found, and what a test reads to see a chapter's words.
     Prose(usize),
+    /// One topic of a written chapter — the part under one `#` heading — which is what the
+    /// help shows. `Topic(chapter, 0)` is the chapter's opening one. A page per topic is
+    /// what FAR's help is made of, and what lets a reader see on one screen the thing that
+    /// was asked about rather than the twentieth part of a chapter.
+    Topic(usize, usize),
     Keys,
     Commands,
     Options,
@@ -203,6 +210,87 @@ pub fn chapters(i18n: &fcmd_i18n::I18n) -> Vec<(Chapter, String)> {
     out
 }
 
+/// A written chapter cut at its `#` headings: each topic's title and the text under it.
+/// Text before the first heading belongs to the first topic; a `#` inside a fenced block is
+/// a shell comment, not a heading.
+pub fn topics(text: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut lead = String::new();
+    let mut fenced = false;
+    for line in text.lines() {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        }
+        if !fenced {
+            if let Some(title) = line.strip_prefix("# ") {
+                out.push((title.trim().to_string(), std::mem::take(&mut lead)));
+                continue;
+            }
+        }
+        let body = match out.last_mut() {
+            Some((_, body)) => body,
+            None => &mut lead,
+        };
+        body.push_str(line);
+        body.push('\n');
+    }
+    if out.is_empty() {
+        out.push((String::new(), lead));
+    }
+    out
+}
+
+/// One row of the contents: what it opens, what it is called, and how far in it is drawn —
+/// a chapter at the margin, its topics under it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub chapter: Chapter,
+    pub title: String,
+    pub depth: u8,
+}
+
+/// The contents, as a tree: each written chapter, the topics it is made of under it, and
+/// the generated chapters last. The order is also the order `Ctrl+PgDn` reads the book in.
+pub fn contents(i18n: &fcmd_i18n::I18n) -> Vec<Entry> {
+    let mut out = Vec::new();
+    for (i, page) in PROSE.iter().enumerate() {
+        out.push(Entry {
+            chapter: Chapter::Topic(i, 0),
+            title: i18n.t(page.title_id),
+            depth: 0,
+        });
+        let (text, _) = page.text(i18n.tag());
+        for (k, (title, _)) in topics(text).into_iter().enumerate().skip(1) {
+            out.push(Entry {
+                chapter: Chapter::Topic(i, k),
+                title,
+                depth: 1,
+            });
+        }
+    }
+    for (chapter, id) in [
+        (Chapter::Keys, "help-chapter-keys"),
+        (Chapter::Commands, "help-chapter-commands"),
+        (Chapter::Options, "help-chapter-options"),
+    ] {
+        out.push(Entry {
+            chapter,
+            title: i18n.t(id),
+            depth: 0,
+        });
+    }
+    out
+}
+
+/// The row of the contents a page belongs to: its own, or for a whole chapter its first.
+pub fn contents_row(entries: &[Entry], chapter: Chapter) -> Option<usize> {
+    let chapter = match chapter {
+        Chapter::Prose(i) => Chapter::Topic(i, 0),
+        other => other,
+    };
+    entries.iter().position(|e| e.chapter == chapter)
+}
+
 /// Render a chapter to lines ready to draw, each carrying the runs that say how to colour it.
 ///
 /// The pages are Markdown, and the viewer already has a Markdown view — headings with a rule
@@ -211,7 +299,7 @@ pub fn chapters(i18n: &fcmd_i18n::I18n) -> Vec<(Chapter, String)> {
 /// did a third of that; this is the viewer's, so a page looks the same whether one reads it
 /// with `F1` or opens the file with `F3`, and the pages may now hold a table.
 pub fn rows(text: &str, width: usize) -> Vec<fcmd_view::markdown::Line> {
-    fcmd_view::markdown::render(text, width.clamp(20, 100))
+    fcmd_view::markdown::render(text, width.clamp(20, 140))
 }
 
 #[cfg(test)]
@@ -239,6 +327,35 @@ mod tests {
         // The index names every chapter, written and generated.
         let i18n = fcmd_i18n::I18n::new("en");
         assert_eq!(chapters(&i18n).len(), PROSE.len() + 3);
+    }
+
+    #[test]
+    fn a_chapter_is_cut_into_topics_at_its_headings_and_not_inside_a_fence() {
+        let text = "# One\n\nfirst\n\n```\n# a comment\n```\n\n# Two\n\nsecond\n";
+        let topics = topics(text);
+        assert_eq!(topics.len(), 2, "{topics:?}");
+        assert_eq!(topics[0].0, "One");
+        assert!(topics[0].1.contains("# a comment"));
+        assert_eq!(topics[1].0, "Two");
+        assert!(topics[1].1.contains("second"));
+    }
+
+    #[test]
+    fn the_contents_hold_every_topic_under_its_chapter() {
+        let i18n = fcmd_i18n::I18n::new("en");
+        let entries = contents(&i18n);
+        let written: usize = PROSE.iter().map(|p| topics(p.english()).len()).sum();
+        assert_eq!(entries.len(), written + 3);
+        // A chapter opens at the margin and its topics follow it, one step in.
+        assert_eq!(entries[0].chapter, Chapter::Topic(0, 0));
+        assert_eq!(entries[0].depth, 0);
+        assert!(entries.iter().any(|e| e.depth == 1));
+        assert_eq!(
+            contents_row(&entries, Chapter::Prose(1)),
+            entries
+                .iter()
+                .position(|e| e.chapter == Chapter::Topic(1, 0))
+        );
     }
 
     #[test]

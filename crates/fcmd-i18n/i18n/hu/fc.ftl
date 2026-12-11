@@ -68,9 +68,9 @@ prompt-search = Gyorskeresés:
 
 # Dialogs
 dialog-error = Hiba
-dialog-help-hint = Esc vissza a tartalomhoz · F7 keres minden fejezetben · F1 bezár · ↑↓ PgUp PgDn görget
+dialog-help-hint = Esc bezár · Backspace vissza · Shift+F1 tartalom · Ctrl+PgUp/PgDn előző/következő téma · F7 keres
 dialog-help-index = FinalCommander { $version } — Súgó
-dialog-help-hint-index = Enter megnyit egy fejezetet · F7 keres minden fejezetben · Esc bezár
+dialog-help-hint-index = Enter megnyit egy témát · F7 minden témában keres · Esc bezár
 help-search-prompt = Keresés a súgóban
 help-search-none = A súgó egyetlen sora sem tartalmazza: „{ $query }”
 help-search-title = „{ $query }” a súgóban: { $count } sor
@@ -1460,6 +1460,7 @@ help-here-editor = A szerkesztő
 help-here-hex = A hexa szerkesztő
 help-here-dialog = Ez a párbeszédablak
 help-in-english = Ezt a fejezetet még nem fordították le az Ön nyelvére, ezért angolul következik. A benne említett billentyűk és beállítások minden nyelven ugyanazok.
+help-here-topics = Bővebben erről a képernyőről — az Enter megmutatja ezeket a témákat a tartalomban
 help-about-byline = FinalCommander { $version } — írta Matteo Baccan
 key-ok = OK
 key-cancel = Mégsem

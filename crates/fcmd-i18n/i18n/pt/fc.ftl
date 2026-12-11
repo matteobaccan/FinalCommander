@@ -68,9 +68,9 @@ prompt-search = Procura rápida:
 
 # Dialogs
 dialog-error = Erro
-dialog-help-hint = Esc volta ao índice · F7 procura em todos os capítulos · F1 fecha · ↑↓ PgUp PgDn rolam
+dialog-help-hint = Esc fecha · Backspace volta · Shift+F1 índice · Ctrl+PgUp/PgDn tópico anterior/seguinte · F7 procura
 dialog-help-index = FinalCommander { $version } — Ajuda
-dialog-help-hint-index = Enter abre um capítulo · F7 procura em todos os capítulos · Esc fecha
+dialog-help-hint-index = Enter abre um tópico · F7 procura em todos os tópicos · Esc fecha
 help-search-prompt = Procurar na ajuda
 help-search-none = Nenhuma linha da ajuda contém “{ $query }”
 help-search-title = “{ $query }” na ajuda: { $count } linhas
@@ -1460,6 +1460,7 @@ help-here-editor = O editor
 help-here-hex = O editor hex
 help-here-dialog = Este diálogo
 help-in-english = Este capítulo ainda não foi traduzido para o seu idioma, por isso segue em inglês. As teclas e as configurações que ele cita são as mesmas em todos os idiomas.
+help-here-topics = Mais sobre este ecrã — Enter mostra estes tópicos no índice
 help-about-byline = FinalCommander { $version } — por Matteo Baccan
 key-ok = OK
 key-cancel = Cancel.

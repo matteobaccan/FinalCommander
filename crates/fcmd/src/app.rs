@@ -3617,6 +3617,9 @@ pub struct App {
     /// last thing looked for, which the next search offers again.
     help_back: Option<(crate::help::Chapter, usize, usize)>,
     help_query: String,
+    /// The pages the help went through, for `Backspace` and `Alt+F1` to walk back along, as
+    /// FAR's do: a page, its scroll and where the contents' cursor stood.
+    help_history: Vec<(crate::help::Chapter, usize, usize)>,
     /// What to delete once the archive is written, when the dialog asked for it — or when
     /// `F6` put the files into the archive, which is a move and not a copy. It is held here
     /// rather than in the job because the delete only happens if the archive was written.
@@ -4189,6 +4192,7 @@ impl App {
             last_encode: ("base64".to_string(), String::new(), String::new()),
             help_back: None,
             help_query: String::new(),
+            help_history: Vec::new(),
             pack_delete: None,
             quit: false,
             alone: false,
@@ -8042,7 +8046,7 @@ impl App {
                 let chapter = crate::help::PROSE
                     .iter()
                     .position(|p| p.id == "viewer")
-                    .map(crate::help::Chapter::Prose)
+                    .map(|i| crate::help::Chapter::Topic(i, 0))
                     .unwrap_or(crate::help::Chapter::Index);
                 self.park_front_screen();
                 self.mode = Mode::Help {
@@ -8387,14 +8391,17 @@ impl App {
         }
     }
 
-    /// The help's keys. The index is a list one chooses from; a chapter is a page one
-    /// scrolls, and `Esc` or `Left` goes back to the index rather than out of the help, which
-    /// is what makes a book a book.
+    /// The help's keys, which are FAR's. The contents are a tree one chooses from; a topic is
+    /// a page one scrolls. `Esc` closes the help from anywhere, `Backspace` (or `Alt+F1`) goes
+    /// back to the page before, `Shift+F1` is the contents, and `Ctrl+PgDn`/`Ctrl+PgUp` read
+    /// on to the next topic or the one before — so a chapter is read without going back to
+    /// the contents between its parts.
     fn help_key(&mut self, key: Key, chapter: crate::help::Chapter, scroll: usize, at: usize) {
         use crate::help::Chapter;
         let rows = self.rows.max(1);
         let index = chapter == Chapter::Index;
-        let count = crate::help::chapters(&self.i18n).len();
+        let entries = crate::help::contents(&self.i18n);
+        let count = entries.len();
         let lines = self.help_lines(chapter, self.help_width()).len();
         let last = lines.saturating_sub(rows);
         let go = |app: &mut App, chapter, scroll, at| {
@@ -8404,21 +8411,37 @@ impl App {
                 at,
             }
         };
+        // On to another page, remembering this one for `Backspace`.
+        let open = |app: &mut App, to: Chapter, to_scroll: usize, to_at: usize| {
+            app.help_history.push((chapter, scroll, at));
+            go(app, to, to_scroll, to_at);
+        };
         match key.code {
-            KeyCode::Esc | KeyCode::F(10) | KeyCode::Char('q') if index => {
+            KeyCode::Esc | KeyCode::F(10) | KeyCode::F(1) if key.mods == Mods::NONE => {
+                self.help_history.clear();
                 self.mode = Mode::Normal;
                 // Whatever the help was opened over is waiting behind it.
                 self.restore_front_screen();
             }
-            // Out of a chapter is back to the index; out of the index is out of the help.
-            KeyCode::Esc | KeyCode::Left | KeyCode::Backspace | KeyCode::Char('q') => {
-                go(self, Chapter::Index, 0, at)
+            KeyCode::F(1) if key.mods == Mods::SHIFT => {
+                if !index {
+                    let at = crate::help::contents_row(&entries, chapter).unwrap_or(at);
+                    open(self, Chapter::Index, 0, at);
+                }
             }
-            KeyCode::F(1) | KeyCode::F(10) => {
-                self.mode = Mode::Normal;
-                self.restore_front_screen();
+            KeyCode::Backspace | KeyCode::Left | KeyCode::F(1)
+                if key.code != KeyCode::F(1) || key.mods == Mods::ALT =>
+            {
+                match self.help_history.pop() {
+                    Some((chapter, scroll, at)) => go(self, chapter, scroll, at),
+                    None if !index => {
+                        let at = crate::help::contents_row(&entries, chapter).unwrap_or(at);
+                        go(self, Chapter::Index, 0, at);
+                    }
+                    None => {}
+                }
             }
-            // Every chapter at once, the written ones and the generated ones: `F7` is the
+            // Every topic at once, the written ones and the generated ones: `F7` is the
             // viewer's search key, and the help is read with the viewer's eyes.
             KeyCode::F(7) => {
                 self.help_back = Some((chapter, scroll, at));
@@ -8429,18 +8452,34 @@ impl App {
                     self.help_query.clone(),
                 ));
             }
-            // From the page about where you are, on to the chapter that explains it.
+            // The next topic of the book, and the one before, in the order of the contents.
+            KeyCode::PageDown | KeyCode::PageUp if key.mods == Mods::CTRL && !index => {
+                let Some(here) = crate::help::contents_row(&entries, chapter) else {
+                    return;
+                };
+                let to = if key.code == KeyCode::PageDown {
+                    (here + 1 < count).then_some(here + 1)
+                } else {
+                    here.checked_sub(1)
+                };
+                if let Some(to) = to {
+                    go(self, entries[to].chapter, 0, to);
+                }
+            }
+            // From the page about where you are, to its chapter in the contents, with the
+            // topics that explain this screen under the cursor.
             KeyCode::Enter | KeyCode::Right => {
                 if let Chapter::Here(place) = chapter {
                     if let Some(i) = place.prose() {
-                        go(self, Chapter::Prose(i), 0, at);
+                        let to =
+                            crate::help::contents_row(&entries, Chapter::Prose(i)).unwrap_or(0);
+                        open(self, Chapter::Index, 0, to);
                     }
                     return;
                 }
                 if index {
-                    let chapters = crate::help::chapters(&self.i18n);
-                    if let Some((chapter, _)) = chapters.get(at) {
-                        go(self, *chapter, 0, at);
+                    if let Some(entry) = entries.get(at) {
+                        open(self, entry.chapter, 0, at);
                     }
                 }
             }
@@ -19731,7 +19770,8 @@ impl App {
         let needle = query.to_lowercase();
         let width = self.help_width();
         let mut rows = Vec::new();
-        for (at, (chapter, title)) in crate::help::chapters(&self.i18n).into_iter().enumerate() {
+        for (at, entry) in crate::help::contents(&self.i18n).into_iter().enumerate() {
+            let (chapter, title) = (entry.chapter, entry.title);
             for (line, text) in self.help_lines(chapter, width).iter().enumerate() {
                 if text.to_lowercase().contains(&needle) {
                     rows.push(PickRow {
@@ -28512,11 +28552,15 @@ impl App {
                 let (Some(at), Some(line)) = (parts.next(), parts.next()) else {
                     return;
                 };
-                let chapters = crate::help::chapters(&self.i18n);
-                if let Some((chapter, _)) = chapters.get(at) {
+                let entries = crate::help::contents(&self.i18n);
+                if let Some(entry) = entries.get(at) {
+                    // The page the search started from is the one `Backspace` comes back to.
+                    if let Some(back) = self.help_back.take() {
+                        self.help_history.push(back);
+                    }
                     // The line found, with one line of what comes before it for context.
                     self.mode = Mode::Help {
-                        chapter: *chapter,
+                        chapter: entry.chapter,
                         scroll: line.saturating_sub(1),
                         at,
                     };
@@ -35175,13 +35219,27 @@ impl App {
         // The index is a list one picks from, not a page one reads: its rows have to stay one
         // per chapter, because the cursor counts them.
         if chapter == Chapter::Index {
-            return crate::help::chapters(&self.i18n)
+            // A chapter at the margin, in the headings' ink; its topics under it, one step in.
+            return crate::help::contents(&self.i18n)
                 .into_iter()
-                .map(|(_, title)| fcmd_view::markdown::Line {
-                    text: title,
-                    spans: Vec::new(),
-                    source: 0,
-                    sub: 0,
+                .map(|entry| {
+                    let text = format!("{}{}", "    ".repeat(entry.depth as usize), entry.title);
+                    let spans = if entry.depth == 0 {
+                        vec![fcmd_view::markdown::Span {
+                            start: 0,
+                            end: text.len(),
+                            class: fcmd_view::markdown::Class::Heading,
+                            bold: true,
+                        }]
+                    } else {
+                        Vec::new()
+                    };
+                    fcmd_view::markdown::Line {
+                        text,
+                        spans,
+                        source: 0,
+                        sub: 0,
+                    }
                 })
                 .collect();
         }
@@ -35230,6 +35288,30 @@ impl App {
                 }
                 None => String::new(),
             },
+            Chapter::Topic(i, k) => match crate::help::PROSE.get(i) {
+                Some(page) => {
+                    let (text, in_english) = page.text(self.i18n.tag());
+                    let topics = crate::help::topics(text);
+                    let Some((title, body)) = topics.get(k) else {
+                        return String::new();
+                    };
+                    let mut out = format!("# {title}\n\n");
+                    if page.id == "about" && k == 0 {
+                        out.push_str(&self.i18n.t_args(
+                            "help-about-byline",
+                            &[("version", env!("CARGO_PKG_VERSION").into())],
+                        ));
+                        out.push_str("\n\n");
+                    }
+                    if in_english {
+                        out.push_str(&self.i18n.t("help-in-english"));
+                        out.push_str("\n\n");
+                    }
+                    out.push_str(body);
+                    out
+                }
+                None => String::new(),
+            },
             Chapter::Here(place) => self.help_here(place, width).join("\n"),
             Chapter::Keys => self.help_keys().join("\n"),
             Chapter::Commands => self.help_commands().join("\n"),
@@ -35241,9 +35323,7 @@ impl App {
     /// panel's own width is the nearest thing the application is told about. It only has to
     /// agree with the renderer closely enough for the scroll limit to be right.
     pub fn help_width(&self) -> usize {
-        (self.viewer_size.0 as usize)
-            .saturating_sub(4)
-            .clamp(20, 100)
+        help_text_width(self.viewer_size.0)
     }
 
     /// The keys of one screen, each with what it does — the page `F1` opens.
@@ -35277,14 +35357,33 @@ impl App {
         // list of keys one reads top to bottom is a list grouped the way one thinks.
         rows.sort_by_key(|(cmd, _)| (help_group(cmd.id().as_str()).0, cmd.id()));
 
+        // Commands that say the same thing are one row: ten folder shortcuts are one line,
+        // `Alt+0…9`, not ten lines of "go to a folder shortcut".
+        let mut merged: Vec<(Command, String, Vec<String>)> = Vec::new();
+        for (cmd, keys) in rows {
+            let words = cmd.describe().to_string();
+            let group = help_group(cmd.id().as_str()).0;
+            match merged
+                .iter_mut()
+                .find(|(c, w, _)| *w == words && help_group(c.id().as_str()).0 == group)
+            {
+                Some((_, _, all)) => all.extend(keys),
+                None => merged.push((cmd, words, keys)),
+            }
+        }
+        let rows: Vec<(Command, String, String)> = merged
+            .into_iter()
+            .map(|(cmd, words, keys)| (cmd, words, help_key_runs(&keys)))
+            .collect();
+
         let width_of_keys = rows
             .iter()
-            .map(|(_, keys)| keys.join(", ").chars().count())
+            .map(|(_, _, keys)| keys.chars().count())
             .max()
             .unwrap_or(0)
             .min(24);
         let mut group = usize::MAX;
-        for (cmd, keys) in &rows {
+        for (cmd, words, keys) in &rows {
             let (order, title) = help_group(cmd.id().as_str());
             if order != group {
                 group = order;
@@ -35294,20 +35393,22 @@ impl App {
                 lines.push(format!("## {title}"));
                 lines.push(String::new());
             }
-            let keys = keys.join(", ");
-            let text = format!("    {keys:<width_of_keys$}  {}", cmd.describe());
+            let text = format!("    {keys:<width_of_keys$}  {words}");
             // Four spaces: to the renderer that is a block to leave alone, which is what a
             // table of keys needs. It is cut rather than folded, for the same reason.
             lines.push(fcmd_ui::truncate_cols(&text, width.max(20)));
         }
 
-        lines.push(String::new());
-        match place.prose() {
-            Some(_) => lines.push(
-                "Esc for the rest of the manual, where this screen has a chapter of its own."
-                    .to_string(),
-            ),
-            None => lines.push("Esc for the rest of the manual.".to_string()),
+        // What the manual says about this screen: the topics of its chapter, which `Enter`
+        // shows in the contents to be opened. The keys say what; these say how and why.
+        if let Some(i) = place.prose() {
+            let (text, _) = crate::help::PROSE[i].text(self.i18n.tag());
+            lines.push(String::new());
+            lines.push(format!("## {}", self.i18n.t("help-here-topics")));
+            lines.push(String::new());
+            for (title, _) in crate::help::topics(text) {
+                lines.push(format!("* {title}"));
+            }
         }
         lines
     }
@@ -35377,6 +35478,13 @@ impl App {
         lines.extend(self.cfg.dump().lines().map(|l| format!("    {l}")));
         lines
     }
+}
+
+/// The width the help lays its text out at on a screen this wide: the window FAR draws, the
+/// whole screen but a column each side, less its frame and a margin inside it — wide enough
+/// that a table of keys is one line a row, and stopped short of where prose stops reading.
+pub fn help_text_width(screen: u16) -> usize {
+    (screen as usize).saturating_sub(6).clamp(20, 140)
 }
 
 /// Commands that only make sense inside the editor.
@@ -35713,6 +35821,36 @@ fn shell_quote(path: &str) -> String {
     } else {
         fcmd_term::quote(path)
     }
+}
+
+/// A list of keys as one cell: `Alt+0`, `Alt+1` … `Alt+9` become `Alt+0…9`, and the rest
+/// are joined with commas. A run is the same key with the digits after it in order.
+fn help_key_runs(keys: &[String]) -> String {
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < keys.len() {
+        let split = |k: &str| -> Option<(String, u32)> {
+            let last = k.chars().last()?;
+            let digit = last.to_digit(10)?;
+            Some((k[..k.len() - 1].to_string(), digit))
+        };
+        if let Some((stem, first)) = split(&keys[i]) {
+            let mut j = i + 1;
+            let mut next = first + 1;
+            while j < keys.len() && split(&keys[j]) == Some((stem.clone(), next)) {
+                j += 1;
+                next += 1;
+            }
+            if j - i >= 3 {
+                out.push(format!("{stem}{first}…{}", next - 1));
+                i = j;
+                continue;
+            }
+        }
+        out.push(keys[i].clone());
+        i += 1;
+    }
+    out.join(", ")
 }
 
 fn help_group(id: &str) -> (usize, &'static str) {
@@ -46571,12 +46709,38 @@ run = ["echo one", "echo two", "echo three"]
             "the panels' keys are on the viewer's page: {text}"
         );
 
-        // Right goes on to the chapter that explains the viewer at length.
-        press(&mut app, "Right");
+        // Enter goes to the contents, on the chapter that explains the viewer at length, with
+        // its topics under the cursor; Backspace comes back to the keys.
+        press(&mut app, "Enter");
+        let Mode::Help { chapter, at, .. } = app.mode else {
+            panic!("{:?}", app.mode)
+        };
+        assert_eq!(chapter, Chapter::Index);
+        let entries = crate::help::contents(&app.i18n);
+        assert!(
+            matches!(entries[at].chapter, Chapter::Topic(i, 0) if crate::help::PROSE[i].id == "viewer"),
+            "{:?}",
+            entries[at]
+        );
+        // Into its first topic, and on to the next one without going back.
+        press(&mut app, "Enter");
         let Mode::Help { chapter, .. } = app.mode else {
             panic!("{:?}", app.mode)
         };
-        assert!(matches!(chapter, Chapter::Prose(_)));
+        let Chapter::Topic(i, 0) = chapter else {
+            panic!("{chapter:?}")
+        };
+        press(&mut app, "Ctrl+PgDn");
+        let Mode::Help { chapter, .. } = app.mode else {
+            panic!("{:?}", app.mode)
+        };
+        assert_eq!(chapter, Chapter::Topic(i, 1));
+        press(&mut app, "Backspace");
+        press(&mut app, "Backspace");
+        let Mode::Help { chapter, .. } = app.mode else {
+            panic!("{:?}", app.mode)
+        };
+        assert_eq!(chapter, Chapter::Here(Where::Viewer));
 
         // And out of the help is back into the viewer, not onto the panels.
         press(&mut app, "F1");
@@ -46951,21 +47115,24 @@ run = ["echo one", "echo two", "echo three"]
         };
         assert_eq!(chapter, Chapter::Here(crate::help::Where::Panels));
         assert_eq!(at, 0);
-        // Esc from there is the table of contents, which is the book behind the page.
-        press(&mut app, "Esc");
+        // Shift+F1 from there is the table of contents, which is the book behind the page:
+        // every chapter, and every topic of it under it.
+        press(&mut app, "Shift+F1");
         let Mode::Help { chapter, .. } = app.mode else {
             panic!("{:?}", app.mode)
         };
         assert_eq!(chapter, Chapter::Index);
         let index = app.help_lines(Chapter::Index, 76);
-        assert_eq!(index.len(), crate::help::chapters(&app.i18n).len());
+        assert_eq!(index.len(), crate::help::contents(&app.i18n).len());
         assert!(index[0].contains("What this is"), "{index:?}");
+        assert!(index.iter().any(|l| l.starts_with("    ")), "{index:?}");
 
         // Down to the keys chapter and into it.
-        let keys_at = crate::help::chapters(&app.i18n)
+        let keys_at = crate::help::contents(&app.i18n)
             .iter()
-            .position(|(c, _)| *c == Chapter::Keys)
+            .position(|e| e.chapter == Chapter::Keys)
             .unwrap();
+        press(&mut app, "Home");
         for _ in 0..keys_at {
             press(&mut app, "Down");
         }
@@ -46981,14 +47148,15 @@ run = ["echo one", "echo two", "echo three"]
         // The scopes are headings now, drawn with a rule under them rather than in brackets.
         assert!(lines.iter().any(|l| l.trim() == "global"), "{lines:?}");
 
-        // Esc out of a chapter is back to the index, on the chapter one was reading; Esc
-        // again leaves the help.
-        press(&mut app, "Esc");
+        // Backspace out of a chapter is back to the page before, the index, on the chapter
+        // one was reading; Esc leaves the help from anywhere, as in FAR.
+        press(&mut app, "Backspace");
         let Mode::Help { chapter, at, .. } = app.mode else {
             panic!("{:?}", app.mode)
         };
         assert_eq!(chapter, Chapter::Index);
         assert_eq!(at, keys_at, "the index remembers where one was");
+        press(&mut app, "Enter");
         press(&mut app, "Esc");
         assert!(matches!(app.mode, Mode::Normal));
 
@@ -54202,7 +54370,7 @@ abcdefghij
     fn the_help_is_searched_across_its_chapters() {
         let mut app = app();
         press(&mut app, "F1");
-        press(&mut app, "Esc"); // from the page about the panels to the contents
+        press(&mut app, "Shift+F1"); // from the page about the panels to the contents
         press(&mut app, "F7");
         assert!(matches!(app.mode, Mode::Prompt(_)), "{:?}", app.mode);
         type_text(&mut app, "wastebasket");
