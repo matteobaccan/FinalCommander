@@ -5505,6 +5505,239 @@ mod tests {
         let _ = std::fs::remove_dir_all(work.parent().expect("a parent"));
     }
 
+    /// The pictures of the features pages on the site: one per thing a section describes that
+    /// can be seen — a dialog, a view of the panel, a mode of the viewer, a list of the editor.
+    ///
+    /// Not run by `cargo test`, like [`write_the_screenshots`]: `cargo test -p fcmd --bin fcmd
+    /// write_the_screenshots -- --ignored` runs both. The same fixed dates and names, so the
+    /// same bytes every time.
+    #[test]
+    #[ignore]
+    fn write_the_screenshots_of_the_features() {
+        use std::time::{Duration, SystemTime};
+
+        let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(|p| p.parent())
+            .expect("the workspace is two directories up")
+            .join("docs/shots");
+        std::fs::create_dir_all(&out).expect("the shots directory");
+        let write = |name: &str, app: &mut App| {
+            let mut buf = Buffer::new(100, 30);
+            draw(app, &mut buf);
+            let path = out.join(format!("{name}.svg"));
+            std::fs::write(&path, fcmd_ui::to_svg(&buf)).expect("the picture is written");
+            eprintln!("{}", path.display());
+        };
+        let when = SystemTime::UNIX_EPOCH + Duration::from_secs(1_722_505_260 - 2 * 86_400);
+
+        let work = std::env::temp_dir().join("fcmd-feature-shots/project");
+        let _ = std::fs::remove_dir_all(work.parent().expect("a parent"));
+        std::fs::create_dir_all(work.join("src")).expect("the working directory");
+        std::fs::create_dir_all(work.join("docs")).expect("the working directory");
+        let readme = "# FinalCommander\n\nAn **orthodox** file manager for the terminal.\n\n\
+## What it does\n\n- two panels, the keys FAR gave them\n- archives as folders\n\
+- a viewer for files of any size\n\n> One file. Every system.\n\n\
+| Key | Does |\n|-----|------|\n| F3 | view |\n| F4 | edit |\n| F5 | copy |\n\n\
+```rust\nfn main() {\n    println!(\"hello\");\n}\n```\n";
+        let files: Vec<(&str, Vec<u8>)> = vec![
+            ("README.md", readme.as_bytes().to_vec()),
+            ("sort.rs", SAMPLE_SOURCE.as_bytes().to_vec()),
+            (
+                "sales.csv",
+                b"region,quarter,units,revenue\nNorth,Q1,1200,48000\nNorth,Q2,1350,54000\n\
+South,Q1,980,39200\nSouth,Q2,1105,44200\nEast,Q1,1430,57200\nEast,Q2,1610,64400\n\
+West,Q1,875,35000\nWest,Q2,940,37600\n"
+                    .to_vec(),
+            ),
+            (
+                "evening.m3u",
+                b"#EXTM3U\n#PLAYLIST:Evening\n#EXTINF:187,First Band - Opening\nmusic/opening.mp3\n\
+#EXTINF:242,Second Band - Lost\nmusic/lost.mp3\n#EXTINF:-1,Radio One\nhttp://radio.example/stream\n"
+                    .to_vec(),
+            ),
+            ("wifi.txt", b"WIFI:T:WPA;S:Home;P:correct-horse;;".to_vec()),
+            ("sunset.bmp", sample_bmp(96, 52)),
+            ("src/main.rs", b"fn main() {}\n".to_vec()),
+            ("docs/guide.md", b"# Guide\n".to_vec()),
+        ];
+        for (name, body) in &files {
+            std::fs::write(work.join(name), body).expect("the sample");
+        }
+        std::fs::create_dir_all(work.join("music")).expect("the music folder");
+        std::fs::write(work.join("music/opening.mp3"), b"ID3").expect("the song");
+        // An archive, entered as a folder.
+        {
+            let file = std::fs::File::create(work.join("release.zip")).expect("the zip");
+            let mut zip = zip::ZipWriter::new(file);
+            for (name, body) in [
+                ("fcmd/README.md", &b"read me"[..]),
+                ("fcmd/fcmd", &[0u8; 4096][..]),
+                ("fcmd/LICENSE", &b"MIT"[..]),
+                ("fcmd/docs/fcmd.1", &b".TH FCMD 1"[..]),
+            ] {
+                zip.start_file(name, zip::write::SimpleFileOptions::default())
+                    .expect("an entry");
+                std::io::Write::write_all(&mut zip, body).expect("its bytes");
+            }
+            zip.finish().expect("the archive");
+        }
+        let mut stack = vec![work.clone()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).expect("a folder").flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    stack.push(path.clone());
+                }
+                // A folder cannot be opened for writing; read is enough to set its time.
+                let file = if path.is_dir() {
+                    std::fs::File::open(&path)
+                } else {
+                    std::fs::File::options().write(true).open(&path)
+                };
+                if let Ok(f) = file {
+                    let _ = f.set_times(
+                        std::fs::FileTimes::new()
+                            .set_modified(when)
+                            .set_accessed(when),
+                    );
+                }
+            }
+        }
+
+        let fresh = || {
+            let mut app = app_on_disk(&work);
+            app.theme = Theme::builtin("far").expect("the far theme");
+            app.cfg.panel.status_line = true;
+            app.requests.clear();
+            app
+        };
+        let on = |app: &mut App, name: &str| {
+            app.panels[app.active].cursor = app.panels[app.active]
+                .listing
+                .row_of_name(name)
+                .expect("the file is in the listing");
+        };
+
+        // ---- the panels: dialogs and views -------------------------------------------------
+        let mut app = fresh();
+        on(&mut app, "sort.rs");
+        press(&mut app, "F5");
+        write("copy", &mut app);
+        press(&mut app, "Esc");
+        press(&mut app, "F8");
+        write("delete", &mut app);
+        press(&mut app, "Esc");
+        press(&mut app, "Alt+F7");
+        write("find", &mut app);
+        press(&mut app, "Esc");
+        press(&mut app, "Ctrl+F12");
+        write("sort", &mut app);
+        press(&mut app, "Esc");
+        press(&mut app, "Ctrl+A");
+        write("attributes", &mut app);
+        press(&mut app, "Esc");
+
+        let mut app = fresh();
+        on(&mut app, "sort.rs");
+        press(&mut app, "Ctrl+1");
+        write("brief", &mut app);
+        let mut app = fresh();
+        on(&mut app, "sort.rs");
+        press(&mut app, "Ctrl+Q");
+        write("quickview", &mut app);
+        let mut app = fresh();
+        on(&mut app, "sort.rs");
+        press(&mut app, "Ctrl+L");
+        write("info", &mut app);
+        let mut app = fresh();
+        press(&mut app, "Ctrl+Alt+T");
+        press(&mut app, "Ctrl+Alt+T");
+        {
+            // A new tab lists its folder again; hand it the listing the event loop would.
+            let entries = fcmd_vfs::local::list_blocking(
+                &app.panels[app.active].cwd,
+                &fcmd_core::CancelToken::new(),
+            )
+            .expect("the folder");
+            let (panel, generation) = (app.active, app.panels[app.active].generation);
+            app.handle_event(Event::Listed {
+                panel,
+                generation,
+                result: Ok(entries),
+            });
+        }
+        write("tabs", &mut app);
+
+        // ---- an archive, entered as a folder ------------------------------------------------
+        let mut app = fresh();
+        on(&mut app, "release.zip");
+        press(&mut app, "Enter");
+        let path = app.panels[app.active].cwd.clone();
+        if path.in_container() {
+            let vfs = fcmd_vfs::ArcVfs::new(fcmd_arc::Limits::default());
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .build()
+                .expect("a runtime");
+            let result = rt
+                .block_on(fcmd_vfs::Vfs::list(
+                    &vfs,
+                    &path,
+                    fcmd_core::CancelToken::new(),
+                ))
+                .map_err(|e| e.to_string());
+            let (panel, generation) = (app.active, app.panels[app.active].generation);
+            app.handle_event(Event::Listed {
+                panel,
+                generation,
+                result,
+            });
+            write("archive", &mut app);
+        }
+
+        // ---- the viewer's modes ------------------------------------------------------------
+        for (file, name, keys) in [
+            ("README.md", "markdown", &[][..]),
+            ("evening.m3u", "playlist", &[][..]),
+            ("sales.csv", "table", &[][..]),
+            ("wifi.txt", "qr", &["Ctrl+Alt+Q"][..]),
+            ("sort.rs", "codepages", &["Shift+F8"][..]),
+            ("sort.rs", "search", &["F7"][..]),
+        ] {
+            let mut app = fresh();
+            on(&mut app, file);
+            press(&mut app, "F3");
+            for key in keys {
+                press(&mut app, key);
+            }
+            write(name, &mut app);
+        }
+
+        // ---- the editor's lists ------------------------------------------------------------
+        for (name, keys) in [
+            ("editor-search", &["F7"][..]),
+            ("editor-tools", &["Alt+F9"][..]),
+        ] {
+            let mut app = fresh();
+            on(&mut app, "sort.rs");
+            press(&mut app, "F4");
+            for _ in 0..6 {
+                press(&mut app, "Down");
+            }
+            for key in keys {
+                press(&mut app, key);
+            }
+            write(name, &mut app);
+        }
+        let mut app = fresh();
+        on(&mut app, "wifi.txt");
+        press(&mut app, "F4");
+        press(&mut app, "Ctrl+Alt+Q");
+        write("editor-qr", &mut app);
+
+        let _ = std::fs::remove_dir_all(work.parent().expect("a parent"));
+    }
+
     /// A Delphi unit for the theme pictures: a class, a nested `try`, a `case`, a `repeat`,
     /// strings, numbers, a directive and comments of both kinds.
     const SAMPLE_PASCAL: &str = r#"unit Unit1;

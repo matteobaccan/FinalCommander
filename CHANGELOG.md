@@ -8,6 +8,16 @@ Notable changes, newest first. The format follows
 
 ### Changed
 
+- The site's help is now its Features section: one page for each part of a chapter instead of
+  one long page for the chapter, a tree of every chapter and part beside the text — folded
+  into a list at the top on a narrow screen — and a way to the previous and the next part at
+  the foot of each, so reading on does not mean going back to the index. The old help
+  addresses lead to the new pages. Twenty more pictures, drawn by the renderer like the rest,
+  show the dialogs and views where they are described: copy, delete, find, sort, attributes,
+  the brief view, quick view, information panel, tabs, an archive, Markdown, a playlist, a
+  table, a QR code, the code pages, the viewer's and the editor's search, the editor's list of
+  commands and its QR code.
+
 - The files selected in a panel are selected again after a visit to an archive — or any file
   read as a folder — in that directory: entering it and coming back out finds them as they
   were, those still there. Going from inside the archive to another directory forgets them,

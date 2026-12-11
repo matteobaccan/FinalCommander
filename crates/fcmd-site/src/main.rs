@@ -24,6 +24,7 @@
 //! always the latest one; a page of ours listing the archives of one version would be wrong the
 //! day after a release and would make every release a reason to publish the site again.
 
+mod features;
 mod md;
 mod page;
 mod text;
@@ -104,7 +105,7 @@ fn published_for(lang: &Text) -> Vec<(&'static str, String)> {
         out.push((
             // The leaked string is the generator's own table living as long as it runs.
             Box::leak(format!("docs/help/{file}").into_boxed_str()),
-            format!("help/{name}{suffix}.html"),
+            format!("features/{name}{suffix}.html"),
         ));
     }
     out
@@ -143,21 +144,21 @@ fn build(repo: &Path, out: &Path) -> Result<usize, String> {
                 lang: &lang,
                 body: landing(&lang),
                 translations: translations("index"),
+                wide: false,
             },
         )?;
         pages += 1;
 
-        write_page(
+        // What used to be the page of the README's summary is the index of the features
+        // now; an old link still lands there.
+        write(
             out,
-            Page {
-                path: format!("features{}.html", suffix_of(lang.code)),
-                title: lang.nav_features,
-                lang: &lang,
-                body: document(&lang, lang.nav_features, &works, &published, 0),
-                translations: translations("features"),
-            },
+            &format!("features{}.html", suffix_of(lang.code)),
+            &features::redirect(
+                lang.code,
+                &format!("features/index{}.html", suffix_of(lang.code)),
+            ),
         )?;
-        pages += 1;
 
         write_page(
             out,
@@ -167,6 +168,7 @@ fn build(repo: &Path, out: &Path) -> Result<usize, String> {
                 lang: &lang,
                 body: document(&lang, lang.nav_replaces, &replaces, &published, 0),
                 translations: translations("replaces"),
+                wide: false,
             },
         )?;
         pages += 1;
@@ -182,6 +184,7 @@ fn build(repo: &Path, out: &Path) -> Result<usize, String> {
                 lang: &lang,
                 body: document_in(&lang, lang.nav_commanders, &landscape, &published, 0, true),
                 translations: translations("commanders"),
+                wide: false,
             },
         )?;
         pages += 1;
@@ -194,78 +197,227 @@ fn build(repo: &Path, out: &Path) -> Result<usize, String> {
                 lang: &lang,
                 body: document_in(&lang, lang.nav_changelog, &changelog, &published, 0, true),
                 translations: translations("changelog"),
+                wide: false,
             },
         )?;
         pages += 1;
     }
 
-    // The help: an index and the chapters, in every language. The chapters are written in
-    // English and translated one at a time, so a language whose chapter is not translated yet
-    // gets the English with a line in its own language saying so — rather than an index in
-    // Italian that silently opens an English page, which is what this used to do.
+    // The features: the help chapters, one page per section, with the tree of all of them
+    // beside each page. The chapters are written in English and translated one at a time, so
+    // a language whose chapter is not translated yet gets the English with a line in its own
+    // language saying so.
+    let english: Vec<Vec<features::Section>> = HELP_PAGES
+        .iter()
+        .map(|(file, _)| read(repo, &format!("docs/help/{file}")).map(|s| features::split(&s)))
+        .collect::<Result<_, _>>()?;
+    let stems: Vec<Vec<String>> = HELP_PAGES
+        .iter()
+        .zip(&english)
+        .map(|((file, _), sections)| features::stems(file.trim_end_matches(".md"), sections))
+        .collect();
     for lang in LANGUAGES {
         let suffix = suffix_of(lang.code);
         let published = published_for(&lang);
-        let mut index = format!(
-            "<h1>{}</h1>\n<p>{}</p>\n<ul class=\"pages\">\n",
-            escape(lang.help_title),
-            escape(lang.help_intro)
-        );
+        let mut sources = Vec::new();
+        let mut chapters: Vec<features::Chapter<'_>> = Vec::new();
         for (n, (file, _)) in HELP_PAGES.iter().enumerate() {
-            let name = file.trim_end_matches(".md");
+            let (source, in_english) = help_source(repo, &lang, file)?;
+            let mut sections = features::split(&source);
+            // A translation cut differently from the English is read as the English is cut:
+            // the names and the pictures follow the English sections.
+            if sections.len() != english[n].len() {
+                sections = english[n].clone();
+            }
+            let entries = sections
+                .iter()
+                .enumerate()
+                .map(|(k, s)| features::Entry {
+                    chapter: n,
+                    stem: stems[n][k].clone(),
+                    title: if k == 0 {
+                        lang.help_chapters[n].to_string()
+                    } else {
+                        s.title.clone()
+                    },
+                })
+                .collect();
+            chapters.push(features::Chapter {
+                title: lang.help_chapters[n],
+                entries,
+            });
+            sources.push((sections, in_english));
+        }
+        let every: Vec<&features::Entry> = chapters.iter().flat_map(|c| &c.entries).collect();
+        let translations = |stem: &str| -> Vec<(&'static str, String)> {
+            LANGUAGES
+                .iter()
+                .map(|other| {
+                    (
+                        other.code,
+                        format!("features/{stem}{}.html", suffix_of(other.code)),
+                    )
+                })
+                .collect()
+        };
+
+        // The index: every chapter with a picture of it and its sections, then the README's
+        // own summary of what works.
+        let mut index = format!(
+            "<h1>{}</h1>\n<p>{}</p>\n<div class=\"chapters\">\n",
+            escape(lang.nav_features),
+            inline_code(lang.help_intro)
+        );
+        for (n, chapter) in chapters.iter().enumerate() {
+            let file = HELP_PAGES[n].0;
             index.push_str(&format!(
-                "<li><a href=\"{name}{suffix}.html\">{}</a></li>\n",
-                escape(lang.help_chapters[n])
+                "<section class=\"chapter\">\n<h2><a href=\"{}{suffix}.html\">{}</a></h2>\n",
+                chapter.entries[0].stem,
+                escape(chapter.title)
+            ));
+            if let Some((_, _, shot, caption)) = HELP_SHOTS.iter().find(|(f, ..)| *f == file) {
+                index.push_str(&format!(
+                    "<a href=\"{}{suffix}.html\"><img src=\"../docs/shots/{shot}\" alt=\"{caption}\" \
+                     loading=\"lazy\"></a>\n",
+                    chapter.entries[0].stem
+                ));
+            }
+            index.push_str("<ul>\n");
+            for entry in chapter.entries.iter().skip(1) {
+                index.push_str(&format!(
+                    "<li><a href=\"{}{suffix}.html\">{}</a></li>\n",
+                    entry.stem,
+                    escape(&entry.title)
+                ));
+            }
+            index.push_str("</ul>\n</section>\n");
+        }
+        index.push_str("</div>\n");
+        index.push_str(&format!("<h2>{}</h2>\n", escape(lang.overview)));
+        if lang.code != "en" {
+            index.push_str(&format!(
+                "<p class=\"note\">{}</p>\n",
+                escape(lang.in_english)
             ));
         }
-        index.push_str("</ul>\n");
+        index.push_str(&md::rewrite_links(&md::to_html(&works), &published, 1));
+        index.push_str(&features::pager(
+            None,
+            every.first().map(|e| (e.stem.as_str(), e.title.as_str())),
+            &suffix,
+            (lang.prev, lang.next),
+        ));
         write_page(
             out,
             Page {
-                path: format!("help/index{suffix}.html"),
-                title: lang.help_title,
+                path: format!("features/index{suffix}.html"),
+                title: lang.nav_features,
                 lang: &lang,
-                body: index,
-                translations: LANGUAGES
-                    .iter()
-                    .map(|other| {
-                        (
-                            other.code,
-                            format!("help/index{}.html", suffix_of(other.code)),
-                        )
-                    })
-                    .collect(),
+                body: features::layout(
+                    &features::tree(&chapters, None, &suffix, lang.nav_features),
+                    lang.contents,
+                    &index,
+                ),
+                translations: translations("index"),
+                wide: true,
             },
         )?;
         pages += 1;
 
-        for (n, (file, _)) in HELP_PAGES.iter().enumerate() {
-            let (source, in_english) = help_source(repo, &lang, file)?;
-            let name = file.trim_end_matches(".md");
-            let title = lang.help_chapters[n];
+        // Each section, in the order `Next` walks them.
+        for (at, entry) in every.iter().enumerate() {
+            let n = entry.chapter;
+            let k = chapters[n]
+                .entries
+                .iter()
+                .position(|e| e.stem == entry.stem)
+                .expect("its own chapter");
+            let (sections, in_english) = &sources[n];
+            let file = HELP_PAGES[n].0;
+            let mut article = String::new();
+            if k > 0 {
+                article.push_str(&format!(
+                    "<p class=\"crumbs\"><a href=\"{}{suffix}.html\">{}</a></p>\n",
+                    chapters[n].entries[0].stem,
+                    escape(chapters[n].title)
+                ));
+            }
+            article.push_str(&format!("<h1>{}</h1>\n", escape(&entry.title)));
+            if *in_english {
+                article.push_str(&format!(
+                    "<p class=\"note\">{}</p>\n",
+                    escape(lang.in_english)
+                ));
+            }
+            // The heading of the first section is the chapter's own, which the page title
+            // already says; a section below it keeps its own heading as the title.
+            if k == 0 && !sections[0].title.is_empty() && sections[0].title != entry.title {
+                article.push_str(&format!(
+                    "<p class=\"lead\">{}</p>\n",
+                    escape(&sections[0].title)
+                ));
+            }
+            for (_, _, shot, caption) in HELP_SHOTS
+                .iter()
+                .filter(|(page, s, _, _)| *page == file && *s == k)
+            {
+                article.push_str(&format!(
+                    "<figure class=\"shot\"><img src=\"../docs/shots/{shot}\" alt=\"{caption}\" \
+                     loading=\"lazy\"><figcaption>{caption}</figcaption></figure>\n"
+                ));
+            }
+            article.push_str(&md::rewrite_links(
+                &md::to_html(&sections[k].body),
+                &published,
+                1,
+            ));
+            let prev = if at == 0 {
+                Some(("index", lang.nav_features))
+            } else {
+                every
+                    .get(at - 1)
+                    .map(|e| (e.stem.as_str(), e.title.as_str()))
+            };
+            let next = every
+                .get(at + 1)
+                .map(|e| (e.stem.as_str(), e.title.as_str()));
+            article.push_str(&features::pager(
+                prev,
+                next,
+                &suffix,
+                (lang.prev, lang.next),
+            ));
             write_page(
                 out,
                 Page {
-                    path: format!("help/{name}{suffix}.html"),
-                    title,
+                    path: format!("features/{}{suffix}.html", entry.stem),
+                    title: &entry.title,
                     lang: &lang,
-                    body: with_shots(
-                        file,
-                        &document_in(&lang, title, &source, &published, 1, in_english),
-                        1,
+                    body: features::layout(
+                        &features::tree(&chapters, Some(&entry.stem), &suffix, lang.nav_features),
+                        lang.contents,
+                        &article,
                     ),
-                    translations: LANGUAGES
-                        .iter()
-                        .map(|other| {
-                            (
-                                other.code,
-                                format!("help/{name}{}.html", suffix_of(other.code)),
-                            )
-                        })
-                        .collect(),
+                    translations: translations(&entry.stem),
+                    wide: true,
                 },
             )?;
             pages += 1;
+        }
+
+        // Where the help used to be: every old address still lands on its page.
+        write(
+            out,
+            &format!("help/index{suffix}.html"),
+            &features::redirect(lang.code, &format!("../features/index{suffix}.html")),
+        )?;
+        for (file, _) in HELP_PAGES {
+            let name = file.trim_end_matches(".md");
+            write(
+                out,
+                &format!("help/{name}{suffix}.html"),
+                &features::redirect(lang.code, &format!("../features/{name}{suffix}.html")),
+            )?;
         }
     }
 
@@ -284,7 +436,7 @@ fn landing(lang: &Text) -> String {
     body.push_str(&format!(
         "<div class=\"buttons\">\
          <a href=\"{}/releases/latest\">{}</a>\
-         <a href=\"features{suffix}.html\">{}</a>\
+         <a href=\"features/index{suffix}.html\">{}</a>\
          <a href=\"{}\">{}</a>\
          </div>\n",
         md::REPO,
@@ -397,9 +549,9 @@ fn document_in(
     body
 }
 
-/// The pictures that go into the help chapters on the site: which page, under which of its
-/// `#` chapters (counted from 0, so a translation with the same chapters gets the same
-/// pictures), the picture, and the key it shows, which is the caption in every language.
+/// The pictures that go into the features on the site: which help chapter, which of its `#`
+/// sections (counted from 0, so a translation with the same sections gets the same pictures),
+/// the picture, and the key it shows, which is the caption in every language.
 ///
 /// Only on the site. Inside the program `F1` is the same text drawn in the terminal, and a
 /// picture of the terminal there would be a picture of the screen one is already looking at.
@@ -407,49 +559,42 @@ const HELP_SHOTS: &[(&str, usize, &str, &str)] = &[
     ("panels.md", 0, "panels.svg", "Ctrl+1…0"),
     ("panels.md", 0, "drives.svg", "Alt+F1"),
     ("panels.md", 1, "branch.svg", "Ctrl+Alt+B"),
+    ("panels.md", 1, "brief.svg", "Ctrl+1"),
+    ("panels.md", 1, "sort.svg", "Ctrl+F12"),
+    ("panels.md", 2, "quickview.svg", "Ctrl+Q"),
+    ("panels.md", 2, "info.svg", "Ctrl+L"),
+    ("panels.md", 4, "tabs.svg", "Ctrl+Alt+T"),
+    ("panels.md", 11, "copy.svg", "F5"),
     ("files.md", 0, "menu.svg", "F9"),
+    ("files.md", 0, "copy.svg", "F5"),
     ("files.md", 4, "split.svg", ".001 · .002 · .crc"),
+    ("files.md", 5, "delete.svg", "F8"),
     ("files.md", 8, "usage.svg", "Alt+Shift+F3 · Tab"),
+    ("files.md", 10, "find.svg", "Alt+F7"),
+    ("files.md", 11, "archive.svg", "Enter · .zip"),
     ("files.md", 14, "git.svg", "Alt+F1 · Git"),
+    ("files.md", 17, "attributes.svg", "Ctrl+A"),
     ("viewer.md", 0, "viewer.svg", "F3"),
+    ("viewer.md", 0, "search.svg", "F7"),
+    ("viewer.md", 1, "markdown.svg", "F3 · .md"),
+    ("viewer.md", 2, "playlist.svg", "F3 · .m3u"),
     ("viewer.md", 4, "picture.svg", "F3 · BMP"),
+    ("viewer.md", 7, "codepages.svg", "Shift+F8"),
+    ("viewer.md", 8, "qr.svg", "Ctrl+Alt+Q"),
+    ("viewer.md", 9, "table.svg", "F3 · .csv"),
     ("viewer.md", 10, "hex.svg", "F4"),
     ("viewer.md", 10, "disasm.svg", "F5"),
     ("viewer.md", 11, "diff.svg", "Ctrl+Shift+D"),
     ("viewer.md", 11, "compare.svg", "Ctrl+Shift+D · hex"),
     ("config.md", 1, "ai.svg", "Alt+F1 · AI"),
     ("editor.md", 0, "editor.svg", "F4"),
-    ("editor.md", 2, "hexedit.svg", "F4 · hex"),
+    ("editor.md", 0, "editor-search.svg", "F7"),
+    ("editor.md", 6, "hexedit.svg", "F4 · hex"),
+    ("editor.md", 16, "editor-tools.svg", "Alt+F9"),
+    ("editor.md", 17, "editor-qr.svg", "Ctrl+Alt+Q"),
     ("network.md", 0, "s3.svg", "s3://"),
     ("about.md", 0, "help.svg", "F1"),
 ];
-
-/// `html` with the pictures of `file` put after the headings of their chapters.
-fn with_shots(file: &str, html: &str, depth: usize) -> String {
-    let up = "../".repeat(depth);
-    let mut out = String::with_capacity(html.len() + 512);
-    // The first heading is the page's own title, put there by `document_in`; the chapters
-    // are the ones after it.
-    let mut chapter: Option<usize> = None;
-    let mut rest = html;
-    while let Some(at) = rest.find("</h1>") {
-        let end = at + "</h1>".len();
-        out.push_str(&rest[..end]);
-        for (_, _, shot, caption) in HELP_SHOTS
-            .iter()
-            .filter(|(page, n, _, _)| *page == file && Some(*n) == chapter)
-        {
-            out.push_str(&format!(
-                "\n<figure class=\"shot\"><img src=\"{up}docs/shots/{shot}\" alt=\"{caption}\" \
-                 loading=\"lazy\"><figcaption>{caption}</figcaption></figure>"
-            ));
-        }
-        chapter = Some(chapter.map_or(0, |n| n + 1));
-        rest = &rest[end..];
-    }
-    out.push_str(rest);
-    out
-}
 
 /// A help chapter's source for one language: the translation if the repository has one, the
 /// English otherwise — and whether what came back is the English.
@@ -914,19 +1059,20 @@ mod tests {
         // Every help page the program shows is a page here, in every language.
         for lang in LANGUAGES {
             let suffix = suffix_of(lang.code);
-            assert!(
-                out.join(format!("help/index{suffix}.html")).is_file(),
-                "help/index{suffix}.html is missing"
-            );
+            let mut wanted = vec![
+                format!("features/index{suffix}.html"),
+                format!("features/viewer-markdown{suffix}.html"),
+                format!("help/index{suffix}.html"),
+            ];
             for (file, _) in HELP_PAGES {
                 let name = file.trim_end_matches(".md");
-                assert!(
-                    out.join(format!("help/{name}{suffix}.html")).is_file(),
-                    "help/{name}{suffix}.html is missing"
-                );
+                wanted.push(format!("features/{name}{suffix}.html"));
+                wanted.push(format!("help/{name}{suffix}.html"));
+            }
+            for page in wanted {
+                assert!(out.join(&page).is_file(), "{page} is missing");
             }
         }
-        // And the pictures came with it.
         assert!(out.join("docs/shots/panels.svg").is_file());
         assert!(out.join("assets/logo.svg").is_file());
     }
@@ -939,16 +1085,21 @@ mod tests {
     #[test]
     fn the_help_chapters_show_the_screens_they_describe() {
         let (_dir, out) = built();
-        let viewer = page_text(&out, "help/viewer.html");
-        let binaries = viewer.find("Binaries").expect("the chapter");
-        let disasm = viewer.find("docs/shots/disasm.svg").expect("the picture");
-        assert!(disasm > binaries, "the picture is under its chapter");
+        let binaries = page_text(&out, "features/viewer-binaries.html");
+        assert!(binaries.contains("<h1>Binaries</h1>"), "{binaries}");
+        assert!(binaries.contains("docs/shots/disasm.svg"), "{binaries}");
+        let viewer = page_text(&out, "features/viewer.html");
         assert!(
             viewer.contains(r#"src="../docs/shots/viewer.svg""#),
             "{viewer}"
         );
-        let italian = page_text(&out, "help/viewer.it.html");
+        assert!(
+            !viewer.contains("disasm.svg\" alt"),
+            "only under its own section"
+        );
+        let italian = page_text(&out, "features/viewer-binaries.it.html");
         assert!(italian.contains("docs/shots/disasm.svg"), "{italian}");
+        assert!(italian.contains("<h1>I binari</h1>"), "{italian}");
         for (_, _, shot, _) in HELP_SHOTS {
             assert!(
                 default_repo().join("docs/shots").join(shot).is_file(),
@@ -961,16 +1112,16 @@ mod tests {
     fn the_help_has_an_index_per_language_that_says_which_chapters_are_still_english() {
         let (_dir, out) = built();
 
-        let italian = page_text(&out, "help/index.it.html");
+        let italian = page_text(&out, "features/index.it.html");
         // The chapters are named in Italian, and the links are the Italian pages.
         assert!(italian.contains("I pannelli"), "{italian}");
         assert!(italian.contains("panels.it.html"), "{italian}");
         // The navigation of an Italian page goes to the Italian index, not the English one.
         let landing = page_text(&out, "index.it.html");
-        assert!(landing.contains("help/index.it.html"), "{landing}");
+        assert!(landing.contains("features/index.it.html"), "{landing}");
 
         // A chapter with no translation yet is the English one, and says so in Italian.
-        let chapter = page_text(&out, "help/panels.it.html");
+        let chapter = page_text(&out, "features/panels.it.html");
         assert!(chapter.contains("I pannelli"), "{chapter}");
         let note = crate::text::LANGUAGES
             .iter()
@@ -986,8 +1137,59 @@ mod tests {
         }
 
         // English says nothing of the sort, because there is nothing to say.
-        let english = page_text(&out, "help/panels.html");
+        let english = page_text(&out, "features/panels.html");
         assert!(!english.contains(note), "{english}");
+    }
+
+    /// The complaint this answers: a section picked from the help had to be left for the
+    /// index again to reach the next one. Every page of the features has the whole tree beside
+    /// it, its own chapter open and itself marked, and the pages before and after at its foot.
+    #[test]
+    fn every_feature_page_has_the_tree_and_the_way_to_the_next_one() {
+        let (_dir, out) = built();
+        let page = page_text(&out, "features/viewer-markdown.html");
+        assert!(
+            page.contains("<aside class=\"side\"><nav class=\"tree\">"),
+            "{page}"
+        );
+        assert!(
+            page.contains("<details open><summary><a href=\"viewer.html\">Viewer</a>"),
+            "its chapter is open: {page}"
+        );
+        assert!(
+            page.contains("<a href=\"viewer-markdown.html\" class=\"here\">Markdown</a>"),
+            "{page}"
+        );
+        assert!(
+            page.contains("<details><summary><a href=\"panels.html\">Panels</a>"),
+            "the others are there, closed: {page}"
+        );
+        assert!(page.contains("rel=\"prev\" href=\"viewer.html\""), "{page}");
+        assert!(page.contains("rel=\"next\" href=\"viewer-"), "{page}");
+        assert!(
+            page.contains("<details class=\"toc\"><summary>Contents</summary>"),
+            "{page}"
+        );
+
+        // The walk starts at the index and goes from one chapter into the next.
+        let first = page_text(&out, "features/panels.html");
+        assert!(
+            first.contains("rel=\"prev\" href=\"index.html\""),
+            "{first}"
+        );
+        let italian = page_text(&out, "features/index.it.html");
+        assert!(
+            italian.contains("rel=\"next\" href=\"panels.it.html\""),
+            "{italian}"
+        );
+        assert!(italian.contains("Successivo"), "{italian}");
+
+        // And the old addresses still lead somewhere.
+        let old = page_text(&out, "help/viewer.it.html");
+        assert!(old.contains("url=../features/viewer.it.html"), "{old}");
+        let old = page_text(&out, "features.html");
+        assert!(old.contains("url=features/index.html"), "{old}");
+        assert!(!old.contains("<script"), "{old}");
     }
 
     #[test]
@@ -1008,7 +1210,7 @@ mod tests {
     #[test]
     fn a_page_built_from_a_document_carries_the_document_and_says_it_is_english() {
         let (_dir, out) = built();
-        let features = page_text(&out, "features.html");
+        let features = page_text(&out, "features/index.html");
         // From the README's own section, not written a second time.
         assert!(
             features.contains("<strong>File operations</strong>"),
@@ -1019,7 +1221,7 @@ mod tests {
             "English needs no note"
         );
 
-        let french = page_text(&out, "features.fr.html");
+        let french = page_text(&out, "features/index.fr.html");
         assert!(french.contains("est en anglais"), "{french}");
         assert!(
             french.contains("<strong>File operations</strong>"),
@@ -1074,7 +1276,7 @@ mod tests {
             !out.join("download.html").exists() && !out.join("download.it.html").exists(),
             "the download page is gone"
         );
-        for page in ["index.html", "index.it.html", "help/files.it.html"] {
+        for page in ["index.html", "index.it.html", "features/files.it.html"] {
             let text = page_text(&out, page);
             assert!(
                 text.contains(&format!("{}/releases/latest", md::REPO)),
@@ -1105,7 +1307,7 @@ mod tests {
     fn a_link_between_documents_lands_on_this_sites_own_page() {
         let (_dir, out) = built();
         // The help index reaches every chapter with a link that stays on the site.
-        let index = page_text(&out, "help/index.html");
+        let index = page_text(&out, "features/index.html");
         let targets = hrefs(&index);
         for (page, _) in HELP_PAGES {
             let file = page.replace(".md", ".html");
@@ -1215,7 +1417,8 @@ mod tests {
         for path in [
             "index.html",
             "index.it.html",
-            "help/files.html",
+            "features/files.html",
+            "features/viewer-binaries.it.html",
             "changelog.html",
             "commanders.it.html",
         ] {

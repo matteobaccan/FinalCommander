@@ -499,7 +499,7 @@ crates/fcmd-site     the generator for the project's site: the repository's own 
 The last one is not part of the program — `fcmd` does not link it, and a release does not
 build it. It reads this file, the changelog, the commander survey, the help chapters in
 `docs/help/` and the screenshots in `docs/shots/`, and writes the static site published at
-<https://matteobaccan.github.io/FinalCommander/> — ninety-odd pages, no framework, no fonts or
+<https://matteobaccan.github.io/FinalCommander/> — several hundred pages, no framework, no fonts or
 scripts fetched from anywhere, in seven of the languages the interface speaks. `cargo run -p
 fcmd-site -- --out site` writes it locally, and the workflow builds it on every push and keeps
 it as the run's artifact. A push never publishes it: the site goes up with each release,

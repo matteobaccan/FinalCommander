@@ -20,6 +20,8 @@ pub struct Page<'a> {
     /// The same page in the other languages, as `(code, path)`. Empty for a page that exists
     /// only in English — the switcher then takes the reader to that language's home instead.
     pub translations: Vec<(&'static str, String)>,
+    /// A page with the tree of the features beside it, which needs the room.
+    pub wide: bool,
 }
 
 impl Page<'_> {
@@ -35,9 +37,8 @@ impl Page<'_> {
         // No "home": the wordmark at the left of the bar is the way home, as on most sites, and
         // a link that repeats it only pushes the others along.
         let nav = [
-            (lang.nav_features, format!("features{suffix}.html")),
+            (lang.nav_features, format!("features/index{suffix}.html")),
             (lang.nav_replaces, format!("replaces{suffix}.html")),
-            (lang.nav_help, format!("help/index{suffix}.html")),
             (lang.nav_commanders, format!("commanders{suffix}.html")),
             (lang.nav_changelog, format!("changelog{suffix}.html")),
             // Out of the site and into the releases: that page is always the latest build,
@@ -51,7 +52,9 @@ impl Page<'_> {
         ];
         let mut links = String::new();
         for (label, target) in nav {
-            let current = target == self.path;
+            // Every page of the features is under the one link.
+            let current = target == self.path
+                || (target.starts_with("features/") && self.path.starts_with("features/"));
             // A link that leaves the site is absolute and must not be climbed out of.
             let prefix = if target.contains("://") {
                 ""
@@ -110,7 +113,7 @@ impl Page<'_> {
 <label for="burger" class="burger-label"><span></span><span></span><span></span></label>
 <nav>{links}</nav>
 </header>
-<main>
+<main{main_class}>
 {body}
 </main>
 <footer>
@@ -131,6 +134,7 @@ impl Page<'_> {
             repo = crate::md::REPO,
             source = escape(lang.nav_source),
             menu = escape(lang.nav_menu),
+            main_class = if self.wide { " class=\"wide\"" } else { "" },
         )
     }
 }
@@ -308,6 +312,39 @@ figure.shot figcaption { color: var(--dim); font-size: 0.9rem; margin-top: 0.3re
 }
 .buttons a:hover, .buttons a:focus { background: var(--accent); color: var(--bg); }
 .pages { columns: 2 16rem; gap: 1.5rem; }
+/* The features: the tree beside the text on a wide screen, folded into a box above it on a
+   narrow one. Both are the same list; which one shows is the stylesheet's choice. */
+main.wide { max-width: 80rem; }
+.docs { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2.5rem; }
+.docs article { min-width: 0; max-width: 56rem; }
+.side .tree { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; padding-right: 0.5rem; }
+nav.tree { display: block; font-size: 0.92rem; line-height: 1.45; }
+.tree a { color: var(--dim); text-decoration: none; display: block; padding: 0.15rem 0; }
+.tree a:hover, .tree a:focus { color: var(--accent); }
+.tree a.here { border-bottom: none; color: var(--fg); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 0.5rem; margin-left: -0.75rem; }
+.tree a.top { font-weight: 700; color: var(--fg); margin: 1.5rem 0 0.5rem; }
+.tree details { margin: 0.15rem 0; }
+.tree summary { cursor: pointer; color: var(--fg); }
+.tree summary a { display: inline; color: var(--fg); font-weight: 600; }
+.tree ul { list-style: none; margin: 0.2rem 0 0.6rem; padding-left: 0.9rem; border-left: 1px solid var(--frame); }
+.toc { display: none; }
+.crumbs { margin: 1.5rem 0 0; font-size: 0.9rem; }
+.crumbs a { color: var(--dim); }
+.lead { color: var(--accent); font-size: 1.05rem; margin-top: 0; }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--frame); }
+.pager a { display: flex; flex-direction: column; text-decoration: none; max-width: 48%; }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager small { color: var(--dim); }
+.chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
+.chapter h2 { margin-top: 1rem; }
+.chapter img { display: block; width: 100%; border: 1px solid var(--frame); margin-bottom: 0.5rem; }
+.chapter ul { margin: 0; padding-left: 1.1rem; font-size: 0.95rem; }
+@media (max-width: 60rem) {
+  .docs { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .side { display: none; }
+  .toc { display: block; border: 1px solid var(--frame); border-radius: 6px; padding: 0.5rem 0.9rem; margin: 1rem 0; }
+  .toc summary { cursor: pointer; font-weight: 600; }
+}
 footer {
   border-top: 1px solid var(--frame);
   padding: 1.25rem;
@@ -334,6 +371,7 @@ mod tests {
                 .expect("the language"),
             body: "<p>body</p>".to_string(),
             translations: Vec::new(),
+            wide: false,
         }
     }
 
@@ -473,8 +511,11 @@ mod tests {
 
     #[test]
     fn the_current_page_is_marked_in_the_navigation() {
-        let html = page("features.html", "en").render();
-        assert!(html.contains(r#"class="here">What works<"#), "{html}");
+        let html = page("features/index.html", "en").render();
+        assert!(html.contains(r#"class="here">Features<"#), "{html}");
+        // And a section of the features marks the same link.
+        let html = page("features/viewer-markdown.html", "en").render();
+        assert!(html.contains(r#"class="here">Features<"#), "{html}");
     }
 
     #[test]
