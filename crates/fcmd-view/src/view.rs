@@ -1100,16 +1100,19 @@ impl Viewer {
 
     pub fn next_codepage(&mut self) {
         self.codepage = self.codepage.next();
+        self.recoded();
     }
 
     /// `F8`: the next code page among the ones the user has marked (SPEC 05 §1.12).
     pub fn next_codepage_in(&mut self, among: &[Codepage]) {
         self.codepage = self.codepage.next_in(among);
+        self.recoded();
     }
 
     pub fn set_codepage(&mut self, codepage: Codepage) {
         self.codepage = codepage;
         self.codepage_label = None;
+        self.recoded();
     }
 
     /// The same, with the name the user gave this page: the status line says what the list
@@ -1117,6 +1120,18 @@ impl Viewer {
     pub fn set_codepage_named(&mut self, codepage: Codepage, label: String) {
         self.codepage = codepage;
         self.codepage_label = Some(label).filter(|l| l != codepage.name());
+        self.recoded();
+    }
+
+    /// The code page changed: what was decoded with the old one is decoded again. The plain
+    /// text is decoded as it is drawn, so it follows by itself; the Markdown layout and a
+    /// CSV's table are kept between frames and would go on showing the old letters. A dBase
+    /// table reads its fields in its own page, a record at a time, and is left alone.
+    fn recoded(&mut self) {
+        self.markdown = None;
+        if !crate::table::dbase_name(&self.path.display_name()) {
+            self.table = None;
+        }
     }
 
     /// Widen or narrow the dump by one step, within what the window can draw.
@@ -4563,6 +4578,24 @@ mod tests {
         let huge = "a,b\n".to_string() + &"1,2\n".repeat((TABLE_LIMIT as usize / 4) + 1);
         let mut v = table_viewer("huge.csv", &huge);
         assert!(!v.reads_table(), "a file over the limit opens as text");
+    }
+
+    #[test]
+    fn a_new_code_page_lays_the_markdown_out_again() {
+        // "café" in Windows-1252: read as UTF-8 the é is not a letter.
+        let mut v = Viewer::new(
+            Box::new(BytesSource::new(b"# caf\xe9\n".to_vec())),
+            VPath::local("/tmp/read.md"),
+        );
+        assert!(v.as_markdown());
+        v.set_codepage(Codepage::Utf8);
+        assert_ne!(texts(&mut v, 40, 1), vec!["café"]);
+        v.set_codepage(Codepage::Cp1252);
+        assert_eq!(
+            texts(&mut v, 40, 1),
+            vec!["café"],
+            "F8 changed nothing on the screen"
+        );
     }
 
     #[test]

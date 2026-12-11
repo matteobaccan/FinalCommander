@@ -63,6 +63,12 @@ Notable changes, newest first. The format follows
   were, those still there. Going from inside the archive to another directory forgets them,
   and any other change of directory starts with nothing selected, as before.
 
+### Fixed
+
+- `F8` in the viewer's Markdown layout changed the code page on the status line and left the
+  text as it was: the laid-out page was kept from before and not decoded again, where the
+  plain text, decoded as it is drawn, followed at once. A CSV's table had the same fault.
+
 ## [0.51.1] — 2026-12-11
 
 Brought forward the day after, to be used at once: on Windows a command line with quotes
