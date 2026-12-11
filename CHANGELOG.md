@@ -6,6 +6,15 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.52.0] — 2026-12-11
+
+Brought forward from the Wednesday release. `F1` is organised the way FAR's help is — the
+whole screen, a page per topic, a tree of contents, back and on — and the site's help became
+its *Features* section along the same lines, with nineteen more pictures. On Windows the event
+log is a panel; disc images (`.iso`, Nero `.nrg`, CloneCD `.img`) are read as folders by the
+program itself; the selection survives a visit to an archive; and `F8` in the Markdown layout
+decodes the page again.
+
 ### Added
 
 - **The Windows event log is a panel** (`Alt+F1` → *Event log*, on Windows only). It opens
@@ -52,7 +61,7 @@ Notable changes, newest first. The format follows
   one long page for the chapter, a tree of every chapter and part beside the text — folded
   into a list at the top on a narrow screen — and a way to the previous and the next part at
   the foot of each, so reading on does not mean going back to the index. The old help
-  addresses lead to the new pages. Twenty more pictures, drawn by the renderer like the rest,
+  addresses lead to the new pages. Nineteen more pictures, drawn by the renderer like the rest,
   show the dialogs and views where they are described: copy, delete, find, sort, attributes,
   the brief view, quick view, information panel, tabs, an archive, Markdown, a playlist, a
   table, a QR code, the code pages, the viewer's and the editor's search, the editor's list of
@@ -62,6 +71,8 @@ Notable changes, newest first. The format follows
   read as a folder — in that directory: entering it and coming back out finds them as they
   were, those still there. Going from inside the archive to another directory forgets them,
   and any other change of directory starts with nothing selected, as before.
+
+- Dependencies: `rusqlite` 0.44.
 
 ### Fixed
 

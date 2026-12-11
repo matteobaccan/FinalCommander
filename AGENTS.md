@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.51.1 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.52.0 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.0 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,12 +208,13 @@ says where things stand.
 
 What the last few were about, newest first:
 
-- **Unreleased, on the branch** — `F1` rebuilt the way FAR's help is (the whole screen, a
-  topic per page, a tree of contents, `Backspace` back, `Ctrl+PgDn` on); the site's help
-  became *Features*, a page per topic with a tree and twenty more pictures; the Windows
-  event log as a panel; `.iso`, `.nrg` and CloneCD `.img` read in process
-  (`fcmd-arc/src/iso.rs`); the selection kept across a visit to an archive. The delta with
-  the other commanders was read again on 11 December: `docs/02-features.md` §12, last part.
+- **0.52.0** — brought forward (11 December): `F1` rebuilt the way FAR's help is (the
+  whole screen, a topic per page, a tree of contents, `Backspace` back, `Ctrl+PgDn` on); the
+  site's help became *Features*, a page per topic with a tree and nineteen more pictures;
+  the Windows event log as a panel (`evpanel.rs`, through `wevtutil`); `.iso`, `.nrg` and
+  CloneCD `.img` read in process (`fcmd-arc/src/iso.rs`); the selection kept across a visit
+  to an archive; `F8` in the Markdown layout decodes again. The delta with the other
+  commanders was read again: `docs/02-features.md` §12, last part.
 - **0.51.1** — brought forward the day after: `cmd` given its line raw (`/S /C "line"`
   through `raw_arg`), since Windows' backslashes before inner quotes broke `start "" …`
   and any quoted name.
