@@ -231,7 +231,7 @@ Perché ognuno è un programma a parte e non è dentro fcmd:
 | `javap`, `ilspycmd`, `python3`, `wasm2wat`, `objdump`, `retdec-decompiler` | `Shift+F6` nel visualizzatore, tramite le regole `[[decompile]]` | ognuno è il lavoro di uno specialista per un tipo di codice; fcmd disassembla da sé il codice macchina e lascia a loro la decompilazione |
 | `ffmpeg` | i fotogrammi di un video nel visualizzatore e nella vista rapida (`F3`, `Ctrl+Q`), e la sua riproduzione senza audio | i codec video sono coperti da brevetti, le librerie che li decodificano sono LGPL o GPL e non c'è ancora un decoder pronto in Rust puro; senza, un video si apre come i suoi byte e `Shift+F11` ne legge comunque il contenitore |
 | `xdg-open` / `open` | aprire un link nel browser | quale browser è una scelta del desktop, non di fcmd |
-| `journalctl` / `log` / `wevtutil` | *Comandi → Log di sistema* | ogni sistema ha un solo strumento che conosce il suo log |
+| `journalctl` / `log` / `wevtutil` | *Comandi → Log di sistema*; su Windows anche il pannello del registro eventi | ogni sistema ha un solo strumento che conosce il suo log |
 | `systemctl` / `launchctl` | il pannello dei servizi | solo il gestore dei servizi può avviare e fermare un servizio |
 | `plocate` o `locate` / `mdfind` / `es` | l'indice che `Alt+F7` può interrogare invece di scorrere il disco (*Trovare le cose*) | l'elenco dei file di un disco è il sistema a tenerlo aggiornato; un secondo elenco nostro sarebbe un secondo servizio da far girare. Mai necessario: senza, la ricerca scorre il disco |
 

@@ -1114,6 +1114,40 @@ is reported as needing administrator or root, as for the services.
 rows, with a backup written before every change — is specified beside the other tools, in
 SPEC 06 §17.
 
+**Event log (Windows only).** The system's event logs as a panel, offered in the change-drive
+dialog only where there is an event log. The logs are folders and the events are rows, in a
+list panel re-listed at every step, as the registry is — the rows are not files, and the
+keys that copy, move and delete files are not handed them. The top is the four logs every
+Windows has, in the order Application, System, Security, Setup, and one folder, *Other
+logs*, for the several hundred a component each keeps: listed flat they would bury the
+four. Inside a log are its 500 most recent events, newest first — the panel's sort is put
+aside, as for a git log, because the order is the content — each row saying when (in local
+time, and it is the row's date as well), the level in one word, the provider, the event's
+number and the first line of its message; an event the system has no message for is told by
+the values it carries. Critical and error rows are drawn in the theme's colour for what is
+broken. `Enter` goes into a log, `..` comes out onto the row come out of, `Ctrl+\` is the
+top, and where the panel is is its title. `F3` or `Enter` on an event opens the viewer on
+the whole of it as text: the log, source, number, level, time (local and as the log wrote
+it), record, task, opcode, keywords, user, computer, process and thread — those the event
+has — then the message, then the values of its `EventData` or `UserData`. `F5` writes that
+text for the selected events, or the one under the cursor, into the other panel's folder
+when that is a directory on this machine, one file each named `<log>-<record>.txt`, a taken
+name getting a number after it. `Ctrl+R` asks again. `F4`, `F6` and `F8` say the rows are
+not files: clearing a log is not offered.
+
+The logs are asked through `wevtutil`, as a program — `wevtutil el` for the names and
+`wevtutil qe <log> /rd:true /c:500 /f:RenderedXml /uni:true` for the events, which is each
+event's XML followed by a `RenderingInfo` element holding the message the system put
+together. The XML is read by a few dozen lines of our own, which are the same on every
+system and tested on all of them; no crate and no `unsafe` are added for it. The output is
+asked for in Unicode and read as UTF-16 or UTF-8, whichever it turns out to be. A log's
+name goes to the tool as an argument of its own, and one that starts like an option is
+refused first. Both questions go through a worker, because rendering five hundred events
+takes the tool a moment and the panels must keep answering. A refusal is told by the
+tool's exit code before its words, which are in the system's language: *access is denied*
+(5) — the Security log without administrator rights — is a sentence on the status line
+that names the log, and the panel stays where it was; nothing here asks for elevation.
+
 **Service list (§7d).** What the machine runs in the background, as a panel: the name, the
 state in one word, when it starts — *automatic*, *manual* or *disabled* — and what the service
 says about itself. `F3` is its card, `F4` is a choice of when it starts with the one in force

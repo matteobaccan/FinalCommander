@@ -8,6 +8,18 @@ Notable changes, newest first. The format follows
 
 ### Added
 
+- **The Windows event log is a panel** (`Alt+F1` → *Event log*, on Windows only). It opens
+  on the four logs every Windows has — Application, System, Security, Setup — and a folder
+  *Other logs* with every other one, by name. `Enter` on a log lists its 500 most recent
+  events, newest first: when, the level, the source, the event's number and the first line
+  of its message, with errors in the colour of what is broken. `F3` or `Enter` on an event
+  shows it whole in the viewer — every field, the full message, the values it carries — and
+  `F5` writes the selected events, or the one under the cursor, as text files into the
+  other panel's folder. `Ctrl+R` asks the log again. Nothing clears a log: `F8` says so.
+  The logs are read through `wevtutil`, off the interface's thread; a log this user may
+  not read — Security, without administrator rights — says *Access denied* on the status
+  line and leaves the panel where it was. The idea is Total Commander's *Events NT* plugin.
+
 - **Disc images as folders, read here**: `Enter` on an `.iso` or a Nero `.nrg` goes into it,
   and so does `Enter` on an `.img` (CloneCD) or a `.bin` when its bytes say it is a compact
   disc — an `.img` of a floppy or a memory stick is left alone, opened as it was before.

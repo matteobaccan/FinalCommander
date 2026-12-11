@@ -1608,6 +1608,14 @@ fn interactive(mut app: App, printwd: Option<&Path>) -> Result<()> {
                         });
                     });
                 }
+                Request::EventLog { side, ask } => {
+                    let tx = tx.clone();
+                    // Off the loop: the system's tool renders every event it is asked for.
+                    runtime.spawn_blocking(move || {
+                        let done = app::eventlog_perform(ask);
+                        let _ = tx.send(Event::LogAnswered { side, done });
+                    });
+                }
                 Request::ServiceControl { side, id, action } => {
                     let tx = tx.clone();
                     // Off the loop: a service manager takes seconds over a restart, and the
@@ -8131,6 +8139,10 @@ dir_attr = "D"
                         on,
                         result,
                     });
+                }
+                Request::EventLog { side, ask } => {
+                    let done = app::eventlog_perform(ask);
+                    app.handle_event(Event::LogAnswered { side, done });
                 }
                 Request::ServiceControl { side, id, action } => {
                     let result = fcmd_platform::control(&id, action);

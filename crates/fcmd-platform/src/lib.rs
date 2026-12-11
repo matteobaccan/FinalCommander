@@ -13,6 +13,7 @@
 
 pub mod copy;
 pub mod device;
+pub mod eventlog;
 mod mount;
 pub mod process;
 mod programs;
@@ -33,6 +34,7 @@ pub mod xattr;
 
 pub use copy::{have_system_copy, system_copy};
 pub use device::{geometry, is_device_path, Geometry};
+pub use eventlog::{EventLevel, EventLogError, LogEvent};
 pub use mount::{max_file_size, mount_of, Mount};
 pub use process::{details, kill, processes, Details, Process};
 pub use programs::{programs, Program};

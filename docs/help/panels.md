@@ -81,6 +81,19 @@ Under a rule, on `Ctrl+1` to `Ctrl+9`, are the things that are not filesystems:
   A key you may not write (`HKEY_LOCAL_MACHINE` without elevation) says *Access denied*.
   `Enter` on a `.reg` file in an ordinary panel asks, saying what the file would write and
   delete, and imports it after backing up every key it touches;
+* the **event log**, on Windows only: the logs are folders and the events are rows. The
+  list opens on the four logs every Windows has — Application, System, Security, Setup —
+  and a folder *Other logs* that holds every other one, by name. `Enter` on a log lists its
+  500 most recent events, newest first: when it happened, the level (critical, error,
+  warning, information, verbose), the source, the event's number and the first line of its
+  message; errors are drawn in the colour of a broken link. `..` and `Ctrl+PgUp` come out,
+  `Ctrl+\` is the four logs and the frame's title is the log. `F3` (or `Enter`) on an event
+  shows it whole in the viewer: every field, the full message and the values the event
+  carries. `F5` writes the selected events, or the one under the cursor, as text files into
+  the other panel's folder — `System-48211.txt`, the log and the record — and never over a
+  file that is there. `Ctrl+R` reads the log again. Nothing here clears a log or writes to
+  one, and `F8` says so. The logs are read with the system's own `wevtutil`; one you may not
+  read — *Security* wants an elevated session — says *Access denied* on the status line;
 * the **sockets**, listening or connected, with the address at each end and the process
   holding it, where `F3` is that process's card;
 * the **programs installed** on the machine, with their version and publisher: `F3` is the

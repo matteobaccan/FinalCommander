@@ -33,6 +33,11 @@ pub use dbfedit::{perform as dbf_perform, DbfAsk, DbfDone, DbfFailed, DbfStep};
 mod regpanel;
 #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
 pub use regpanel::{perform as registry_perform, RegAsk, RegDone};
+// The Windows event log as a panel (SPEC 02 §14). Built everywhere, so that what it does
+// with an answer is tested everywhere; offered only where there is an event log.
+#[path = "evpanel.rs"]
+mod evpanel;
+pub use evpanel::{perform as eventlog_perform, EvAsk, EvDone};
 
 /// How long a kept PowerShell has to reach its first marked prompt before it is given up on
 /// for the session. PowerShell starts slowly — a second or two, more with a profile — so this
@@ -243,6 +248,12 @@ pub enum Request {
         side: usize,
         item: Box<fcmd_platform::Startup>,
         on: Option<bool>,
+    },
+    /// Ask the Windows event log for its logs or for the events of one, or write events
+    /// out as text (SPEC 02 §14). A worker's job: `wevtutil` takes its time over a log.
+    EventLog {
+        side: usize,
+        ask: EvAsk,
     },
     /// Change the registry, or write or read a `.reg` file (SPEC 06 §17): the backup and
     /// the change are a worker's job, as every write to a disk is.
@@ -1323,6 +1334,11 @@ pub enum Event {
         id: String,
         action: fcmd_platform::ServiceAction,
         result: Result<(), fcmd_platform::ServiceError>,
+    },
+    /// What the Windows event log answered, for the panel that asked (SPEC 02 §14).
+    LogAnswered {
+        side: usize,
+        done: EvDone,
     },
     /// What a piece of work on the registry came to (SPEC 06 §17).
     #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
@@ -3667,6 +3683,8 @@ pub struct App {
     /// The registry the registry panel lists, and the dialog it has open (SPEC 06 §17).
     #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
     reg: regpanel::RegSession,
+    /// The event log as the event-log panel last read it (SPEC 02 §14).
+    ev: evpanel::EvSession,
     /// The editor, parked while one of its prompts or confirmations is open.
     editor_parked: Option<Box<Editor>>,
     /// The menu bar was opened over a screen — `F9` in the editor — which is parked until the
@@ -4213,6 +4231,7 @@ impl App {
             dbf: Default::default(),
             #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
             reg: Default::default(),
+            ev: Default::default(),
             editor_parked: None,
             screen_under_menu: false,
             replace_naming: None,
@@ -4710,6 +4729,7 @@ impl App {
             Event::Dbf { table, result } => self.dbf_done(table, result),
             #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
             Event::Registry(done) => self.reg_done(done),
+            Event::LogAnswered { side, done } => self.ev_done(side, done),
             Event::StripDone {
                 done,
                 removed,
@@ -12369,6 +12389,7 @@ impl App {
                 ("drive-services", ":services"),
                 ("drive-startup", ":startup"),
                 ("drive-registry", ":registry"),
+                ("drive-events", evpanel::ORIGIN),
                 ("drive-tools", ":tools"),
                 ("drive-ai", ":ai"),
                 ("drive-temp", ":temp"),
@@ -12379,6 +12400,10 @@ impl App {
                 }
                 // The registry is Windows' own: the row is there only where it is.
                 if value == ":registry" && !self.registry_here() {
+                    continue;
+                }
+                // And so is the event log.
+                if value == evpanel::ORIGIN && !self.events_here() {
                     continue;
                 }
                 // Where the system keeps its wastebasket to itself the row says so, rather
@@ -13086,6 +13111,9 @@ impl App {
             Command::PanelReread if self.panel().temp_origin() == Some(regpanel::ORIGIN) => {
                 self.reg_reread(None)
             }
+            Command::PanelReread if self.panel().temp_origin() == Some(evpanel::ORIGIN) => {
+                self.ev_reread()
+            }
             Command::PanelReread => {
                 let a = self.active;
                 if !self.reconnect_panel(a) {
@@ -13372,6 +13400,17 @@ impl App {
             #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
             Command::NavRoot if self.panel().temp_origin() == Some(regpanel::ORIGIN) => {
                 self.reg_roots()
+            }
+            // In the event log a log is somewhere to go and an event something to read,
+            // and the way up is the panel's own for the same reason as in the registry.
+            Command::NavEnter if self.panel().temp_origin() == Some(evpanel::ORIGIN) => {
+                self.ev_enter()
+            }
+            Command::NavParent if self.panel().temp_origin() == Some(evpanel::ORIGIN) => {
+                self.ev_up()
+            }
+            Command::NavRoot if self.panel().temp_origin() == Some(evpanel::ORIGIN) => {
+                self.ev_top()
             }
             Command::NavEnter => match self.panel().enter_target() {
                 Some(path) => self.goto(path),
@@ -14219,6 +14258,18 @@ impl App {
                     }
                     return;
                 }
+                // In the event log `F5` writes events out as text files, into the other
+                // panel's folder; there is nothing to move, and the key says so.
+                if self.panel().temp_origin() == Some(evpanel::ORIGIN) {
+                    match cmd {
+                        Command::FileCopy | Command::FileCopyCurrent => self.ev_save(),
+                        _ => {
+                            let m = self.i18n.t("temp-not-a-file");
+                            self.set_error(m);
+                        }
+                    }
+                    return;
+                }
                 // On the service list there is nothing to copy or move: `F5` starts the
                 // service under the cursor and `F6` restarts it, which is what the key bar
                 // says there (SPEC 02 §14).
@@ -14474,6 +14525,7 @@ impl App {
                         | Some(":tools")
                         | Some(":gitlog")
                         | Some(":gitbranches")
+                        | Some(evpanel::ORIGIN)
                 ) {
                     let m = self.i18n.t("temp-not-a-file");
                     self.set_error(m);
@@ -14526,6 +14578,11 @@ impl App {
         #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
         if self.panel().temp_origin() == Some(regpanel::ORIGIN) {
             self.reg_view();
+            return;
+        }
+        // In the event log it is the event under the cursor, whole.
+        if self.panel().temp_origin() == Some(evpanel::ORIGIN) {
+            self.ev_view();
             return;
         }
         // In the git panel it is git's own view of the row: what changed in a file, what a
@@ -28752,6 +28809,7 @@ impl App {
                     ":startup" => self.open_startup_panel(pick.side),
                     #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
                     regpanel::ORIGIN => self.open_registry_panel(pick.side),
+                    evpanel::ORIGIN => self.open_events_panel(pick.side),
                     ":trash" => self.open_trash_panel(pick.side),
                     ":tools" => self.open_tools_panel(pick.side),
                     ":ai" => self.open_ai_panel(pick.side),
@@ -29334,6 +29392,12 @@ impl App {
         #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
         if self.panel().temp_origin() == Some(regpanel::ORIGIN) {
             self.reg_edit();
+            return;
+        }
+        // An event is read, never edited: `F4` says so rather than looking for a file.
+        if self.panel().temp_origin() == Some(evpanel::ORIGIN) {
+            let m = self.i18n.t("temp-not-a-file");
+            self.set_error(m);
             return;
         }
         // On what starts at login it is the file that defines the entry under the cursor;
@@ -33079,6 +33143,10 @@ impl App {
                 let (name, lines) = self.reg_card(panel, &row)?;
                 Some(format!("{name}\n{}", lines.join("\n")))
             }
+            evpanel::ORIGIN => {
+                let row = evpanel::row_of(&self.panels[panel].path_of(entry))?;
+                self.ev_card(panel, &row)
+            }
             ":services" => {
                 let service = self.services.iter().find(|s| s.id == at)?;
                 let mut lines = vec![
@@ -34896,6 +34964,21 @@ impl App {
                 (6, "key-rename"),
                 (7, "key-reg-new-key"),
                 (8, "key-delete"),
+                (9, "key-pulldown"),
+                (10, "key-quit"),
+                (11, ""),
+                (12, "key-screens"),
+            ]),
+            // The event log: `F3` reads an event and `F5` writes it out; nothing else.
+            Some(evpanel::ORIGIN) => Some([
+                (1u8, "key-help"),
+                (2, "key-menu"),
+                (3, "key-view"),
+                (4, ""),
+                (5, "key-ev-save"),
+                (6, ""),
+                (7, ""),
+                (8, ""),
                 (9, "key-pulldown"),
                 (10, "key-quit"),
                 (11, ""),
@@ -60332,5 +60415,10 @@ abcdefghij
     #[cfg(any(fcmd_registry, all(test, feature = "registry")))]
     mod the_registry {
         include!("regpanel_tests.rs");
+    }
+
+    /// The event-log panel against answers written here, in a file of its own as well.
+    mod the_event_log {
+        include!("evpanel_tests.rs");
     }
 }

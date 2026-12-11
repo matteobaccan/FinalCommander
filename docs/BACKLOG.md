@@ -461,7 +461,6 @@ C for Windows. **Work** as in *Parity after 0.41*.
 | A catalog of a disk | Diskdir, DiskDir Extended, Catalog, CDDatabase | The listing of a tree — archives included — written to one file, and that file opened later as the folders it describes, with the disk long gone | M | The *Export or print a listing* above writes; this also reads back, and searches |
 | A script from the selection | MakeBAT | The selected names through a template into a `.bat`/`.sh` or a playlist | S | The user menu's list file does half of it |
 | A checksum list as a folder | Checksum | A `.md5`/`.sha256` file entered: its names, with which are there and which match | S | Verifying is in (3.12); browsing is not |
-| The event log | Events NT | Windows: the system's events as a panel | M | Through `wevtutil` as a program, as the services use `sc` |
 | A web page as a folder | HTTP browser, HTTP SmartBrowser | The links of a page as entries, entering one follows it, `F5` downloads | M | The HTTP client is there for WebDAV |
 | Mail as files | POP3/SMTP EmailPlugin | A POP3 mailbox as `.eml` files; sending one by copying it to an SMTP folder | M | IMAP is read already |
 | Other databases | ADO Data Sources | Tables of a server database as entries | M | Through the database's own client (`psql`, `mysql`, `sqlcmd`) as a program, as for SQLite in the shell |

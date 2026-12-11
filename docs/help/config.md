@@ -226,7 +226,7 @@ Why each one is a program and not part of fcmd:
 | `javap`, `ilspycmd`, `python3`, `wasm2wat`, `objdump`, `retdec-decompiler` | `Shift+F6` in the viewer, through the `[[decompile]]` rules | each is a specialist's project for one kind of code; fcmd disassembles machine code itself and leaves decompiling to them |
 | `ffmpeg` | the frames of a video in the viewer and the quick view (`F3`, `Ctrl+Q`), and playing one without sound | video codecs carry patents, the libraries that decode them are LGPL or GPL, and no pure-Rust decoder is ready; without it a video opens as its bytes and `Shift+F11` still reads its container |
 | `xdg-open` / `open` | opening a link in the browser | which browser is the desktop's choice, not fcmd's |
-| `journalctl` / `log` / `wevtutil` | *Commands → System log* | each system has one tool that knows its log |
+| `journalctl` / `log` / `wevtutil` | *Commands → System log*; on Windows the event-log panel too | each system has one tool that knows its log |
 | `systemctl` / `launchctl` | the services panel | the service manager is the only thing that can start and stop a service |
 | `plocate` or `locate` / `mdfind` / `es` | the index `Alt+F7` may ask instead of walking (*Finding things*) | the list of a disk's files is the system's to keep up to date; a second one of our own would be a second service to run. Never needed: without one the search walks |
 

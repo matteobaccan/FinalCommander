@@ -87,6 +87,21 @@ Sotto una riga di separazione, su `Ctrl+1`…`Ctrl+9`, stanno le cose che non so
   *Accesso negato*. `Enter` su un file `.reg` in un pannello normale chiede, dicendo che
   cosa il file scriverebbe ed eliminerebbe, e lo importa dopo aver fatto la copia di ogni
   chiave che tocca;
+* il **registro eventi**, solo su Windows: i registri sono cartelle e gli eventi sono righe.
+  L'elenco si apre sui quattro registri che ogni Windows ha — Application, System, Security,
+  Setup — e su una cartella *Altri registri* che contiene tutti gli altri, per nome. `Enter`
+  su un registro elenca i suoi 500 eventi più recenti, dal più nuovo: quando è successo, il
+  livello (critico, errore, avviso, informazioni, dettagliato), l'origine, il numero
+  dell'evento e la prima riga del messaggio; gli errori sono disegnati nel colore di un
+  collegamento interrotto. `..` e `Ctrl+PgUp` risalgono, `Ctrl+\` sono i quattro registri e
+  il titolo della cornice è il registro. `F3` (o `Enter`) su un evento lo mostra per intero
+  nel visualizzatore: tutti i campi, il messaggio completo e i valori che l'evento porta
+  con sé. `F5` scrive gli eventi selezionati, o quello sotto il cursore, come file di testo
+  nella cartella dell'altro pannello — `System-48211.txt`, il registro e il record — e mai
+  sopra un file che c'è già. `Ctrl+R` rilegge il registro. Niente qui svuota un registro o
+  ci scrive, e `F8` lo dice. I registri si leggono con `wevtutil`, lo strumento del
+  sistema; uno che non puoi leggere — *Security* richiede una sessione elevata — dice
+  *Accesso negato* sulla riga di stato;
 * i **socket**, in ascolto o connessi, con l'indirizzo a ciascun capo e il processo che li
   tiene, dove `F3` è la scheda di quel processo;
 * i **programmi installati** sulla macchina, con versione ed editore: `F3` è la scheda, e
