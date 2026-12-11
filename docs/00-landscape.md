@@ -1,4 +1,4 @@
-# The commander landscape (survey, Oct 2026; updated Nov 2026)
+# The commander landscape (survey, Oct 2026; updated Nov and Dec 2026)
 
 Why this file: before specifying FinalCommander we catalogued what already exists, what each
 project is written in, how it is licensed, and which of its ideas are worth taking. "Commander"
@@ -101,3 +101,7 @@ Licences of these were **not** verified; treat them as prior art to learn from, 
    native C ABI are the tiers after it. See `spec/08-plugins.md`.
 6. **Licence-wise the clean path is FAR (BSD) as the model**, with GPL projects (far2l, mc,
    Krusader, DC) used as *behavioural* references only. See `01-licensing.md`.
+7. **December 2026, read again.** Nothing new in kind: Total Commander 11.56 is bug fixes,
+   Double Commander 1.2 added cloud providers and JPEG XL, Midnight Commander 4.8.34 (in
+   preparation) adds SquashFS to `extfs`, yazi 26.x reaches servers. The gaps and what
+   closed since 0.41.0 are in `02-features.md` §12, *Read again, December 2026*.

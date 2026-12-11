@@ -131,6 +131,12 @@ from each, and the count per program, is in `docs/02-features.md` §12: 1038 gro
 706 there, 92 partly, 240 not — 72% counting a part as half, 74% against the seven orthodox
 commanders alone, from 55% (xplr, which is a scripting host first) to 83%.
 
+Read again on 11 December 2026, after 0.51.1: six editor rows have closed since (line
+numbers, the case of a block, a block through a command, the syntax chosen by hand, search as
+you type, a paragraph to a width), which brings the whole to about 73%; nothing the others
+shipped since November is a new kind of gap. `docs/02-features.md` §12, last part, has the
+detail.
+
 The quarter that is missing is mostly the same dozen things in program after program. Every
 gap is below, a gap already written further down this file included, with a pointer instead
 of a second description. **Who** is who has it. **Work** is `S` (days, inside one crate), `M`
@@ -150,9 +156,9 @@ Three findings that are not gaps against anybody:
   `~` for a row whose SMB, NFS, MTP/ADB and rclone halves do not exist at all; `2.10` said `✓`
   with drag and drop with the desktop in it, which is decided against; `5.8`, `8.8` and `9.6`
   said "not there" for things that partly are; and six things the program does had no row.
-* **The two open issues from users are both answered in released versions** and still open on
-  GitHub: #38 (`Shift+↑`/`Shift+↓` select, bound in `far.toml`) and #29 (`Ctrl+C` on the
-  command line copies it); `CHANGELOG.md` names both. They want closing, not work.
+* **The two open issues from users were both answered in released versions**: #38
+  (`Shift+↑`/`Shift+↓` select, bound in `far.toml`) and #29 (`Ctrl+C` on the command line
+  copies it). Both are closed now.
 
 ### Panels and navigation
 

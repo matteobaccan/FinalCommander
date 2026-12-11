@@ -86,6 +86,7 @@ inside the file. `scp` it to a server and it works there too.
 | A mail reader | an `.mbox`, `.eml` or Outlook `.msg` is a folder of messages and attachments; `imaps://me@host/` is your mailbox, read only |
 | A git front end | `Ctrl+Alt+G`: what changed as a panel, the log and the blame in the viewer, the branches, and another branch read in the other panel without checking it out |
 | `regedit` | On Windows `Alt+F1` → *Registry*: keys as folders, values edited in a dialog fit for their type, every change backed up to a `.reg` file first |
+| The Event Viewer | On Windows `Alt+F1` → *Event log*: Application, System, Security, Setup and every other log as folders, the latest 500 events as rows, `F3` the whole event, `F5` writes them out |
 | A dBase browser | `F3` on a `.dbf`: the table, with memos, edited in place after a dated backup, summed, exported to CSV |
 | A remote-desktop tool for files | *Link*: another FinalCommander's folder on the local network as a panel, after a six-digit code both screens show — or a PIN on a router with no screen |
 | A duplicate finder | *Commands → Find duplicate files*: groups by content, every copy but the oldest selected for `F8` |
@@ -146,7 +147,7 @@ They cannot show a version of the program that no longer exists.
 | <img src="docs/shots/editor.svg" alt="The editor with a marked block" width="420"> | <img src="docs/shots/menu.svg" alt="The Files menu pulled down over the panels" width="420"> |
 | **The editor** (`F4`): a marked block, and the language named in the title bar. | **The menus** (`F9`): each shortcut is read from the keymap in force, and what is not implemented yet is drawn dim and says so when chosen. |
 | <img src="docs/shots/s3.svg" alt="A panel on an S3 bucket" width="420"> | <img src="docs/shots/help.svg" alt="The help system" width="420"> |
-| **A bucket as a panel** (`s3://logs/2024/08/`): the folders are common prefixes the service computes, and the footer says when the listing is not all of it. | **The help** (`F1`): the keys of the screen you are on, each with what it does, generated from the keymap in force. |
+| **A bucket as a panel** (`s3://logs/2024/08/`): the folders are common prefixes the service computes, and the footer says when the listing is not all of it. | **The help** (`F1`): the keys of the screen you are on, each with what it does, generated from the keymap in force, and the manual's topics about that screen. |
 | <img src="docs/shots/git.svg" alt="The git panel: what changed, staged apart from not staged, each row saying in words what happened to the file" width="420"> | <img src="docs/shots/ai.svg" alt="The AI panel: a conversation rendered as Markdown, the questions on the right, the model and the context window on the frame" width="420"> |
 | **Git in a panel** (`Alt+F1` → *Git*): what changed, staged apart from not staged, in words; `F5` stages, `F6` unstages, `F7` commits, `F8` discards, `F3` is the side-by-side diff. | **The AI panel** (`Alt+F1` → *AI*): the conversation itself, in Markdown, questions on the right and answers as they are written; the frame names the model and how full its context window is. |
 | <img src="docs/shots/diff.svg" alt="The side-by-side diff with the removed line painted red and the added lines painted green" width="420"> | <img src="docs/shots/usage.svg" alt="The disk usage map: a folder's rows as rectangles sized by what they hold, each folder showing what it is made of" width="420"> |
@@ -269,7 +270,10 @@ the bottom — drawn by the renderer itself, as every picture here is.
 
 Hold `Shift` and the key bar becomes the archive keys; hold `Ctrl` and it becomes the sort
 keys; hold `Alt` and it becomes the drives, the search and the histories. `F1` tells you what
-every key on the screen you are looking at does.
+every key on the screen you are looking at does, over the whole screen as FAR's help does,
+with the topics of the manual about that screen under the keys; `Shift+F1` is the manual's
+contents, a tree of chapters and their topics, and `Ctrl+PgDn` reads on from one topic to
+the next.
 
 ## What works today
 

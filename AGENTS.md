@@ -208,6 +208,12 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **Unreleased, on the branch** — `F1` rebuilt the way FAR's help is (the whole screen, a
+  topic per page, a tree of contents, `Backspace` back, `Ctrl+PgDn` on); the site's help
+  became *Features*, a page per topic with a tree and twenty more pictures; the Windows
+  event log as a panel; `.iso`, `.nrg` and CloneCD `.img` read in process
+  (`fcmd-arc/src/iso.rs`); the selection kept across a visit to an archive. The delta with
+  the other commanders was read again on 11 December: `docs/02-features.md` §12, last part.
 - **0.51.1** — brought forward the day after: `cmd` given its line raw (`/S /C "line"`
   through `raw_arg`), since Windows' backslashes before inner quotes broke `start "" …`
   and any quoted name.

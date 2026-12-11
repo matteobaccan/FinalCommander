@@ -7,7 +7,7 @@ Milestones: **M1** = usable daily driver (MVP), **M2** = feature parity with mc 
 **M3** = parity with FAR/TC, **M4** = beyond (new ideas). M1 closed long ago, so no row
 carries it any more: what it owned is a `✓`.
 
-**How to read the `State` column**, as of 0.41.0:
+**How to read the `State` column**, as of 0.52 (read again on 11 December 2026):
 
 | | |
 | --- | --- |
@@ -23,7 +23,10 @@ meant it; the multi-rename tool, the disk-usage view and the branch view have go
 0.31.0, and the three left are a stacked layout, icons, and opening the item in the desktop's
 own file manager. Read again for 0.37.0 against the survey of November 2026, whose gaps are in
 `docs/BACKLOG.md`, and again for 0.41.0 against the sources of the other commanders themselves:
-section 12 says how, what it found and how much of each of them is covered.
+section 12 says how, what it found and how much of each of them is covered. Read once more on
+11 December 2026, after 0.51.1: the rows of section 12 that the editor work of 0.42.0 closed
+are marked, and so are printing and the packages; section 12 ends with what that does to the
+count and with what the others have shipped since November.
 
 Until 0.22.0 this column held a paragraph per row about what had shipped and in which
 version, which was a second changelog to keep in step with the first — and a tax on every
@@ -266,7 +269,7 @@ something readable rather than only into instructions.
 | 7.6 | Command history, view/edit history, folder history — all searchable and persisted | FAR | ✓ |
 | 7.7 | Macro recorder/player, keyboard macros with conditions, assignable to any key | FAR/far2m | ~ conditions on a macro, which are decided against (`docs/BACKLOG.md`, Settled) |
 | 7.8 | Scripting console (Lua) with the full command vocabulary | far2m/YAZI | ✗ decided against (`docs/BACKLOG.md`, Settled) |
-| 7.9 | Print files / print manager | FAR | ✗ M4 |
+| 7.9 | Print files / print manager | FAR | ✓ `Alt+F5` prints the marked files or the one under the cursor, after a question, through the system's print command |
 | 7.10 | Screen grabber (copy a rectangle of the screen to clipboard) | FAR | ✓ `Alt+Ins` |
 | 7.11 | Learn-keys / terminal key diagnostics | MC | ~ the escape sequence cannot be typed in: it is read by a library with a table for the terminals in use |
 | 7.12 | Help system: context-sensitive `F1`, searchable, localised, offline | FAR/KRU | ✓ `F7` searches every chapter, written and generated |
@@ -369,7 +372,7 @@ Found by reading FAR's own help and configuration tables; the detail is in
 | 11.1 | Linux, macOS, Windows first-class; FreeBSD best-effort | — | ✓ |
 | 11.2 | TUI backend (any terminal, works over SSH/tmux) as the primary UI | — | ✓ |
 | 11.3 | **No GUI backend, ever** — strictly TUI; terminal extras (inline images, kitty keyboard, OSC 52) are capability-detected, not a second UI | decision | — |
-| 11.4 | Single static binary, no installer required; packages: `.deb`, `.rpm`, Homebrew, Scoop/winget, AUR, Flatpak | — | ~ the packages: the release publishes the five archives, the Android app and their sums |
+| 11.4 | Single static binary, no installer required; packages: `.deb`, `.rpm`, Homebrew, Scoop/winget, AUR, Flatpak | — | ~ the packages: each release publishes eleven archives — Linux on x86-64, x86, ARM 64- and 32-bit and four MIPS routers, macOS, Windows —, the Android app, `install.sh` and their sums |
 | 11.5 | Startup under ~50 ms, listing of 100k entries without blocking the UI | YAZI | ✓ |
 | 11.6 | Crash safety: no data loss on operation interruption; journaled job state | NEW | ~ the jobs waiting in the queue are not journalled, only the one running |
 | 11.7 | Tests: unit + golden-screen snapshot tests + VFS integration + fuzzed archive/path parsing | — | ✓ |
@@ -486,14 +489,14 @@ work it is and whether the house rules allow it.
 | 12.34 | A ruler in the viewer, a right margin in the editor | MC | ✗ |
 | 12.35 | Sound played | TC/DC/NNN | ✓ through a player on the machine (5.25) |
 | 12.36 | HTML and RTF laid out to be read | TC/DC | ✗ Markdown is (5.7) |
-| 12.37 | Line numbers beside the text in the editor | MC | ✗ |
+| 12.37 | Line numbers beside the text in the editor | MC | ✓ `Alt+N` |
 | 12.38 | Spell check | MC | ✗ |
-| 12.39 | A paragraph reflowed, wrapping while typing, a block aligned | MC/FAR/far2l | ✗ |
-| 12.40 | The case of a block changed | FAR/far2l | ✗ |
+| 12.39 | A paragraph reflowed, wrapping while typing, a block aligned | MC/FAR/far2l | ~ a paragraph or a block laid out to a width (`Alt+P`, row 6.23); wrapping while typing and alignment are not |
+| 12.40 | The case of a block changed | FAR/far2l | ✓ `Alt+C`: upper, lower, title, toggle — on a block, a column block or the word |
 | 12.41 | Lines and boxes drawn with the arrows | FAR/far2l | ✗ |
-| 12.42 | A block sent through a command and replaced by what it prints; a file or a command's output inserted; a block written to a file | MC/far2l | ✗ in the text editor; the hex editor's byte blocks do (6.2c) |
-| 12.43 | The syntax chosen by hand | MC/far2l | ✗ it follows the file's name |
-| 12.44 | Search while typing in the editor; the next occurrence of the word under the cursor | far2l | ✗ |
+| 12.42 | A block sent through a command and replaced by what it prints; a file or a command's output inserted; a block written to a file | MC/far2l | ✓ `Alt+Shift+P` through a command, `Alt+Shift+O` a command's output in, `Alt+Shift+I` a file in, `Alt+Shift+W` the block out |
+| 12.43 | The syntax chosen by hand | MC/far2l | ✓ `Alt+Shift+Y` lists the languages |
+| 12.44 | Search while typing in the editor; the next occurrence of the word under the cursor | far2l | ✓ `Ctrl+S` searches as you type; `Ctrl+F3` and `Ctrl+Shift+F3` go to the next and previous place of the word under the cursor |
 | 12.45 | Git's changes marked in the editor's margin | far2l | ✗ the git panel and blame are in (4.9) |
 | 12.46 | A scratchpad kept between runs | far2l | ✗ |
 | 12.47 | Chooser mode: started by another program, it prints the files that were chosen and ends | NNN/RANGER/LF/YAZI/VIFM/BROOT/XPLR | ~ `-P` writes the folder it ended in (8.10); nothing writes the files chosen |
@@ -509,3 +512,36 @@ work it is and whether the house rules allow it.
 | 12.57 | Metadata written, pictures converted and resized | OPUS/NNN | ✗ read (5.15) and stripped (3.20) only |
 | 12.58 | A sidebar of pinned folders and drives | SPF/OPUS/ForkLift | ✗ the hotlist and `Alt+F1` hold the same things |
 | 12.59 | A scheduler, versioned backup, a transfer to another machine by a code | NINJA | ✗ |
+
+### Read again, December 2026
+
+**What moved here.** Since the reading for 0.41.0 five of the rows above have closed — line
+numbers (12.37), the case of a block (12.40), a block through a command and files in and out
+(12.42), the syntax chosen by hand (12.43), search as you type and the word under the cursor
+(12.44) — and one is half done, a paragraph to a width (12.39). All six are editor rows from
+Midnight Commander and far2l, so those two programs gain most: far2l from 64% to about 75%,
+Midnight Commander from 79% to about 82%; the others move by a point or none, and *all of
+them* goes from 72% to about 73%. Things the program does now that none of the counted
+programs listed, and so add nothing to the count: the Windows event log and the registry as
+panels (Total Commander has both only as plugins), disc images read in process (`.iso`,
+Nero `.nrg`, CloneCD `.img`), a Windows installer and an animated GIF as folders, playlists
+and EBCDIC in the viewer, QR codes of a text, a folder of another FinalCommander on the
+local network (the Link), and the program itself in a browser tab and on Android.
+
+**Still the largest gaps**, unchanged since 0.41.0: cut, copy and paste of files inside the
+program (12.1), the command palette that is declared and not built (7.25), synchronised
+browsing (12.5), the tab housekeeping of 12.6, a chooser mode (12.47), SMB and the clouds
+(4.5b, 12.25), and the `tc` and `vi` keymap profiles (9.2).
+
+**What the others shipped since November** (from their release notes and news, not their
+sources this time):
+
+| Program | Since the last reading | Against us |
+| --- | --- | --- |
+| Total Commander 11.56 | bug fixes: `unrar.dll` and the 7-Zip libraries updated; 11.55 had brought an undo offered by `MULTIRENAME` and SHA-3 checksums through an external library | the undo of a multi-rename is in; SHA-3 is 12.17 |
+| Double Commander 1.2 | cloud providers, JPEG XL, high-DPI, GTK 3; 1.2.7 a new GIF viewer, a YAML highlighter, faster tarballs, a new checksum dialog | the clouds are 12.25 (through `rclone` is the route the rules allow); an animated GIF is a folder of frames here; JPEG XL is not read |
+| Midnight Commander 4.8.34 (in preparation) | SquashFS through `extfs`; PCRE dropped; highlighting for APKBUILD and Mutt files | SquashFS goes through `7z` here when it is installed |
+| yazi 26.x | remote filesystems, `cd` and file management over them; a progress line per task | servers as panels have been in since the start; a progress per job is the queue's |
+
+Nothing in those changes is a new kind of thing that no row above already names: the delta
+is the same list, a little shorter.
