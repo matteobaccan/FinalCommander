@@ -470,7 +470,7 @@ C for Windows. **Work** as in *Parity after 0.41*.
 | A web page as a folder | HTTP browser, HTTP SmartBrowser | The links of a page as entries, entering one follows it, `F5` downloads | M | The HTTP client is there for WebDAV |
 | Mail as files | POP3/SMTP EmailPlugin | A POP3 mailbox as `.eml` files; sending one by copying it to an SMTP folder | M | IMAP is read already |
 | Other databases | ADO Data Sources | Tables of a server database as entries | M | Through the database's own client (`psql`, `mysql`, `sqlcmd`) as a program, as for SQLite in the shell |
-| E-books as text | eReader | EPUB, FB2 and MOBI read as text in the viewer, with the table of contents | S for EPUB and FB2 | EPUB is a zip of XHTML, FB2 is XML: the office text path does the same work |
+| MOBI as text | eReader | Kindle's `.mobi`/`.azw` read as text, as EPUB and FB2 are since December 2026 | M | PalmDOC compression and its own records; no crate needed |
 | PDF as text | pdfview, xPDFSearch | A PDF's text in the viewer, and searched by `Alt+F7` | S | Through `pdftotext` as a program; its metadata is read already |
 | Old Excel cells | Excellence | The cells of a `.xls` (BIFF), not only its summary | M | The compound file is read; BIFF records are the work |
 | A tree of a structured file | TreeView | JSON, YAML, TOML, XML and `.reg` as a tree that folds, with the path of the node to copy | M | The viewer shows them as text with colour |

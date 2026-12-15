@@ -107,6 +107,14 @@ tables.
 It is the text and not the page: no fonts, sizes, colours, columns or page breaks, no
 headers and footers, no comments, and nothing that was deleted with tracked changes on.
 
+An e-book opens the same way. An `.epub` shows its title and authors, then *Contents* — the
+book's own table of contents, as deep as it goes — and then its chapters in reading order,
+with their headings, lists, tables and pictures named. A FictionBook (`.fb2`, and `.fb2.zip`
+or `.fbz` for one packed in a zip) shows its title, authors and annotation, then its parts
+and chapters as headings as deep as they are nested, verses, epigraphs and, under a rule at
+the end, its notes. A FictionBook written in an old code page (`windows-1251` is the usual
+one) is read in it. The compact build for small machines leaves e-books out.
+
 The keys are Markdown's. `Shift+F2` switches between the text and the source — which for a
 document is the file itself, a zip, shown as bytes — `F2` goes to the source too, and `F4`
 has the text in its cycle after the hex. `F7` searches the text as it is on the screen.

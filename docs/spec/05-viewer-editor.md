@@ -652,6 +652,23 @@ to the viewer, and all that could be read of it was its properties in the struct
 (OpenDocument presentation). Which of the families a file is comes from the parts its zip
 holds — `word/document.xml`, `ppt/presentation.xml`, `content.xml` — and not from the name.
 
+**E-books** go the same way (feature `ebooks` of `fcmd-view`, which the compact build leaves
+out). An `.epub` is a zip whose `META-INF/container.xml` names the package file; the package
+gives the title (`dc:title`), the authors (`dc:creator`), the pages by id and their order (the
+spine). The contents come from the EPUB 3 `nav` page (`properties="nav"`), or else from the
+EPUB 2 `.ncx` the spine names, and are written first as a nested list under *Contents*; each
+page of the spine that is XHTML then follows, read flat — a block that opens ends the
+paragraph before it, `h1`…`h6` are headings, `ul`/`ol` lists, `table` a table, `b`/`strong`,
+`i`/`em`/`cite`, `s`/`del` marks, `img` its `alt`; `head`, `script` and `style` are not text,
+and the `nav` page is not read twice. A FictionBook is one XML file, or the one `.fb2` in a
+zip (`.fb2.zip`, `.fbz`): `title-info` gives the title, the authors and the annotation and the
+rest of the head is passed over; each `section`'s `title` is a heading one deeper than the
+section that holds it, its paragraphs joined by a dash; `p`, `v`, `subtitle` and
+`text-author` are paragraphs, `emphasis`, `strong` and `strikethrough` marks; a `body` named
+`notes` comes after a rule; `binary` — the pictures, base64 — is never looked at. The
+declaration's `encoding` is honoured for any XML read here, which is how a `windows-1251` book
+reads. At most 5000 pages and 5000 contents entries; the allowances below are the book's.
+
 **How it is shown.** The document is turned into Markdown and drawn by the Markdown view
 (§1.1): no second layout engine, and the same headings, bullets, hanging indents and drawn
 tables a README has. The Markdown is a form in between that nobody reads, so every character

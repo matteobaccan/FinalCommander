@@ -6,6 +6,13 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **E-books open as their text** in the viewer: an `.epub` with its title, authors, its own
+  table of contents and its chapters in reading order; a FictionBook (`.fb2`, `.fb2.zip`,
+  `.fbz`) with its title, authors, annotation, parts and chapters as headings, verses and its
+  notes at the end, read in its own code page. Not in the compact build.
+
 ### Changed
 
 - **`Home` and `End` stay the panel's with something on the command line**, and the line's

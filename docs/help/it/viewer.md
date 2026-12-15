@@ -121,6 +121,14 @@ elenco, le tabelle.
 pagina, niente intestazioni e piè di pagina, niente commenti, e niente di ciò che è stato
 cancellato con le revisioni attive.
 
+Un e-book si apre allo stesso modo. Un `.epub` mostra titolo e autori, poi *Contents* — l'indice
+del libro stesso, profondo quanto lo è — e poi i capitoli nell'ordine di lettura, con titoli,
+liste, tabelle e immagini nominate. Un FictionBook (`.fb2`, e `.fb2.zip` o `.fbz` per uno chiuso
+in uno zip) mostra titolo, autori e presentazione, poi parti e capitoli come titoli annidati
+quanto lo sono, versi, epigrafi e, sotto una riga in fondo, le note. Un FictionBook scritto in
+una vecchia code page (di solito `windows-1251`) viene letto in quella. La build compatta per
+le macchine piccole lascia fuori gli e-book.
+
 I tasti sono quelli del Markdown. `Shift+F2` passa fra il testo e il sorgente — che per un
 documento è il file stesso, uno zip, mostrato come byte — anche `F2` porta al sorgente, e
 `F4` ha il testo nel suo giro dopo l'esadecimale. `F7` cerca nel testo com'è sullo schermo.

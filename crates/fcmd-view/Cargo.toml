@@ -78,6 +78,9 @@ disasm-x86 = ["dep:iced-x86"]
 # dBase tables in table mode, read and written. It costs no crate; it is a feature because a
 # router has no `.dbf` on it, and the compact build is for routers.
 dbf = []
+# E-books (EPUB, FictionBook) laid out as text. No crate either; left out of the compact
+# build for the same reason as `dbf`.
+ebooks = []
 
 [dev-dependencies]
 tempfile = "3"

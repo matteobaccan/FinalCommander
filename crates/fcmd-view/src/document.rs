@@ -21,6 +21,9 @@
 
 use std::collections::HashMap;
 
+#[cfg(feature = "ebooks")]
+mod ebook;
+
 use crate::office::{central_directory, part, Entry, Part};
 use crate::structure::Bytes;
 
@@ -58,13 +61,34 @@ pub fn is_document(name: &str) -> bool {
     ]
     .iter()
     .any(|ext| name.ends_with(ext))
+        || is_ebook(&name)
+}
+
+/// EPUB and FictionBook, which the compact build leaves out.
+#[cfg(feature = "ebooks")]
+fn is_ebook(name: &str) -> bool {
+    ebook::is_ebook(name)
+}
+
+#[cfg(not(feature = "ebooks"))]
+fn is_ebook(_: &str) -> bool {
+    false
 }
 
 /// The document as Markdown. Which of the three families it is comes from the parts the zip
 /// holds and not from its name, so a `.docx` that is really an `.odt` still reads.
 pub fn to_markdown(src: &mut dyn Bytes) -> Result<String, DocumentError> {
+    #[cfg(feature = "ebooks")]
+    if let Some(book) = ebook::fb2_file(src) {
+        return book;
+    }
     let mut zip = Zip::open(src).ok_or(DocumentError::Unreadable)?;
     let mut md = Md::default();
+    #[cfg(feature = "ebooks")]
+    if let Some(book) = ebook::in_zip(&mut zip, &mut md) {
+        book?;
+        return md.finish();
+    }
     if zip.has("word/document.xml") {
         docx(&mut zip, &mut md)?;
     } else if zip.has("ppt/presentation.xml") {
@@ -133,13 +157,33 @@ impl<'a> Zip<'a> {
     }
 }
 
-/// XML is UTF-8 unless it starts by saying otherwise, and the only otherwise a word processor
-/// has ever written is UTF-16 with its byte order mark.
+/// XML is UTF-8 unless it starts by saying otherwise: UTF-16 with its byte order mark, which
+/// is what a word processor writes, or a code page named in the declaration, which is what an
+/// e-book from the years of `windows-1251` does.
 fn decode(bytes: &[u8]) -> String {
-    match encoding_rs::Encoding::for_bom(bytes) {
-        Some((encoding, _)) => encoding.decode(bytes).0.into_owned(),
-        None => String::from_utf8_lossy(bytes).into_owned(),
+    if let Some((encoding, _)) = encoding_rs::Encoding::for_bom(bytes) {
+        return encoding.decode(bytes).0.into_owned();
     }
+    let head = &bytes[..bytes.len().min(200)];
+    if head.starts_with(b"<?xml") {
+        let end = head
+            .windows(2)
+            .position(|w| w == b"?>")
+            .unwrap_or(head.len());
+        let decl = String::from_utf8_lossy(&head[..end]);
+        let named = decl.find("encoding=").and_then(|at| {
+            let rest = &decl[at + 9..];
+            let quote = rest.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+            let rest = &rest[1..];
+            Some(rest[..rest.find(quote)?].to_string())
+        });
+        if let Some(encoding) = named.and_then(|n| encoding_rs::Encoding::for_label(n.as_bytes())) {
+            if encoding != encoding_rs::UTF_8 {
+                return encoding.decode_without_bom_handling(bytes).0.into_owned();
+            }
+        }
+    }
+    String::from_utf8_lossy(bytes).into_owned()
 }
 
 // ── the XML ────────────────────────────────────────────────────────────────────────────────
