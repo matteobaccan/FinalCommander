@@ -1857,8 +1857,16 @@ fn interactive(mut app: App, printwd: Option<&Path>) -> Result<()> {
                 }
                 // The only request the loop answers itself: the terminal is here, and asking
                 // it for a font is one write and no waiting.
+                // The old Windows console changes its font when asked; anywhere else the
+                // terminal is sent xterm's request, which it may or may not honour.
                 Request::Font { by } => {
-                    let _ = term.font_step(by);
+                    let answer = fcmd_platform::font_step(by);
+                    if answer == fcmd_platform::FontStep::Asked {
+                        let _ = term.font_step(by);
+                    } else {
+                        term.invalidate();
+                    }
+                    app.font_stepped(by, answer);
                 }
                 // `Alt+F9`: the system sizes a console window it can reach (Windows); any
                 // other terminal is asked, and may or may not do it.

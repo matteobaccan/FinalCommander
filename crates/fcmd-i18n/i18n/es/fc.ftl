@@ -84,6 +84,9 @@ msg-theme = tema: { $name }
 msg-font-bigger = fuente: se ha pedido una mayor al terminal
 msg-font-smaller = fuente: se ha pedido una menor al terminal
 msg-font-reset = fuente: se ha pedido la inicial al terminal
+msg-font-height = fuente: { $height } píxeles de alto
+msg-font-refused = fuente: la consola no acepta ese tamaño
+msg-font-terminal = fuente: este terminal mantiene la suya — su zoom es Ctrl+= y Ctrl+-, o Ctrl con la rueda del ratón
 window-maximised = la ventana está maximizada — Alt+F9 otra vez le devuelve su tamaño
 window-restored = la ventana ha vuelto a su tamaño
 window-asked-maximise = se pidió al terminal que maximice su ventana — no todos los terminales lo permiten a un programa

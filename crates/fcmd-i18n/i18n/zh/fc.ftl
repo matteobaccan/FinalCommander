@@ -84,6 +84,9 @@ msg-theme = 主题：{ $name }
 msg-font-bigger = 字体：已向终端请求更大
 msg-font-smaller = 字体：已向终端请求更小
 msg-font-reset = 字体：已向终端请求初始字体
+msg-font-height = 字体：高 { $height } 像素
+msg-font-refused = 字体：控制台不接受该大小
+msg-font-terminal = 字体：此终端使用自己的字体 — 缩放用 Ctrl+= 和 Ctrl+-，或 Ctrl 加鼠标滚轮
 window-maximised = 窗口已最大化 — 再按 Alt+F9 恢复原来的大小
 window-restored = 窗口已恢复原来的大小
 window-asked-maximise = 已请求终端最大化窗口 — 并非所有终端都允许程序这样做

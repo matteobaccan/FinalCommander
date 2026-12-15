@@ -89,6 +89,9 @@ msg-theme = téma: { $name }
 msg-font-bigger = betű: nagyobbat kértünk a termináltól
 msg-font-smaller = betű: kisebbet kértünk a termináltól
 msg-font-reset = betű: az eredetit kértük a termináltól
+msg-font-height = betű: { $height } képpont magas
+msg-font-refused = betű: a konzol nem fogadja el ezt a méretet
+msg-font-terminal = betű: ez a terminál a sajátját tartja — nagyítása Ctrl+= és Ctrl+-, vagy Ctrl az egérgörgővel
 window-maximised = az ablak teljes méretű — Alt+F9 újra visszaadja a méretét
 window-restored = az ablak visszakapta a méretét
 window-asked-maximise = a terminál kérést kapott az ablak teljes méretre állítására — nem minden terminál engedi ezt egy programnak

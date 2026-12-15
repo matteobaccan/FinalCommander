@@ -89,6 +89,9 @@ msg-theme = tema: { $name }
 msg-font-bigger = šriftas: terminalo paprašyta didesnio
 msg-font-smaller = šriftas: terminalo paprašyta mažesnio
 msg-font-reset = šriftas: terminalo paprašyta pradinio
+msg-font-height = šriftas: { $height } taškų aukščio
+msg-font-refused = šriftas: konsolė nepriima šio dydžio
+msg-font-terminal = šriftas: šis terminalas laiko savo — jo mastelis Ctrl+= ir Ctrl+-, arba Ctrl su pelės ratuku
 window-maximised = langas išdidintas — Alt+F9 dar kartą grąžina jo dydį
 window-restored = langui grąžintas jo dydis
 window-asked-maximise = terminalo paprašyta išdidinti langą — ne kiekvienas terminalas tai leidžia programai

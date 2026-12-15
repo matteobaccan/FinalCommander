@@ -260,6 +260,55 @@ pub fn toggle_window_size() -> Option<bool> {
     }
 }
 
+/// What became of a request for a larger or smaller font.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontStep {
+    /// The console's font is now this many pixels high.
+    Set(u16),
+    /// The console is ours to change and would not take the size.
+    Refused,
+    /// The window belongs to a terminal that keeps its font to itself — Windows Terminal,
+    /// whose own zoom is the only way — or there is no console at all.
+    Terminal,
+    /// Not Windows: there is no console to change, and the terminal is asked instead with a
+    /// control sequence (`fcmd-tui`), which some honour and most ignore.
+    Asked,
+}
+
+/// `Ctrl++`, `Ctrl+-` and `Ctrl+Alt+0`: the console's font a step larger, a step smaller, or
+/// back to the one it had when the program started. Only the old Windows console host lets
+/// a program do this; see [`FontStep`] for the rest.
+pub fn font_step(by: i8) -> FontStep {
+    #[cfg(windows)]
+    {
+        windows::font_step(by)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = by;
+        FontStep::Asked
+    }
+}
+
+/// The next height on the way up or down from `now`: the sizes the console's own dialog
+/// offers, so a step lands on one a person could also have picked there. `0` is the height
+/// the program started with.
+pub fn next_font_height(now: u16, by: i8, first: u16) -> u16 {
+    const HEIGHTS: [u16; 17] = [
+        6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72,
+    ];
+    match by {
+        0 => first,
+        by if by > 0 => HEIGHTS.iter().copied().find(|&h| h > now).unwrap_or(now),
+        _ => HEIGHTS
+            .iter()
+            .rev()
+            .copied()
+            .find(|&h| h < now)
+            .unwrap_or(now),
+    }
+}
+
 /// What the console has for the keyboard reader, asked before the terminal library reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConsoleKey {
@@ -291,6 +340,19 @@ pub fn console_key(wait: std::time::Duration) -> ConsoleKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_font_step_lands_on_the_next_size_the_console_offers() {
+        assert_eq!(next_font_height(16, 1, 16), 18);
+        assert_eq!(next_font_height(16, -1, 16), 14);
+        // A size between two of the list goes to the nearer one in the direction asked.
+        assert_eq!(next_font_height(15, 1, 16), 16);
+        assert_eq!(next_font_height(15, -1, 16), 14);
+        // At either end it stays, and zero is the size the program started with.
+        assert_eq!(next_font_height(72, 1, 16), 72);
+        assert_eq!(next_font_height(6, -1, 16), 6);
+        assert_eq!(next_font_height(40, 0, 16), 16);
+    }
 
     /// The owner of a file this test has just written is whoever is running the test, and the
     /// cache has learned one name by the time the second file is asked about.

@@ -89,6 +89,9 @@ msg-theme = motiv: { $name }
 msg-font-bigger = písmo: terminál požádán o větší
 msg-font-smaller = písmo: terminál požádán o menší
 msg-font-reset = písmo: terminál požádán o původní
+msg-font-height = písmo: { $height } pixelů vysoké
+msg-font-refused = písmo: konzole tuto velikost nepřijme
+msg-font-terminal = písmo: tento terminál si drží vlastní — jeho přiblížení je Ctrl+= a Ctrl+-, nebo Ctrl s kolečkem myši
 window-maximised = okno je maximalizované — Alt+F9 znovu mu vrátí jeho velikost
 window-restored = okno má zase svou velikost
 window-asked-maximise = terminál byl požádán o maximalizaci okna — ne každý terminál to programu dovolí

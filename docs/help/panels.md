@@ -225,7 +225,8 @@ takes both off to show what the commands have printed. With the panels off every
 still works — the command line, the menus, the keys — and `PgUp` and `PgDn` turn pages through
 the output, while `Up` and `Down` walk the command history, empty line or not, as at a shell's
 prompt — with the panels on they move the panel's cursor, whatever is on the line, and the
-history is `Ctrl+E` and `Ctrl+X`, as in FAR; `Ctrl+O` brings the panels back. What needs a panel on the screen does not reach
+history is `Ctrl+E` and `Ctrl+X`, as in FAR. `Home` and `End` are the panel's in the same
+way, and the line's ends are `Ctrl+Home` and `Ctrl+End`; `Ctrl+O` brings the panels back. What needs a panel on the screen does not reach
 the hidden one: `Enter` on an empty line does nothing, as in FAR, rather than open whatever the
 cursor was left on. `Ctrl+Shift+F` finds text in that output: the
 newest line that has it is shown, marked, with the panels out of the way, and asking again for
@@ -362,10 +363,12 @@ In the Windows console FAR's own keys work too: `Ctrl+Clear` (the keypad's 5 wit
 for the width alone, `Ctrl+Alt+Clear` for the height alone.
 Both are settings, so `Shift+F9` keeps them.
 
-`Ctrl++` and `Ctrl+−` ask the terminal for a larger or smaller font, and `Ctrl+Alt+0` for the
-one it started with — `Ctrl+0` itself is the tenth view mode, as it is in FAR. Whether
-anything happens is the terminal's business and not ours: a program in a terminal does not
-own its font, it can only ask. xterm and the terminals that copy it
+`Ctrl++` and `Ctrl+−` make the font larger or smaller, and `Ctrl+Alt+0` puts back the one
+it started with — `Ctrl+0` itself is the tenth view mode, as it is in FAR. In the classic
+Windows console the program changes the font itself, a size at a time, and the line says the
+new height. Windows Terminal keeps its font to itself: there the line says so, and its own zoom
+is `Ctrl+=` and `Ctrl+-`, or `Ctrl` with the mouse wheel. Elsewhere a program in a terminal does
+not own its font, it can only ask: xterm and the terminals that copy it
 answer; on most others (GNOME Terminal, Konsole, Windows Terminal, alacritty, foot) those keys
 are the emulator's own zoom and never reach us at all — which gets you the same thing by a
 shorter road.
@@ -447,7 +450,7 @@ used for ninety days goes by itself; *Options → System settings* is where that
 
 **A command typed with a space in front is not kept in the history** — it runs, and neither
 `↑` nor `Alt+F8` will offer it again: for the line with a password on it, as in bash. With the
-panels on, type the command, then `Home` and `Space`, because `Space` on an empty line measures
+panels on, type the command, then `Ctrl+Home` and `Space`, because `Space` on an empty line measures
 a folder; with the panels off (`Ctrl+O`) the space is simply typed first. To keep every line,
 set `cmdline.history_ignore_space` to `false` in *Options → All settings*.
 

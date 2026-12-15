@@ -89,6 +89,9 @@ msg-theme = theme: { $name }
 msg-font-bigger = font: a larger one asked of the terminal
 msg-font-smaller = font: a smaller one asked of the terminal
 msg-font-reset = font: the one it started with asked of the terminal
+msg-font-height = font: { $height } pixels high
+msg-font-refused = font: the console would not take that size
+msg-font-terminal = font: this terminal keeps its own — its zoom is Ctrl+= and Ctrl+-, or Ctrl with the mouse wheel
 window-maximised = the window is maximised — Alt+F9 again gives it back its size
 window-restored = the window is back to its size
 window-asked-maximise = asked the terminal to maximise its window — not every terminal lets a program do it

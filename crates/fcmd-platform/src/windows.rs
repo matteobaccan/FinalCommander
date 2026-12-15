@@ -1731,6 +1731,63 @@ pub fn held_keys() -> Option<super::HeldKeys> {
     })
 }
 
+/// The height the console's font had the first time a step was asked for: `Ctrl+Alt+0` goes
+/// back to it. Zero until then.
+static FIRST_FONT_HEIGHT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+
+/// A font a step larger or smaller in the old console host, which lets a program set its
+/// own font (`SetCurrentConsoleFontEx`). In Windows Terminal the console's window is a
+/// stand-in the terminal owns, and the font is the terminal's: that is told apart the way
+/// `toggle_window_size` tells it, by the window's owner, and answered with
+/// [`super::FontStep::Terminal`] rather than with a change nobody would see.
+pub fn font_step(by: i8) -> super::FontStep {
+    use super::FontStep;
+    use std::sync::atomic::Ordering;
+    use windows_sys::Win32::System::Console::{
+        GetConsoleWindow, GetCurrentConsoleFontEx, GetStdHandle, SetCurrentConsoleFontEx,
+        CONSOLE_FONT_INFOEX, STD_OUTPUT_HANDLE,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOTOWNER};
+    // SAFETY: the one pointer passed is to a zeroed `CONSOLE_FONT_INFOEX` on this stack, with
+    // its size filled in as the calls require, and it outlives them; every handle is checked
+    // before it is used.
+    unsafe {
+        let console = GetConsoleWindow();
+        if console.is_null() {
+            return FontStep::Terminal;
+        }
+        let owner = GetAncestor(console, GA_ROOTOWNER);
+        if !owner.is_null() && owner != console {
+            return FontStep::Terminal;
+        }
+        let out = GetStdHandle(STD_OUTPUT_HANDLE);
+        if out.is_null() || out as isize == -1 {
+            return FontStep::Terminal;
+        }
+        let mut info: CONSOLE_FONT_INFOEX = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<CONSOLE_FONT_INFOEX>() as u32;
+        if GetCurrentConsoleFontEx(out, 0, &mut info) == 0 {
+            return FontStep::Terminal;
+        }
+        let now = info.dwFontSize.Y.max(1) as u16;
+        let _ = FIRST_FONT_HEIGHT.compare_exchange(0, now, Ordering::Relaxed, Ordering::Relaxed);
+        let first = FIRST_FONT_HEIGHT.load(Ordering::Relaxed);
+        let next = super::next_font_height(now, by, first);
+        // The width is left for the console to work out from the face and the height; a
+        // fixed width taken from the old size would stretch a TrueType face.
+        info.dwFontSize.X = 0;
+        info.dwFontSize.Y = next as i16;
+        if SetCurrentConsoleFontEx(out, 0, &info) == 0 {
+            return FontStep::Refused;
+        }
+        // What the console settled on, which for a raster face is the nearest it has.
+        if GetCurrentConsoleFontEx(out, 0, &mut info) != 0 {
+            return FontStep::Set(info.dwFontSize.Y.max(1) as u16);
+        }
+        FontStep::Set(next)
+    }
+}
+
 /// Maximise the console's window or restore it, as FAR's `Alt+F9` does.
 ///
 /// In the old console host the window is the console's own. In Windows Terminal that window

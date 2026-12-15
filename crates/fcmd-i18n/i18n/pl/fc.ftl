@@ -89,6 +89,9 @@ msg-theme = motyw: { $name }
 msg-font-bigger = czcionka: terminal poproszono o większą
 msg-font-smaller = czcionka: terminal poproszono o mniejszą
 msg-font-reset = czcionka: terminal poproszono o początkową
+msg-font-height = czcionka: { $height } pikseli wysokości
+msg-font-refused = czcionka: konsola nie przyjmuje tego rozmiaru
+msg-font-terminal = czcionka: ten terminal trzyma własną — jego powiększenie to Ctrl+= i Ctrl+-, lub Ctrl z kółkiem myszy
 window-maximised = okno jest zmaksymalizowane — Alt+F9 ponownie przywraca jego rozmiar
 window-restored = okno wróciło do swojego rozmiaru
 window-asked-maximise = poproszono terminal o zmaksymalizowanie okna — nie każdy terminal na to programowi pozwala

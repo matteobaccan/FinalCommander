@@ -6,6 +6,20 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **`Home` and `End` stay the panel's with something on the command line**, and the line's
+  ends are `Ctrl+Home` and `Ctrl+End` (with `Shift` to mark), as in FAR. With the panels off
+  (`Ctrl+O`) there is no list, and the plain keys reach the line as before.
+
+### Fixed
+
+- **`Ctrl++` and `Ctrl+-` change the font in the Windows console**, which ignores the request
+  a terminal is sent for it, while the status line said a larger font had been asked for. The
+  program now sets the console's font itself, a size at a time, and says the new height;
+  `Ctrl+Alt+0` puts back the one it started with. In Windows Terminal, which keeps its font
+  to itself, the line says so and names its own zoom (`Ctrl+=`, `Ctrl+-`).
+
 ## [0.52.0] — 2026-12-11
 
 Brought forward from the Wednesday release. `F1` is organised the way FAR's help is — the

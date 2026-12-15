@@ -13084,15 +13084,8 @@ impl App {
                     maximise: self.window_maximised,
                 });
             }
-            Command::AppFont(by) => {
-                self.requests.push(Request::Font { by });
-                let msg = self.i18n.t(match by {
-                    0 => "msg-font-reset",
-                    by if by < 0 => "msg-font-smaller",
-                    _ => "msg-font-bigger",
-                });
-                self.set_status(msg);
-            }
+            // What became of it is said when the loop has asked: `font_stepped`.
+            Command::AppFont(by) => self.requests.push(Request::Font { by }),
             Command::AppThemeNext => {
                 let next = self.themes.next_after(&self.theme.id).clone();
                 let msg = self
@@ -15585,7 +15578,10 @@ impl App {
                 // take it — the habit every shell that suggests has settled on. Anywhere else
                 // they move the caret, which is what the line's own arms do with them.
                 KeyCode::Right | KeyCode::End
-                    if key.mods == Mods::NONE && self.completion_hint().is_some() =>
+                    if (key.mods == Mods::NONE
+                        && (key.code == KeyCode::Right || self.panels_off)
+                        || key.code == KeyCode::End && key.mods == Mods::CTRL)
+                        && self.completion_hint().is_some() =>
                 {
                     let tail = self.completion_hint().unwrap_or_default().to_string();
                     self.cmd.mark(false);
@@ -15717,12 +15713,15 @@ impl App {
                 self.cmd.right();
                 true
             }
-            KeyCode::Home if !empty => {
+            // `Home` and `End` are the panel's, like the arrows, and the line's ends are
+            // `Ctrl+Home` and `Ctrl+End`, as in FAR (the author, 15 December 2026). With the
+            // panels off there is no list for them, so there the plain keys reach the line too.
+            KeyCode::Home if !empty && (ctrl || self.panels_off) => {
                 self.cmd.mark(select);
                 self.cmd.home();
                 true
             }
-            KeyCode::End if !empty => {
+            KeyCode::End if !empty && (ctrl || self.panels_off) => {
                 self.cmd.mark(select);
                 self.cmd.end();
                 true
@@ -31608,6 +31607,27 @@ impl App {
 
     /// The loop's answer to [`Request::WindowSize`]: `Some(state)` when the system sized the
     /// window and said how it is now, `None` when the terminal was only asked.
+    /// The status line after `Ctrl++`, `Ctrl+-` or `Ctrl+Alt+0`: the font's new height where
+    /// the program could change it, and where it could not, the plain truth — a terminal that
+    /// keeps its font to itself is named with the way to its own zoom, instead of a message
+    /// that the font got larger when nothing did.
+    pub fn font_stepped(&mut self, by: i8, answer: fcmd_platform::FontStep) {
+        use fcmd_platform::FontStep;
+        let m = match answer {
+            FontStep::Set(height) => self
+                .i18n
+                .t_args("msg-font-height", &[("height", i64::from(height).into())]),
+            FontStep::Refused => self.i18n.t("msg-font-refused"),
+            FontStep::Terminal => self.i18n.t("msg-font-terminal"),
+            FontStep::Asked => self.i18n.t(match by {
+                0 => "msg-font-reset",
+                by if by < 0 => "msg-font-smaller",
+                _ => "msg-font-bigger",
+            }),
+        };
+        self.set_status(m);
+    }
+
     pub fn window_sized(&mut self, answer: Option<bool>) {
         let id = match answer {
             Some(state) => {
@@ -37038,7 +37058,7 @@ mod tests {
     }
 
     #[test]
-    fn the_font_keys_ask_the_terminal_and_say_that_is_what_they_did() {
+    fn the_font_keys_ask_for_a_step() {
         let mut app = app();
         // `Ctrl+Alt+0` and not `Ctrl+0`, which is the tenth view mode, nor `Ctrl+Shift+0`,
         // which sets the first folder shortcut: a number key belongs to the panels twice
@@ -37054,9 +37074,25 @@ mod tests {
                 })
                 .unwrap_or_else(|| panic!("{key} asked for nothing"));
             assert_eq!(by, want, "{key}");
-            // A program cannot know whether the terminal did it, and the line says so.
-            assert!(app.status.contains("terminal"), "{}", app.status);
         }
+    }
+
+    /// What the line says after a font key is what happened: the new height where the
+    /// console took it, a refusal, a terminal that keeps its font with the way to its own
+    /// zoom, and only off Windows a request the terminal may or may not have honoured.
+    #[test]
+    fn the_font_keys_say_what_became_of_them() {
+        use fcmd_platform::FontStep;
+        let mut app = app();
+        app.font_stepped(1, FontStep::Set(18));
+        assert!(app.status.contains("18"), "{}", app.status);
+        app.font_stepped(1, FontStep::Refused);
+        let refused = app.status.clone();
+        app.font_stepped(1, FontStep::Terminal);
+        assert!(app.status.contains("Ctrl+="), "{}", app.status);
+        assert_ne!(app.status, refused);
+        app.font_stepped(-1, FontStep::Asked);
+        assert!(app.status.contains("terminal"), "{}", app.status);
     }
 
     /// `Alt+F9`, FAR's toggle of the window size: maximise, then back, and the line says what
@@ -39381,6 +39417,27 @@ mod tests {
         }
     }
 
+    /// With something on the line `Home` and `End` still walk the list, and `Ctrl+Home` and
+    /// `Ctrl+End` take the caret to the line's ends, as in FAR; `Shift` with them marks text.
+    #[test]
+    fn home_and_end_walk_the_list_and_ctrl_with_them_the_line() {
+        let mut app = app();
+        assert!(app.panel().listing.len() > 2);
+        typed(&mut app, "abc");
+        press(&mut app, "End");
+        let last = app.panel().listing.len() - 1;
+        assert_eq!(app.panel().cursor, last);
+        assert_eq!(app.cmd.caret, 3, "the line is untouched");
+        press(&mut app, "Home");
+        assert_eq!(app.panel().cursor, 0);
+        press(&mut app, "Ctrl+Home");
+        assert_eq!(app.cmd.caret, 0);
+        press(&mut app, "Ctrl+Shift+End");
+        assert_eq!(app.cmd.caret, 3);
+        assert_eq!(app.cmd.selected_text().as_deref(), Some("abc"));
+        assert_eq!(app.panel().cursor, 0, "the list is untouched");
+    }
+
     fn shell_requests(app: &App) -> Vec<String> {
         app.requests
             .iter()
@@ -39444,12 +39501,12 @@ mod tests {
 
     /// A line with a space in front runs and is not kept, as bash's `ignorespace` has it;
     /// the same line without the space is. With the panels on the space is put there with
-    /// `Home`, because `Space` on an empty line measures a folder.
+    /// `Ctrl+Home`, because `Space` on an empty line measures a folder.
     #[test]
     fn a_command_with_a_space_in_front_runs_and_is_not_remembered() {
         let mut app = app();
         typed(&mut app, "echo secret");
-        press(&mut app, "Home");
+        press(&mut app, "Ctrl+Home");
         press(&mut app, "Space");
         assert_eq!(app.cmd.text, " echo secret");
         press(&mut app, "Enter");
@@ -39487,7 +39544,7 @@ mod tests {
             .set("cmdline.history_ignore_space", "false")
             .expect("a setting");
         typed(&mut app, "echo secret");
-        press(&mut app, "Home");
+        press(&mut app, "Ctrl+Home");
         press(&mut app, "Space");
         press(&mut app, "Enter");
         assert_eq!(app.cmd.history(), ["echo secret"]);

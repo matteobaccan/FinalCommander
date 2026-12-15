@@ -243,7 +243,8 @@ spenti tutto il resto funziona ancora — la riga di comando, i menu, i tasti �
 `PgGiù` girano le pagine dell'output, mentre `Su` e `Giù` scorrono la cronologia dei comandi,
 con la riga vuota o no, come al prompt di una shell — con i pannelli accesi muovono il cursore
 del pannello, qualunque cosa ci sia sulla riga, e la cronologia è `Ctrl+E` e `Ctrl+X`, come in
-FAR; `Ctrl+O` riporta i pannelli. Quello che ha bisogno di un
+FAR. Allo stesso modo `Home` e `Fine` sono del pannello, e i capi della riga sono `Ctrl+Home` e
+`Ctrl+Fine`; `Ctrl+O` riporta i pannelli. Quello che ha bisogno di un
 pannello sullo schermo non arriva a quello nascosto: `Invio` sulla riga vuota non fa niente,
 come in FAR, invece di aprire quello su cui era rimasto il cursore. `Ctrl+Shift+F` cerca un
 testo in quell'output: la riga più recente che lo contiene viene mostrata, evidenziata, con i
@@ -384,10 +385,12 @@ le righe. `Ctrl+Alt+R` rimette tutto com'era: la linea di nuovo a metà e i pann
 lo schermo. Nella console di Windows funzionano anche i tasti di FAR: `Ctrl+Clear` (il 5 del
 tastierino con Num Lock spento) per la sola larghezza, `Ctrl+Alt+Clear` per la sola altezza. Sono entrambe impostazioni, quindi `Shift+F9` le conserva.
 
-`Ctrl++` e `Ctrl+−` chiedono al terminale un font più grande o più piccolo, e `Ctrl+Alt+0`
-quello iniziale — `Ctrl+0` è la decima vista, come in FAR. Se poi succeda qualcosa è affare del
-terminale e non nostro: un programma in un terminale non possiede il proprio font, può solo
-chiedere. xterm e i terminali che lo imitano rispondono; sulla maggior parte degli altri (GNOME
+`Ctrl++` e `Ctrl+−` ingrandiscono o rimpiccioliscono il font, e `Ctrl+Alt+0` rimette quello
+iniziale — `Ctrl+0` è la decima vista, come in FAR. Nella console classica di Windows il font lo
+cambia il programma stesso, una misura alla volta, e la riga dice la nuova altezza. Windows
+Terminal tiene il font per sé: lì la riga lo dice, e il suo zoom è `Ctrl+=` e `Ctrl+-`, o `Ctrl`
+con la rotella. Altrove un programma in un terminale non possiede il proprio font, può solo
+chiedere: xterm e i terminali che lo imitano rispondono; sulla maggior parte degli altri (GNOME
 Terminal, Konsole, Windows Terminal, alacritty, foot) quei tasti sono lo zoom dell'emulatore
 stesso e non arrivano mai fino a noi — e ti danno la stessa cosa per una strada più corta.
 
@@ -475,7 +478,7 @@ Impostazioni di sistema*.
 
 **Un comando scritto con uno spazio davanti non resta nella cronologia**: viene eseguito, e né
 `↑` né `Alt+F8` lo riproporranno — per la riga con dentro una password, come in bash. Con i
-pannelli accesi scrivi il comando, poi `Home` e `Spazio`, perché `Spazio` su una riga vuota
+pannelli accesi scrivi il comando, poi `Ctrl+Home` e `Spazio`, perché `Spazio` su una riga vuota
 misura una cartella; con i pannelli spenti (`Ctrl+O`) lo spazio si scrive semplicemente per
 primo. Per conservare ogni riga, metti `cmdline.history_ignore_space` a `false` in
 *Opzioni → Tutti i parametri*.

@@ -167,7 +167,7 @@ indistinguishable in a TTY — see §9.
 | --- | --- | --- | --- |
 | char left/right | ←/→, Ctrl+S / Ctrl+D | ←/→ | ←/→ |
 | word left/right | Ctrl+←/→ | Alt+B / Alt+F | Ctrl+←/→ |
-| start/end of line | Ctrl+Home / Ctrl+End | Ctrl+A / Ctrl+E | Home / End |
+| start/end of line | Ctrl+Home / Ctrl+End | Ctrl+A / Ctrl+E | Ctrl+Home / Ctrl+End — `Home` / `End` stay the panel's, and reach the line only with the panels off |
 | delete word left/right | Ctrl+Backspace / Ctrl+Del | Alt+Backspace / Alt+D | Ctrl+Backspace / Ctrl+Del, and `Ctrl+W` for the left one as every readline has it |
 | delete to end of line | Ctrl+K | Ctrl+K | Ctrl+K |
 | clear line | Ctrl+Y | Ctrl+U | `Esc` — `Ctrl+U` is FAR's swap the panels, and it is that here |
