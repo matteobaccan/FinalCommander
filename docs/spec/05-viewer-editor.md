@@ -1374,7 +1374,14 @@ editor; `Esc` returns with nothing changed.
   mark is written.
 
 This is not the viewer's `Shift+F8` (§1.12), which decodes the same bytes as another page.
-Reading an open file again in another page is not implemented in the editor.
+That one is here too, behind a row of its own between the mark and the pages, *Read the file
+again in another code page…*: it opens a second list of the pages, the one the file was read
+in marked, and `Enter` reads the file from the disk again in the page chosen
+(`Editor::reload_in`). A byte order mark stays a mark only when it is the chosen page's;
+otherwise its bytes are text. It is not an edit: no undo step, the file not modified, the
+cursor kept where it was and the undo history gone with the text it belonged to. A file with
+unsaved changes is refused — the changes would go with it — and the status line says to save
+them or take them back first.
 
 ### 2.2j A file changed underneath
 

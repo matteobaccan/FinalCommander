@@ -16513,6 +16513,14 @@ impl App {
             !format.bom,
         ));
         rows.push(PickRow::rule());
+        // Reading again is not writing, so it is a list of its own behind one row, and the
+        // pages below stay what they were: the one the next save writes in.
+        rows.push(PickRow::plain(
+            self.i18n.t("editor-convert-reread"),
+            "reread",
+            false,
+        ));
+        rows.push(PickRow::rule());
         // The pages in the order the viewer's list has them: the favourites, then the rest.
         let favourites = self.codepage_favourites();
         let rest: Vec<fcmd_view::Codepage> = fcmd_view::Codepage::every()
@@ -16535,6 +16543,60 @@ impl App {
         // Three rows are "current" and the list opens on the first of them, the end of line.
         pick.cursor = pick.rows.iter().position(|r| r.current).unwrap_or(0);
         self.mode = Mode::Pick(Box::new(pick));
+    }
+
+    /// The pages to read the edited file again in, the one it was read in marked: the
+    /// viewer's `Shift+F8`, for the editor (SPEC 05 §2.1).
+    fn open_editor_reread(&mut self) {
+        let Some(editor) = self.mode.editor() else {
+            return;
+        };
+        let now = editor.buffer.codepage;
+        let favourites = self.codepage_favourites();
+        let rest: Vec<fcmd_view::Codepage> = fcmd_view::Codepage::every()
+            .into_iter()
+            .filter(|cp| !favourites.contains(cp))
+            .collect();
+        let rows: Vec<PickRow> = favourites
+            .into_iter()
+            .chain(rest)
+            .map(|cp| PickRow::plain(self.codepage_label(cp), cp.id().to_string(), cp == now))
+            .collect();
+        self.park_editor();
+        let title = self.i18n.t("editor-reread-title");
+        let mut pick = Pick::new(PickKind::EditorReread, title, rows, self.active);
+        pick.cursor = pick.rows.iter().position(|r| r.current).unwrap_or(0);
+        self.mode = Mode::Pick(Box::new(pick));
+    }
+
+    /// A page was chosen to read the file again in. Unsaved changes would go with the text
+    /// read before, so a file that has some is left as it is and the line says why.
+    fn editor_reread(&mut self, value: &str) {
+        let Some(page) = fcmd_view::Codepage::parse(value) else {
+            return;
+        };
+        let label = self.codepage_label(page);
+        let Some(editor) = self.mode.editor_mut() else {
+            return;
+        };
+        let name = editor.name();
+        if editor.buffer.modified() {
+            let m = self
+                .i18n
+                .t_args("editor-reread-modified", &[("name", name.into())]);
+            self.set_error(m);
+            return;
+        }
+        match editor.reload_in(Some(page)) {
+            Ok(()) => {
+                let m = self.i18n.t_args(
+                    "editor-reread-done",
+                    &[("name", name.into()), ("page", label.into())],
+                );
+                self.set_status(m);
+            }
+            Err(e) => self.set_error(e.to_string()),
+        }
     }
 
     /// A row of that list was chosen: `eol:CRLF`, `bom:on`, `cp:<id>`.
@@ -27581,7 +27643,7 @@ impl App {
             PickKind::ReplaceTemplates => return,
             PickKind::EditorMatches => return,
             // And `open_editor_convert`, which knows how the file is written now.
-            PickKind::EditorConvert => return,
+            PickKind::EditorConvert | PickKind::EditorReread => return,
             // And `open_editor_syntax` and its like, which know the file in front.
             PickKind::EditorChoice => return,
             // And `open_saved_searches`, which knows whether the find dialog is behind it.
@@ -27958,6 +28020,7 @@ impl App {
                     || kind == PickKind::ReplaceTemplates
                     || kind == PickKind::EditorMatches
                     || kind == PickKind::EditorConvert
+                    || kind == PickKind::EditorReread
                     || kind == PickKind::EditorChoice =>
             {
                 self.mode = Mode::Normal;
@@ -28920,9 +28983,17 @@ impl App {
                     editor.scroll_into_view(height as usize, width as usize);
                 }
             }
+            PickKind::EditorConvert if row.value == "reread" => {
+                self.restore_editor();
+                self.open_editor_reread();
+            }
             PickKind::EditorConvert => {
                 self.restore_editor();
                 self.editor_convert(&row.value);
+            }
+            PickKind::EditorReread => {
+                self.restore_editor();
+                self.editor_reread(&row.value);
             }
             PickKind::EditorChoice => {
                 self.restore_editor();
@@ -55195,6 +55266,50 @@ abcdefghij
         press(&mut app, "Esc");
         let editor = app.mode.editor().expect("the editor came back");
         assert!(!editor.buffer.modified());
+    }
+
+    /// The editor's `Shift+F8` also reads the file again in another page, as the viewer's
+    /// does: what was taken for one page comes back as letters in the right one. Not over
+    /// unsaved changes, which would go with the text read before.
+    #[test]
+    fn shift_f8_in_the_editor_reads_the_file_again_in_another_page() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("dos.txt");
+        // "Привет" in CP866, which nothing tells apart from a Western page.
+        std::fs::write(&path, [0x8F, 0xE0, 0xA8, 0xA2, 0xA5, 0xE2, b'\n']).unwrap();
+        let mut app = editing_app(dir.path());
+        press(&mut app, "Down");
+        press(&mut app, "F4");
+        let before = app.mode.editor().unwrap().buffer.line(0).to_string();
+        assert_ne!(before, "Привет");
+
+        press(&mut app, "Shift+F8");
+        choose_row(&mut app, "reread");
+        let Mode::Pick(pick) = &app.mode else {
+            panic!("expected the pages, got {:?}", app.mode)
+        };
+        assert_eq!(pick.kind, PickKind::EditorReread);
+        let ibm866 = fcmd_view::Codepage::parse("cp866")
+            .unwrap()
+            .id()
+            .to_string();
+        choose_row(&mut app, &ibm866);
+        let editor = app.mode.editor().expect("back in the editor");
+        assert_eq!(editor.buffer.line(0), "Привет");
+        assert!(!editor.buffer.modified(), "reading is not a change");
+        assert!(app.status.contains("dos.txt"), "{}", app.status);
+        // And the save writes it back in that page, byte for byte.
+        assert_eq!(editor.buffer.to_bytes(), std::fs::read(&path).unwrap());
+
+        // With a change made, the file is left as it is and the line says why.
+        typed(&mut app, "x");
+        press(&mut app, "Shift+F8");
+        choose_row(&mut app, "reread");
+        choose_row(&mut app, "windows-1252");
+        let editor = app.mode.editor().expect("back in the editor");
+        assert!(editor.buffer.line(0).contains("Привет"));
+        assert!(editor.buffer.modified());
+        assert!(app.status_error, "{}", app.status);
     }
 
     /// The mark and the page are conversions too: each one undo step, each what `F2` writes.

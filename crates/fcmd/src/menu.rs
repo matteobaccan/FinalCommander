@@ -157,6 +157,8 @@ pub enum PickKind {
     /// How the edited file is written (`Shift+F8`, SPEC 05 §2.1): the end of line, the byte
     /// order mark and the code page, each row a conversion.
     EditorConvert,
+    /// The editor's file read again in another code page, chosen from the `Shift+F8` list.
+    EditorReread,
     /// A short list of things to do to the edited file, each row saying which in its value:
     /// the language to read it as (`Alt+Shift+Y`), the case of the block (`Alt+C`).
     EditorChoice,

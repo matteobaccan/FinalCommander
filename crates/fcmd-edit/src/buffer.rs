@@ -208,6 +208,13 @@ impl Buffer {
 
     /// Read a file, keeping its encoding, its BOM and its line endings.
     pub fn open(path: &Path) -> Result<Buffer, BufferError> {
+        Buffer::open_in(path, None)
+    }
+
+    /// Read a file in the code page given rather than the one it is taken for. A byte order
+    /// mark is kept as one only when it is the mark of that page; otherwise its bytes are
+    /// text like any other, which is what reading a file "as" a page means.
+    pub fn open_in(path: &Path, page: Option<Codepage>) -> Result<Buffer, BufferError> {
         let meta = std::fs::metadata(path).map_err(|source| BufferError::Io {
             path: path.display().to_string(),
             source,
@@ -218,9 +225,11 @@ impl Buffer {
         })?;
         let too_big = meta.len() > MAX_OPEN;
 
-        let (codepage, bom_len) = match fcmd_view::sniff_bom(&bytes) {
-            Some((cp, len)) => (cp, len),
-            None => (fcmd_view::detect(&bytes[..bytes.len().min(4096)]), 0),
+        let (codepage, bom_len) = match (page, fcmd_view::sniff_bom(&bytes)) {
+            (Some(page), Some((cp, len))) if cp == page => (page, len),
+            (Some(page), _) => (page, 0),
+            (None, Some((cp, len))) => (cp, len),
+            (None, None) => (fcmd_view::detect(&bytes[..bytes.len().min(4096)]), 0),
         };
         let text = codepage.decode(&bytes[bom_len..]);
         let mut buffer = Buffer::from_text(&text);

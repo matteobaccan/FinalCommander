@@ -2228,16 +2228,26 @@ impl Editor {
 
     /// Re-read the file, throwing away unsaved changes.
     pub fn reload(&mut self) -> Result<(), EditorError> {
+        self.reload_in(None)
+    }
+
+    /// Re-read the file in another code page, as the viewer's `Shift+F8` reads its bytes
+    /// again: what was taken for Windows-1252 and was really CP866 comes back as letters.
+    /// Unsaved changes are thrown away with the rest, so the caller asks first.
+    pub fn reload_in(&mut self, page: Option<fcmd_view::Codepage>) -> Result<(), EditorError> {
         let Some(path) = self.path.clone() else {
             return Err(EditorError::NoPath);
         };
-        let mut buffer = Buffer::open(path.as_path())?;
+        let mut buffer = Buffer::open_in(path.as_path(), page)?;
         // The depth is a setting of the editor, not of the file that was just read again.
         buffer.set_undo_depth(self.buffer.undo_depth());
+        // Every line is new, so what the colouring and the guides worked out is old.
+        buffer.touch(0);
         let cursor = self.cursor;
         self.buffer = buffer;
         self.cursor = self.buffer.clamp(cursor);
         self.block = None;
+        self.burst = None;
         self.mtime = std::fs::metadata(path.as_path())
             .ok()
             .and_then(|m| m.modified().ok());

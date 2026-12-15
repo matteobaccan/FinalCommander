@@ -120,8 +120,11 @@ like any other edit.
   changes: `中` does not fit in Windows-1252, and a save that turned it into `?` would be a
   word quietly lost.
 
-In the viewer the same key reads the bytes as another page. Here the text is already read, so
-the page you choose is the one it will be written in.
+Those pages are the one the file will be written in. To read it again in another one — a DOS
+file taken for Windows-1252 that is really CP866, as the viewer's `Shift+F8` does — the row
+*Read the file again in another code page…* opens a second list of pages: `Enter` reads the
+file from the disk again in the one chosen. That is not an edit — nothing to undo, nothing to
+save — so a file with unsaved changes is left as it is until they are saved or taken back.
 
 # Colours
 

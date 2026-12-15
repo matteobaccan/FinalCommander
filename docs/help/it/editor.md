@@ -123,8 +123,12 @@ volta, come ogni altra modifica.
   non cambia nulla: `中` non sta in Windows-1252, e un salvataggio che lo trasformasse in `?`
   sarebbe una parola persa in silenzio.
 
-Nel visualizzatore lo stesso tasto legge i byte con un'altra tabella. Qui il testo è già
-letto, quindi la tabella che scegli è quella in cui verrà scritto.
+Quelle tabelle sono quella in cui il file verrà scritto. Per rileggerlo in un'altra — un file
+DOS preso per Windows-1252 che in realtà è CP866, come fa lo `Shift+F8` del visualizzatore — la
+riga *Rileggi il file in un'altra code page…* apre una seconda lista di tabelle: `Invio` rilegge
+il file dal disco in quella scelta. Non è una modifica — niente da annullare, niente da
+salvare — quindi un file con modifiche non salvate resta com'è finché non vengono salvate o
+annullate.
 
 # I colori
 

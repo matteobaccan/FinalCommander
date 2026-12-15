@@ -332,7 +332,6 @@ Checked against the same sources: none of the programs above does these out of t
 | Office documents | `F3` on a `.docx`, `.odt`, `.pptx`, `.odp` | What is left after the text laid out (feature 5.8, SPEC 05 §1.16): `.xlsx` and `.ods` as tables through table mode, a sheet at a time (shared strings, number formats and dates are the work; the ODF walker already reads `table:table`); the address of a hyperlink (it is in the relationships part, not in the text); bold and italic that come from a named style rather than from the run; merged cells, and a table's own heading rows; list numbers that start elsewhere than one or are letters or Roman; `.doc` (the text is in the `WordDocument` stream of the OLE file, behind its piece table), `.rtf` and flat ODF (`.fodt`); a match split by a wrap in the search; the quick view (`Ctrl+Q`), which lays out no Markdown either; and converting on a worker thread — like the Markdown render and the table parse it runs where the key was pressed, bounded by the limits. |
 | More than one file in the editor | `F4` | Several files open at once, each a screen of its own today through `F12` (feature 6.1). |
 | Search and replace | `F7`, `Ctrl+F7` | Replacing inside a marked block only; the separator half of FAR's *preserve style* (`foo_bar` ↔ `fooBar`); a key that repeats *Replace next* without the dialog (feature 6.4). |
-| Encodings | `Shift+F8` | Reading an open file again in another code page, as the viewer does: today the editor's list only converts what will be written (feature 6.6). |
 
 ## Command line and history
 

@@ -15,6 +15,10 @@ Notable changes, newest first. The format follows
 - **Windows shortcuts are read**: `F3` on a `.lnk` shows its target, arguments, start folder,
   comment, icon, window, shortcut key, volume and share, and the target's size and date;
   `Enter` on one to a folder goes into the folder. Not in the compact build.
+- **The editor reads a file again in another code page**: `Shift+F8` has a row that opens the
+  list of pages, and the one chosen is how the file is read from the disk again, as the
+  viewer's `Shift+F8` does — a DOS file taken for Windows-1252 comes back in CP866. A file with
+  unsaved changes is left alone until they are saved or taken back.
 
 ### Changed
 
