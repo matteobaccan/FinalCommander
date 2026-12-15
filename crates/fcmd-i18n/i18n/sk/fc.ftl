@@ -1501,6 +1501,8 @@ table-copied =
 table-headed = prvý riadok je hlavička
 table-not-headed = prvý riadok sú dáta: stĺpce sa volajú podľa čísla
 table-named-fields = tento formát pomenúva polia sám: niet hlavičky, ktorú by bolo treba hádať
+table-sheet = hárok { $at } z { $count }: { $name }
+table-one-sheet = toto nie je zošit s viac ako jedným hárkom
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Rozdeliť súbor

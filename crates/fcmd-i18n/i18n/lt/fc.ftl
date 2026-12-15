@@ -1504,6 +1504,8 @@ table-copied =
 table-headed = pirma eilutė yra antraštė
 table-not-headed = pirma eilutė yra duomenys: stulpeliai vadinami pagal numerį
 table-named-fields = šis formatas pats įvardija savo laukus: nėra antraštės, kurią reikėtų spėti
+table-sheet = lapas { $at } iš { $count }: { $name }
+table-one-sheet = tai ne knyga su keliais lapais
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Padalinti failą

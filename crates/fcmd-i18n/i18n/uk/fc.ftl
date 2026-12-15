@@ -1503,6 +1503,8 @@ table-copied =
 table-headed = перший рядок — заголовок
 table-not-headed = перший рядок — дані: колонки називаються за номерами
 table-named-fields = цей формат сам називає свої поля: заголовка вгадувати не треба
+table-sheet = аркуш { $at } з { $count }: { $name }
+table-one-sheet = це не книга з кількома аркушами
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Розрізання файлу

@@ -1481,6 +1481,8 @@ table-copied =
 table-headed = la première ligne est l'en-tête
 table-not-headed = la première ligne est une donnée : les colonnes portent leur numéro
 table-named-fields = ce format nomme lui-même ses champs : pas d'en-tête à deviner
+table-sheet = feuille { $at } sur { $count } : { $name }
+table-one-sheet = ce n'est pas un classeur de plus d'une feuille
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Découper le fichier

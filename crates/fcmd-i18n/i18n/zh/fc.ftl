@@ -1453,6 +1453,8 @@ table-copied = 已复制 { $rows } 行到剪贴板
 table-headed = 第一行是表头
 table-not-headed = 第一行是数据：列按编号命名
 table-named-fields = 此格式自带字段名：无需猜测表头
+table-sheet = 工作表 { $at }/{ $count }：{ $name }
+table-one-sheet = 这不是包含多个工作表的工作簿
 
 # Splitting and combining (SPEC 03 §9)
 split-title = 分割文件

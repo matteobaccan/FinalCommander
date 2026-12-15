@@ -138,8 +138,8 @@ opens as its bytes and `Shift+F2` lays it out.
 A document inside an archive or on a server is laid out like any other. One whose text is
 longer than four megabytes, or whose XML is longer than sixteen, is not laid out and the
 status line says so — the sizes a file declares are not believed, so a document built to
-swell when opened is refused rather than read. Spreadsheets (`.xlsx`, `.ods`) and the older
-`.doc` are not laid out: their properties are in `Shift+F11`.
+swell when opened is refused rather than read. Spreadsheets (`.xlsx`, `.ods`) open as tables
+(see *Tables*); the older `.doc` is not laid out, and its properties are in `Shift+F11`.
 
 # Pictures
 
@@ -263,6 +263,16 @@ heading that stays where it is while the rows scroll under it, columns lined up,
 a row. `Shift+F3` switches between the table and the source — the source is sometimes the thing
 one came to look at — and `Shift+F4` has the table in the cycle with the text, the dump and the
 hex. `F7` searches what is on the screen, so looking for a value finds it in its cell.
+
+A **spreadsheet** — `.xlsx` (and `.xlsm`, `.xltx`) or `.ods` — opens the same way, one sheet
+at a time: `Ctrl+PgDn` goes to the next sheet and `Ctrl+PgUp` to the one before, round at the
+ends, and the status line names the sheet and how many there are. A cell shows what the
+program showed: the text, a date as `2026-12-15` (and a time with it when the format has one),
+a percentage with its sign, any other number the way *General* writes it, and for a formula
+the value saved with it — nothing is worked out here. Whether the first row is the heading is
+guessed as for a `.csv`, and `Ctrl+H` turns the guess round; a column with no heading is
+called by its letter. A sheet is read up to 100 000 rows and 1 024 columns. The compact build
+leaves spreadsheets out.
 
 `Shift+F3` is not limited to those names: it makes a table of **any** file that reads as one,
 so a `.txt` of tab-separated columns or a log laid out in columns opens as a table too. It

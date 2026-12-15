@@ -1491,6 +1491,8 @@ table-copied =
 table-headed = az első sor a fejléc
 table-not-headed = az első sor adat: az oszlopok a számukkal hívhatók
 table-named-fields = ez a formátum maga nevezi meg a mezőit: nincs kitalálandó fejléc
+table-sheet = { $at }/{ $count }. munkalap: { $name }
+table-one-sheet = ez nem több munkalapos munkafüzet
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Fájl darabolása

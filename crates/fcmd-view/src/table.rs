@@ -192,6 +192,82 @@ impl Table {
             // A dBase table is read where the build has the reader for it; in the compact
             // build it is bytes, like any other file nobody here reads.
             || (crate::dbf::BUILT_IN && dbase_name(&name))
+            || crate::document::is_sheet(&name)
+    }
+
+    /// A sheet of a workbook: its cells, the first row the heading when `header` says so
+    /// or, with `None`, when it looks like one, as for delimited text. A column with no
+    /// heading is called by its letter, the name the program gives it.
+    pub fn grid(format: &'static str, cells: Vec<Vec<String>>, header: Option<bool>) -> Table {
+        let mut records: Vec<Row> = cells
+            .into_iter()
+            .enumerate()
+            .map(|(i, cells)| Row {
+                offset: i as u64,
+                cells,
+            })
+            .collect();
+        let headed = header.unwrap_or_else(|| has_header(&records));
+        let mut columns = if headed && !records.is_empty() {
+            records.remove(0).cells
+        } else {
+            Vec::new()
+        };
+        let widest = records.iter().map(|r| r.cells.len()).max().unwrap_or(0);
+        if columns.len() < widest {
+            columns.resize(widest, String::new());
+        }
+        for (i, name) in columns.iter_mut().enumerate() {
+            if name.is_empty() {
+                *name = column_letter(i);
+            }
+        }
+        for row in &mut records {
+            row.cells.resize(columns.len(), String::new());
+        }
+        // Numbers sit on the right, as in the program: a column whose cells all read as one.
+        let aligns = (0..columns.len())
+            .map(|c| {
+                let mut any = false;
+                let numeric = records.iter().all(|r| {
+                    let cell = r.cells[c].trim();
+                    if cell.is_empty() {
+                        return true;
+                    }
+                    any = true;
+                    as_number(cell.trim_end_matches('%')).is_some()
+                });
+                if numeric && any {
+                    Align::Right
+                } else {
+                    Align::Left
+                }
+            })
+            .collect();
+        let mut table = Table {
+            columns,
+            records: Records::Read(records),
+            widths: Vec::new(),
+            aligns,
+            format,
+            delimiter: None,
+            cut: false,
+            skipped: 0,
+            headed,
+            separator: None,
+            order: None,
+            sort: None,
+            filter: None,
+            only: None,
+        };
+        table.measure();
+        table
+    }
+
+    /// Can `Ctrl+H` turn the heading round? Delimited text and a sheet can; a format that
+    /// names its fields cannot.
+    pub fn guessed_heading(&self) -> bool {
+        self.separator.is_some() || matches!(self.format, "XLSX" | "ODS")
     }
 
     /// Delimiter-separated text, RFC 4180 quoting. `delimiter` is `None` to guess; whether
@@ -862,6 +938,20 @@ fn sniff(text: &str) -> char {
 /// first line that repeats a value found under it is data. With no vote either way the first
 /// line is the heading, which is what nearly every export writes and what this mode always
 /// assumed.
+/// `A`, `B`, … `Z`, `AA`: a spreadsheet's name for column `i` (from zero).
+fn column_letter(mut i: usize) -> String {
+    let mut out = Vec::new();
+    loop {
+        out.push(b'A' + (i % 26) as u8);
+        if i < 26 {
+            break;
+        }
+        i = i / 26 - 1;
+    }
+    out.reverse();
+    String::from_utf8(out).unwrap_or_default()
+}
+
 fn has_header(records: &[Row]) -> bool {
     let Some((first, rest)) = records.split_first() else {
         return true;

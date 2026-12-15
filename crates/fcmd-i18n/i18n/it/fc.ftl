@@ -1482,6 +1482,8 @@ table-copied =
 table-headed = la prima riga è l'intestazione
 table-not-headed = la prima riga è un dato: le colonne si chiamano col loro numero
 table-named-fields = questo formato dà un nome ai suoi campi: non c'è intestazione da indovinare
+table-sheet = foglio { $at } di { $count }: { $name }
+table-one-sheet = questa non è una cartella di lavoro con più di un foglio
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Dividi il file

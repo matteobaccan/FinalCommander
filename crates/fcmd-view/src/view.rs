@@ -446,6 +446,9 @@ pub struct Viewer {
     /// Whether the first line of delimited text is the heading, when the reader has said so
     /// (`Ctrl+H`); `None` while it is guessed.
     table_header: Option<bool>,
+    /// The sheet of a workbook table mode shows, and the names of them all (`Ctrl+PgDn`).
+    sheet: usize,
+    sheet_names: Vec<String>,
     /// The table under a memo that is being read whole, to go back to.
     parked: Option<Parked>,
     /// The code page a dBase table that names none was told it is in. Kept here and not
@@ -565,6 +568,8 @@ impl Viewer {
             table_page: 20,
             table_marked: Default::default(),
             table_header: None,
+            sheet: 0,
+            sheet_names: Vec::new(),
             parked: None,
             #[cfg(feature = "dbf")]
             dbf_page: None,
@@ -1604,6 +1609,28 @@ impl Viewer {
                 return;
             }
         }
+        // A workbook is a zip read where its parts are, like a document; one that cannot be
+        // read is a table of nothing, which `as_table` refuses.
+        #[cfg(feature = "sheets")]
+        if crate::document::is_sheet(&name) {
+            let header = self.table_header;
+            let table =
+                match crate::document::sheet(&mut SourceBytes(self.source.as_mut()), self.sheet) {
+                    Ok(sheet) => {
+                        self.sheet = sheet.index;
+                        self.sheet_names = sheet.names;
+                        let mut table = crate::table::Table::grid(sheet.format, sheet.rows, header);
+                        table.cut = sheet.cut;
+                        table
+                    }
+                    Err(_) => {
+                        self.sheet_names.clear();
+                        crate::table::Table::grid("XLSX", Vec::new(), Some(true))
+                    }
+                };
+            self.table = Some(table);
+            return;
+        }
         let len = whole.min(TABLE_LIMIT) as usize;
         let bytes = self.source.read_vec(0, len).unwrap_or_default();
         let text = self.codepage.decode(&bytes);
@@ -2009,6 +2036,40 @@ impl Viewer {
             .unwrap_or(0);
     }
 
+    /// `Ctrl+PgDn` and `Ctrl+PgUp` in a workbook: the next sheet or the one before, round
+    /// at the ends. `None` when what is on screen is not a workbook of more than one sheet;
+    /// otherwise the sheet's number from one, how many there are, and its name.
+    pub fn table_sheet(&mut self, forward: bool) -> Option<(usize, usize, String)> {
+        if self.mode != Mode::Table || !crate::document::is_sheet(&self.path.display_name()) {
+            return None;
+        }
+        self.parse_table();
+        let count = self.sheet_names.len();
+        if count < 2 {
+            return None;
+        }
+        self.sheet = if forward {
+            (self.sheet + 1) % count
+        } else {
+            (self.sheet + count - 1) % count
+        };
+        // Each sheet is a table of its own, its heading guessed afresh.
+        self.table = None;
+        self.table_header = None;
+        self.table_marked.clear();
+        self.table_row = 0;
+        self.table_cursor = 0;
+        self.col = 0;
+        self.parse_table();
+        self.top = 0;
+        let name = self
+            .sheet_names
+            .get(self.sheet)
+            .cloned()
+            .unwrap_or_default();
+        Some((self.sheet + 1, count, name))
+    }
+
     /// `Ctrl+H` in a table of delimited text: the first line is the heading, or it is data —
     /// the other way round from what was guessed. `None` where there is nothing to decide (not
     /// a table, or a format that names its fields); otherwise whether there is a heading now.
@@ -2018,7 +2079,9 @@ impl Viewer {
         }
         self.parse_table();
         let table = self.table.as_ref()?;
-        table.separator?;
+        if !table.guessed_heading() {
+            return None;
+        }
         let headed = !table.headed;
         self.table_header = Some(headed);
         self.table = None;
@@ -2106,7 +2169,9 @@ impl Viewer {
         }
         // The size limit is about reading a file whole, which a dBase table is not: it is
         // read a window at a time however large it is.
-        crate::table::dbase_name(&name) || self.source.len() <= TABLE_LIMIT
+        crate::table::dbase_name(&name)
+            || (crate::document::is_sheet(&name) && self.source.len() <= DOCUMENT_LIMIT)
+            || self.source.len() <= TABLE_LIMIT
     }
 
     /// Show the file as a table. `false` when there is no table in it, so the caller can say
@@ -2131,6 +2196,12 @@ impl Viewer {
         }
         self.parse_table();
         let columns = self.table.as_ref().map(|t| t.columns.len()).unwrap_or(0);
+        // A workbook that could not be read, or whose sheet is empty, is not drawn as a
+        // table of nothing.
+        if columns == 0 && crate::document::is_sheet(&self.path.display_name()) {
+            self.table = None;
+            return false;
+        }
         if columns < 2 && !self.reads_table() {
             // Nothing in it comes apart into columns: a file of prose is not a table, and
             // drawing it as one would be a worse answer than saying so.
@@ -2161,6 +2232,18 @@ impl Viewer {
             note.push_str(&format!(" `{shown}`"));
         }
         note.push_str(&format!(" · {} × {}", table.len(), table.fields()));
+        if self.sheet_names.len() > 1 {
+            let name = self
+                .sheet_names
+                .get(self.sheet)
+                .cloned()
+                .unwrap_or_default();
+            note.push_str(&format!(
+                " · sheet {}/{} {name}",
+                self.sheet + 1,
+                self.sheet_names.len()
+            ));
+        }
         if !table.headed {
             note.push_str(" · no heading");
         }

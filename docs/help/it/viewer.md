@@ -153,8 +153,8 @@ Un documento dentro un archivio o su un server viene impaginato come ogni altro.
 testo supera i quattro megabyte, o il cui XML ne supera sedici, non viene impaginato e la
 riga di stato lo dice — le dimensioni che un file dichiara non vengono credute, quindi un
 documento costruito per gonfiarsi all'apertura viene rifiutato invece che letto. I fogli di
-calcolo (`.xlsx`, `.ods`) e i vecchi `.doc` non vengono impaginati: le loro proprietà sono in
-`Shift+F11`.
+calcolo (`.xlsx`, `.ods`) si aprono come tabelle (vedi *Tabelle*); i vecchi `.doc` non vengono
+impaginati, e le loro proprietà sono in `Shift+F11`.
 
 # Le immagini
 
@@ -284,6 +284,16 @@ colonne allineate, un record per riga. `Shift+F3` passa fra la tabella e il sorg
 sorgente a volte è proprio la cosa che si era venuti a guardare — e `Shift+F4` tiene la tabella
 nel giro insieme al testo, al dump e all'esadecimale. `F7` cerca quello che è sullo schermo,
 quindi cercare un valore lo trova nella sua cella.
+
+Un **foglio di calcolo** — `.xlsx` (e `.xlsm`, `.xltx`) o `.ods` — si apre allo stesso modo, un
+foglio alla volta: `Ctrl+PgGiù` va al foglio dopo e `Ctrl+PgSu` a quello prima, girando agli
+estremi, e la riga di stato dice il nome del foglio e quanti sono. Una cella mostra quello che
+mostrava il programma: il testo, una data come `2026-12-15` (con l'ora quando il formato ce
+l'ha), una percentuale col suo segno, ogni altro numero come lo scrive *Generale*, e per una
+formula il valore salvato con essa — qui non si calcola niente. Se la prima riga sia
+l'intestazione si indovina come per un `.csv`, e `Ctrl+H` rovescia l'ipotesi; una colonna
+senza intestazione si chiama con la sua lettera. Un foglio si legge fino a 100 000 righe e
+1 024 colonne. La build compatta lascia fuori i fogli di calcolo.
 
 `Shift+F3` non è legato a quei nomi: fa una tabella di **qualunque** file che si legga come
 tale, quindi un `.txt` di colonne separate da tabulazione o un log incolonnato si aprono come

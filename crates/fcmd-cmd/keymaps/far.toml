@@ -837,6 +837,17 @@ keys = ["Ctrl+H"]
 scope = "viewer"
 cmd = "viewer.table.header"
 
+# The sheets of a workbook, with the keys every spreadsheet program has for them.
+[[bind]]
+keys = ["Ctrl+PgDn"]
+scope = "viewer"
+cmd = "viewer.table.sheet.next"
+
+[[bind]]
+keys = ["Ctrl+PgUp"]
+scope = "viewer"
+cmd = "viewer.table.sheet.prev"
+
 # Writing a dBase table (SPEC 05 §1.11). The keys are the panels' own with `Ctrl` held, as
 # sorting is: `F4` edits and `Ctrl+F4` edits the cell, `F8` deletes and `Ctrl+F8` deletes the
 # record — or recalls it, the flag being the whole of a dBase deletion. `Ctrl+N` is a new

@@ -1500,6 +1500,8 @@ table-copied =
 table-headed = první řádek je záhlaví
 table-not-headed = první řádek jsou data: sloupce se jmenují podle čísla
 table-named-fields = tento formát si svá pole pojmenovává sám: žádné záhlaví není třeba hádat
+table-sheet = list { $at } z { $count }: { $name }
+table-one-sheet = toto není sešit s více než jedním listem
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Rozdělit soubor

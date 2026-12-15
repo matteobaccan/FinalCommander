@@ -1481,6 +1481,8 @@ table-copied =
 table-headed = die erste Zeile ist die Überschrift
 table-not-headed = die erste Zeile sind Daten: die Spalten heißen nach ihrer Nummer
 table-named-fields = dieses Format benennt seine Felder selbst: es gibt keine Überschrift zu raten
+table-sheet = Blatt { $at } von { $count }: { $name }
+table-one-sheet = dies ist keine Arbeitsmappe mit mehr als einem Blatt
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Datei teilen

@@ -1500,6 +1500,8 @@ table-copied =
 table-headed = pierwszy wiersz to nagłówek
 table-not-headed = pierwszy wiersz to dane: kolumny nazywają się według numerów
 table-named-fields = ten format sam nazywa swoje pola: nie ma nagłówka do zgadywania
+table-sheet = arkusz { $at } z { $count }: { $name }
+table-one-sheet = to nie jest skoroszyt z więcej niż jednym arkuszem
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Podziel plik

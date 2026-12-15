@@ -23,6 +23,10 @@ use std::collections::HashMap;
 
 #[cfg(feature = "ebooks")]
 mod ebook;
+#[cfg(feature = "sheets")]
+mod sheet;
+#[cfg(feature = "sheets")]
+pub use sheet::Sheet;
 
 use crate::office::{central_directory, part, Entry, Part};
 use crate::structure::Bytes;
@@ -62,6 +66,27 @@ pub fn is_document(name: &str) -> bool {
     .iter()
     .any(|ext| name.ends_with(ext))
         || is_ebook(&name)
+}
+
+/// Does this name say "a workbook", whose sheets table mode reads? Never in the compact
+/// build, which leaves spreadsheets out.
+pub fn is_sheet(name: &str) -> bool {
+    #[cfg(feature = "sheets")]
+    {
+        sheet::is_sheet(name)
+    }
+    #[cfg(not(feature = "sheets"))]
+    {
+        let _ = name;
+        false
+    }
+}
+
+/// Sheet `index` of an `.xlsx` or an `.ods`, or the last one when there are fewer.
+#[cfg(feature = "sheets")]
+pub fn sheet(src: &mut dyn Bytes, index: usize) -> Result<Sheet, DocumentError> {
+    let mut zip = Zip::open(src).ok_or(DocumentError::Unreadable)?;
+    sheet::read(&mut zip, index)
 }
 
 /// EPUB and FictionBook, which the compact build leaves out.

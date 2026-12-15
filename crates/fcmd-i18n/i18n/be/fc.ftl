@@ -1503,6 +1503,8 @@ table-copied =
 table-headed = першы радок — загаловак
 table-not-headed = першы радок — даныя: слупкі называюцца па нумарах
 table-named-fields = гэты фармат сам называе свае палі: загаловак адгадваць не трэба
+table-sheet = ліст { $at } з { $count }: { $name }
+table-one-sheet = гэта не кніга з некалькімі лістамі
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Разразанне файла

@@ -313,6 +313,8 @@ impl Command {
             Command::ViewerTableMarkUp => "mark the table row under the cursor, and move up",
             Command::ViewerTableCopy => "the marked rows of the table onto the clipboard",
             Command::ViewerTableHeader => "the table's first line is its heading, or data",
+            Command::ViewerTableSheetNext => "the next sheet of the workbook",
+            Command::ViewerTableSheetPrev => "the sheet before in the workbook",
             Command::ViewerDbfEdit => "type a new value over a cell of a dBase table",
             Command::ViewerDbfAppend => "append an empty record to a dBase table",
             Command::ViewerDbfDelete => "delete the record of a dBase table, or recall it",

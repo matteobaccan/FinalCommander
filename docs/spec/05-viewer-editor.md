@@ -734,7 +734,7 @@ order mark. Being crate-free, the view is in the compact build too.
 **Where the bytes come from** is not this view's business: it reads the viewer's source, so a
 document inside an archive or on a server is laid out like one on the disk.
 
-**Not built** (in the backlog): `.xlsx` and `.ods` as tables through table mode; the address
+**Not built** (in the backlog): the address
 of a hyperlink; formats inherited from named styles; `.doc`, `.rtf` and flat ODF (`.fodt`);
 the quick view, which lays out no Markdown either.
 
@@ -843,6 +843,24 @@ a column holds, and what is in the rows from *n* to *n + k*. The viewer keeps wh
 has: `F7` searches, `Alt+F8` goes to a row, `+`/`-` step to the next file, the chrome keys take
 a row back, and `F2`/`Shift+F4` leave the mode for the source, because the source is sometimes
 the thing one came to look at.
+
+**Spreadsheets** (feature `sheets` of `fcmd-view`, out of the compact build): `.xlsx`, `.xlsm`,
+`.xltx`, `.xltm`, `.ods` and `.ots` open in this mode by name, a sheet at a time —
+`viewer.table.sheet.next`/`.prev` on `Ctrl+PgDn`/`Ctrl+PgUp`, round at the ends, the status
+line naming the sheet (`sheet 2/3 Name`). XLSX: `xl/workbook.xml` lists the sheets and their
+relationship ids, `xl/_rels/workbook.xml.rels` where each is; the shared strings are the text
+of every run of an `si` (phonetic runs left out); `xl/styles.xml`'s `cellXfs` say what a number
+is drawn as — the built-in dates and times (14–22, 27–36, 45–47, 50–58), percentages (9, 10),
+and a workbook's own codes by their letters outside quotes and brackets — with `date1904`
+honoured and Lotus's 29 February 1900 counted; every other number as *General*, fifteen
+significant digits. A formula's saved value is the cell; nothing is evaluated. ODS: the
+`table:table` of `content.xml`, each cell its `text:p` text as displayed, a comment left out;
+`number-rows-repeated` and `number-columns-repeated` are written out only when the run has
+something in it, so the million empty rows an ODS ends with are a count. Up to 100 000 rows
+and 1 024 columns, the rest cut and said. The heading is guessed as for delimited text and
+`Ctrl+H` turns it round; a column with no heading is called by its letter; a column whose
+cells all read as numbers is right-aligned. A workbook that cannot be read, or an empty sheet,
+is refused like a file with no table in it.
 
 **Shipped in 0.6.0: the mode, CSV/TSV and JSONL. In 0.7.0: DBF, read a window at a time.** `Shift+F3` in the viewer, and a file whose
 name says it is tabular opens that way (`ui.table`, on by default, with the same key as the way

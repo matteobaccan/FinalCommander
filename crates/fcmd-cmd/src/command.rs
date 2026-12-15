@@ -503,6 +503,10 @@ pub enum Command {
     ViewerTableCopy,
     /// The first line of delimited text is the heading, or it is data.
     ViewerTableHeader,
+    /// The next sheet of a workbook in table mode (`Ctrl+PgDn`).
+    ViewerTableSheetNext,
+    /// The sheet before (`Ctrl+PgUp`).
+    ViewerTableSheetPrev,
     /// Type a new value over the cell of a dBase table the view is on.
     ViewerDbfEdit,
     /// Append an empty record to a dBase table.
@@ -956,6 +960,8 @@ impl Command {
             Command::ViewerTableMarkUp,
             Command::ViewerTableCopy,
             Command::ViewerTableHeader,
+            Command::ViewerTableSheetNext,
+            Command::ViewerTableSheetPrev,
             Command::ViewerDbfEdit,
             Command::ViewerDbfAppend,
             Command::ViewerDbfDelete,
@@ -1325,6 +1331,8 @@ impl Command {
             Command::ViewerTableMarkUp => "viewer.table.mark.up".into(),
             Command::ViewerTableCopy => "viewer.table.copy".into(),
             Command::ViewerTableHeader => "viewer.table.header".into(),
+            Command::ViewerTableSheetNext => "viewer.table.sheet.next".into(),
+            Command::ViewerTableSheetPrev => "viewer.table.sheet.prev".into(),
             Command::ViewerDbfEdit => "viewer.dbf.edit".into(),
             Command::ViewerDbfAppend => "viewer.dbf.append".into(),
             Command::ViewerDbfDelete => "viewer.dbf.delete".into(),
@@ -1674,6 +1682,8 @@ impl Command {
             ("viewer.table.mark.up", _) => Command::ViewerTableMarkUp,
             ("viewer.table.copy", _) => Command::ViewerTableCopy,
             ("viewer.table.header", _) => Command::ViewerTableHeader,
+            ("viewer.table.sheet.next", _) => Command::ViewerTableSheetNext,
+            ("viewer.table.sheet.prev", _) => Command::ViewerTableSheetPrev,
             ("viewer.dbf.edit", _) => Command::ViewerDbfEdit,
             ("viewer.dbf.append", _) => Command::ViewerDbfAppend,
             ("viewer.dbf.delete", _) => Command::ViewerDbfDelete,

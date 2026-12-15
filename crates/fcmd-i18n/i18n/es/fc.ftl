@@ -1481,6 +1481,8 @@ table-copied =
 table-headed = la primera línea es la cabecera
 table-not-headed = la primera línea son datos: las columnas se llaman por su número
 table-named-fields = este formato nombra sus propios campos: no hay cabecera que adivinar
+table-sheet = hoja { $at } de { $count }: { $name }
+table-one-sheet = esto no es un libro con más de una hoja
 
 # Splitting and combining (SPEC 03 §9)
 split-title = Dividir archivo

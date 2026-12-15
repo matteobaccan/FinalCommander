@@ -19,6 +19,10 @@ Notable changes, newest first. The format follows
   list of pages, and the one chosen is how the file is read from the disk again, as the
   viewer's `Shift+F8` does — a DOS file taken for Windows-1252 comes back in CP866. A file with
   unsaved changes is left alone until they are saved or taken back.
+- **Spreadsheets open as tables**: `F3` on an `.xlsx` or an `.ods` shows its first sheet in
+  table mode — sorted, filtered, marked and copied like a CSV — and `Ctrl+PgDn`/`Ctrl+PgUp`
+  go round the sheets. Cells read as the program showed them: shared text, dates, times,
+  percentages, the saved value of a formula. Not in the compact build.
 
 ### Changed
 

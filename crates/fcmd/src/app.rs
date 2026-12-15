@@ -14131,6 +14131,29 @@ impl App {
                     }
                 }
             }
+            // `Ctrl+PgDn`/`Ctrl+PgUp` in a workbook: the next sheet, the one before.
+            Command::ViewerTableSheetNext | Command::ViewerTableSheetPrev
+                if self.mode.viewer().is_some() =>
+            {
+                let forward = cmd == Command::ViewerTableSheetNext;
+                match self.live_viewer_mut().and_then(|v| v.table_sheet(forward)) {
+                    Some((at, count, name)) => {
+                        let m = self.i18n.t_args(
+                            "table-sheet",
+                            &[
+                                ("at", (at as i64).into()),
+                                ("count", (count as i64).into()),
+                                ("name", name.into()),
+                            ],
+                        );
+                        self.set_status(m);
+                    }
+                    None => {
+                        let m = self.i18n.t("table-one-sheet");
+                        self.set_error(m);
+                    }
+                }
+            }
             // `Ctrl+F5` on a table: the marked rows only, or every row again. A view over
             // the records like the filter, and with it (SPEC 05 §1.11).
             Command::ViewerTableMarkedOnly if self.mode.viewer().is_some() => {
@@ -57777,6 +57800,63 @@ abcdefghij
         press(&mut app, "Ctrl+C");
         assert!(app.status_error, "{}", app.status);
         assert_eq!(app.status, app.i18n.t("viewer-not-table"));
+    }
+
+    /// `F3` on a workbook opens its first sheet as a table; `Ctrl+PgDn` and `Ctrl+PgUp` go
+    /// round the sheets, and the status line names the one on screen.
+    #[test]
+    fn a_workbook_opens_as_a_table_a_sheet_at_a_time() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("book.xlsx");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+        for (name, text) in [
+            (
+                "xl/workbook.xml",
+                r#"<workbook xmlns:r="r"><sheets><sheet name="One" r:id="a"/><sheet name="Two" r:id="b"/></sheets></workbook>"#,
+            ),
+            (
+                "xl/_rels/workbook.xml.rels",
+                r#"<Relationships><Relationship Id="a" Target="worksheets/1.xml"/><Relationship Id="b" Target="worksheets/2.xml"/></Relationships>"#,
+            ),
+            (
+                "xl/worksheets/1.xml",
+                r#"<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>name</t></is></c><c r="B1" t="inlineStr"><is><t>qty</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>bolt</t></is></c><c r="B2"><v>12</v></c></row></sheetData></worksheet>"#,
+            ),
+            (
+                "xl/worksheets/2.xml",
+                r#"<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>only</t></is></c><c r="B1"><v>1</v></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>here</t></is></c><c r="B2"><v>2</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>too</t></is></c><c r="B3"><v>3</v></c></row></sheetData></worksheet>"#,
+            ),
+        ] {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let mut app = app();
+        app.view_path(&path.display().to_string());
+        let viewer = app.live_viewer_mut().expect("the viewer");
+        assert_eq!(viewer.mode, fcmd_view::Mode::Table);
+        assert_eq!(viewer.table_rows(), 1);
+        assert!(viewer.table_note().unwrap().contains("sheet 1/2 One"));
+
+        press(&mut app, "Ctrl+PgDn");
+        assert!(app.status.contains("Two"), "{}", app.status);
+        let viewer = app.live_viewer_mut().unwrap();
+        assert_eq!(
+            viewer.table_rows(),
+            3,
+            "a new sheet, its heading guessed afresh"
+        );
+        press(&mut app, "Ctrl+PgDn");
+        assert!(
+            app.status.contains("One"),
+            "round at the end: {}",
+            app.status
+        );
+        press(&mut app, "Ctrl+PgUp");
+        assert!(app.status.contains("Two"), "{}", app.status);
     }
 
     #[test]

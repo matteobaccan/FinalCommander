@@ -83,6 +83,9 @@ dbf = []
 ebooks = []
 # Windows shortcuts (`.lnk`) laid out as what they say. No crate; out of the compact build.
 shortcuts = []
+# Spreadsheets (`.xlsx`, `.ods`) in table mode, a sheet at a time. No crate; out of the
+# compact build.
+sheets = []
 
 [dev-dependencies]
 tempfile = "3"
