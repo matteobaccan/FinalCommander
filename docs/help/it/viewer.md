@@ -104,6 +104,19 @@ all'esadecimale, `F4` ha l'elenco nel suo giro e `F7` vi cerca com'è sullo sche
 si legge soltanto: da lì non si riproduce nulla e non si scrive nulla. Una playlist oltre un
 megabyte, o senza nemmeno una voce, resta testo.
 
+# Collegamenti di Windows
+
+`F3` su un collegamento — un `.lnk` — mostra quello che dice invece dei suoi byte: dove porta e
+se è un file o una cartella, gli argomenti, la cartella in cui parte, il commento, l'icona, se
+si apre ingrandito o ridotto a icona, il tasto di scelta rapida, il volume e la condivisione su
+cui era la destinazione, e la dimensione e la data della destinazione com'erano quando il
+collegamento è stato creato. Una destinazione scritta con `%variabili%` è mostrata anche così.
+`F2` e `Shift+F2` tornano ai byte, come per una playlist.
+
+`Invio` su un collegamento a una cartella che c'è entra nella cartella, come in Total
+Commander; su un collegamento a qualcos'altro lo apre come prima, che su Windows vuol dire
+eseguirlo. La build compatta per le macchine piccole lascia fuori i collegamenti.
+
 # Documenti d'ufficio
 
 `F3` su un documento di un programma di scrittura ne mostra il testo, impaginato allo stesso

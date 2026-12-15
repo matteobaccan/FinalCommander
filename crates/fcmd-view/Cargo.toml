@@ -81,6 +81,8 @@ dbf = []
 # E-books (EPUB, FictionBook) laid out as text. No crate either; left out of the compact
 # build for the same reason as `dbf`.
 ebooks = []
+# Windows shortcuts (`.lnk`) laid out as what they say. No crate; out of the compact build.
+shortcuts = []
 
 [dev-dependencies]
 tempfile = "3"

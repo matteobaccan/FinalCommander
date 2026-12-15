@@ -57,7 +57,7 @@ nix = { version = "0.32.0", features = ["fs"] }
 [features]
 # Everything, which is what every build but one has. The compact build for small machines —
 # a router's few megabytes of flash — is `--no-default-features`: English alone, and none of
-# WebAssembly, pictures, the x86 disassembler, SQLite, dBase tables, e-books, the Windows registry panel
+# WebAssembly, pictures, the x86 disassembler, SQLite, dBase tables, e-books, Windows shortcuts, the Windows registry panel
 # or the web terminal; each of
 # those, left out, says so where it would have been.
 default = ["full"]
@@ -68,6 +68,7 @@ full = [
   "fcmd-view/pictures",
   "fcmd-view/disasm-x86",
   "fcmd-view/ebooks",
+  "fcmd-view/shortcuts",
   "fcmd-arc/sqlite",
   "fcmd-arc/frames",
   "dbf",

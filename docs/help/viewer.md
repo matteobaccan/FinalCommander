@@ -92,6 +92,19 @@ hex, `F4` has the list in its cycle and `F7` searches it as it is on the screen.
 only read — nothing is played from it and nothing is written. A playlist over one megabyte,
 or one with no entry in it, stays text.
 
+# Windows shortcuts
+
+`F3` on a shortcut — a `.lnk` — shows what it says rather than its bytes: where it leads and
+whether that is a file or a folder, the arguments, the folder it starts in, its comment, its
+icon, whether it opens maximised or minimised, its shortcut key, the volume and the share the
+target was on, and the target's size and date as they were when the shortcut was made. A
+target written with `%variables%` is shown as written too. `F2` and `Shift+F2` go back to
+the bytes, as for a playlist.
+
+`Enter` on a shortcut to a folder that is there goes into the folder, as in Total Commander;
+on a shortcut to anything else it is opened as before, which on Windows runs it. The compact
+build for small machines leaves shortcuts out.
+
 # Office documents
 
 `F3` on a word processor's document shows its text, laid out the same way: `.docx` and `.odt`

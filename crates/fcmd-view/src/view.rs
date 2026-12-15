@@ -2225,7 +2225,38 @@ impl Viewer {
     /// Is this the name of a file that is shown as a text made from it: an office
     /// document, or a playlist (SPEC 05 §1.17)?
     fn lays_out(name: &str) -> bool {
-        crate::document::is_document(name) || crate::playlist::is_playlist(name)
+        crate::document::is_document(name)
+            || crate::playlist::is_playlist(name)
+            || Self::is_shortcut(name)
+    }
+
+    /// A Windows shortcut, which the compact build leaves out (SPEC 05 §1.19).
+    fn is_shortcut(name: &str) -> bool {
+        #[cfg(feature = "shortcuts")]
+        {
+            crate::shortcut::is_shortcut(name)
+        }
+        #[cfg(not(feature = "shortcuts"))]
+        {
+            let _ = name;
+            false
+        }
+    }
+
+    /// A shortcut as the Markdown of what it says. `None` when its bytes are not one, so it
+    /// stays the bytes it is.
+    #[cfg(feature = "shortcuts")]
+    fn shortcut_text(&mut self) -> Option<String> {
+        let bytes = self
+            .source
+            .read_vec(0, crate::shortcut::LIMIT)
+            .unwrap_or_default();
+        crate::shortcut::parse(&bytes).map(|link| crate::shortcut::to_markdown(&link))
+    }
+
+    #[cfg(not(feature = "shortcuts"))]
+    fn shortcut_text(&mut self) -> Option<String> {
+        None
     }
 
     /// Everything the viewer is reading, as text in its code page, when that is at most
@@ -2297,7 +2328,10 @@ impl Viewer {
         // A playlist is laid out by the same means: its list is Markdown made from it, the
         // file is put aside, and every way back to the file is the one a document has.
         let playlist = crate::playlist::is_playlist(&name);
-        let text = if playlist {
+        let shortcut = Self::is_shortcut(&name);
+        let text = if shortcut {
+            self.shortcut_text()?
+        } else if playlist {
             match self.playlist_text(&name)? {
                 Ok(text) => text,
                 Err(e) => return Some(Err(e)),
@@ -2318,6 +2352,8 @@ impl Viewer {
         self.derived = Some(
             if playlist {
                 "playlist"
+            } else if shortcut {
+                "shortcut"
             } else {
                 "document text"
             }

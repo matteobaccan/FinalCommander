@@ -13408,8 +13408,10 @@ impl App {
             Command::NavEnter => match self.panel().enter_target() {
                 Some(path) => self.goto(path),
                 // Not a directory: it may still be an archive, which `Enter` goes into, and
-                // otherwise it is a file to open (SPEC 06 §5).
-                None => match self.archive_target() {
+                // otherwise it is a file to open (SPEC 06 §5). A shortcut to a folder goes
+                // to the folder, as Total Commander's `Enter` does; one to a program still
+                // runs it.
+                None => match self.archive_target().or_else(|| self.shortcut_folder()) {
                     Some(path) => self.goto(path),
                     None => self.open_file(),
                 },
@@ -32117,6 +32119,30 @@ impl App {
             .then(|| path.enter("/"))
     }
 
+    /// The folder a `.lnk` on this disk leads to, when it leads to one that is there.
+    fn shortcut_folder(&self) -> Option<VPath> {
+        let panel = self.panel();
+        let entry = panel.current()?;
+        if entry.kind != fcmd_core::EntryKind::File
+            || !entry.name_str().to_ascii_lowercase().ends_with(".lnk")
+        {
+            return None;
+        }
+        let path = panel.path_of(entry);
+        if !path.is_local() || path.in_container() {
+            return None;
+        }
+        use std::io::Read;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path.os())
+            .ok()?
+            .take(256 * 1024)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        let target = std::path::PathBuf::from(fcmd_view::shortcut_target(&bytes)?);
+        target.is_dir().then(|| VPath::local(&target))
+    }
+
     /// What `Ctrl+PgDn` goes into and `Enter` does not: a file that is something to open —
     /// a picture — and also has an inside for whoever asks for it, the frames of an
     /// animated GIF (SPEC 04 §4f).
@@ -48225,6 +48251,69 @@ run = ["echo one", "echo two", "echo three"]
     }
 
     /// A panel over a real directory, so `F3` can open a real file.
+    /// `Enter` on a shortcut to a folder goes to the folder; on one to a file it does not.
+    #[test]
+    fn enter_on_a_shortcut_to_a_folder_goes_there() {
+        // The least a shortcut can be: the header, then LinkInfo with the local path.
+        fn shortcut(target: &str) -> Vec<u8> {
+            let mut b = Vec::new();
+            b.extend(0x4Cu32.to_le_bytes());
+            b.extend([
+                0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0x00, 0x46,
+            ]);
+            b.extend(2u32.to_le_bytes()); // LinkInfo, nothing else
+            b.resize(0x4C, 0);
+            let mut info = Vec::new();
+            let path = [target.as_bytes(), b"\0"].concat();
+            let header = 0x1Cu32;
+            let volume = [16u32, 3, 0, 16].map(u32::to_le_bytes).concat();
+            let base_at = header + volume.len() as u32;
+            let suffix_at = base_at + path.len() as u32;
+            for v in [0, header, 1, header, base_at, 0, suffix_at] {
+                info.extend(v.to_le_bytes());
+            }
+            info.extend(volume);
+            info.extend(path);
+            info.push(0);
+            let n = info.len() as u32;
+            info[..4].copy_from_slice(&n.to_le_bytes());
+            b.extend(info);
+            b
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let away = tempfile::tempdir().unwrap();
+        std::fs::write(away.path().join("x.txt"), b"x").unwrap();
+        let folder = away.path().display().to_string();
+        let file = away.path().join("x.txt").display().to_string();
+        std::fs::write(root.join("folder.lnk"), shortcut(&folder)).unwrap();
+        std::fs::write(root.join("file.lnk"), shortcut(&file)).unwrap();
+        let mut app = app_on_disk(root);
+        let listing =
+            fcmd_vfs::local::list_blocking(&VPath::local(root), &CancelToken::new()).unwrap();
+        let (panel, generation) = (app.active, app.panels[app.active].generation);
+        app.handle_event(Event::Listed {
+            panel,
+            generation,
+            result: Ok(listing),
+        });
+        let on = |app: &mut App, name: &str| {
+            let row = app.panels[app.active].listing.row_of_name(name).unwrap();
+            app.panels[app.active].cursor_to(row);
+        };
+        on(&mut app, "file.lnk");
+        assert_eq!(
+            app.shortcut_folder(),
+            None,
+            "a file is not a folder to go to"
+        );
+        on(&mut app, "folder.lnk");
+        assert_eq!(app.shortcut_folder(), Some(VPath::local(away.path())));
+        app.run(Command::NavEnter);
+        assert_eq!(app.panel().cwd, VPath::local(away.path()));
+    }
+
     fn app_on_disk(dir: &std::path::Path) -> App {
         // As in `app`: a kept shell is something a test asks for by name, never something it
         // inherits from the machine it runs on.

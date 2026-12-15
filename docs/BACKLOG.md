@@ -474,7 +474,6 @@ C for Windows. **Work** as in *Parity after 0.41*.
 | PDF as text | pdfview, xPDFSearch | A PDF's text in the viewer, and searched by `Alt+F7` | S | Through `pdftotext` as a program; its metadata is read already |
 | Old Excel cells | Excellence | The cells of a `.xls` (BIFF), not only its summary | M | The compound file is read; BIFF records are the work |
 | A tree of a structured file | TreeView | JSON, YAML, TOML, XML and `.reg` as a tree that folds, with the path of the node to copy | M | The viewer shows them as text with colour |
-| A shortcut's insides | LinkInfo | A `.lnk`'s target, arguments, folder and icon in the viewer, and `Enter` going to the target | S | MS-SHLLINK is documented |
 | Columns from content | ImgSize, Media, AudioInfo, Anytag, MIME Info, ExeInfo | A picture's width and height, a song's or a film's length, artist and title, the MIME type, the version of a program — as columns, to sort and to search by | S–M each | The readers are there for `F11` and the viewer; a column is reading them for every row |
 | The length of a path | Filename ChrCount | The number of characters of a full path as a column, to find the ones past Windows' 260 before a copy fails on them | S | |
 | What a file really is | TrID_Identifier | The type from the content, not the name, as a column and a search condition | S–M | Our format detection does it for archives and pictures; a table of signatures for the rest |

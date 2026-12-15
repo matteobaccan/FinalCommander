@@ -199,7 +199,7 @@ Or download the archive for your machine from the
 | Linux (x86-64) | `FinalCommander-linux-x86_64-<version>.tar.gz`, or `FinalCommander-linux-x86_64-static-<version>.tar.gz` for a statically linked build that runs on any distribution |
 | Linux (x86 32-bit) | `FinalCommander-linux-i686-static-<version>.tar.gz`, statically linked, for an old 32-bit PC. Meant for [iSH](https://ish.app) too, the Alpine Linux that runs on an iPad or an iPhone, but **it does not start there yet**: iSH's emulator does not know some SSE instructions every Rust program uses (`movmskps` among them); a change to iSH that adds them has been prepared. On an iPad today: SSH to another machine, or [the browser demo](https://matteobaccan.github.io/FinalCommander/try/) |
 | Linux (ARM 64-bit) | `FinalCommander-linux-aarch64-static-<version>.tar.gz`, statically linked: a Raspberry Pi, an ARM server, or a Linux that runs in a browser tab such as [unkernel](https://github.com/pithings/unkernel) |
-| Linux (MIPS 32-bit) | `FinalCommander-linux-mipsel-static-<version>.tar.gz` (little-endian: MediaTek MT7621 and kin) or `FinalCommander-linux-mips-static-<version>.tar.gz` (big-endian: older Atheros and Qualcomm routers), statically linked and built for size, OpenWrt included; about 19 MB, 13 MB the compact one, so on a router it lives on a USB stick or in `/tmp`. Each has a `-compact-` twin for a router with little flash: English alone, without WebAssembly, pictures, the x86 disassembler, SQLite, dBase tables, e-books or the web terminal (`FCMD_COMPACT=1` makes `install.sh` take it) |
+| Linux (MIPS 32-bit) | `FinalCommander-linux-mipsel-static-<version>.tar.gz` (little-endian: MediaTek MT7621 and kin) or `FinalCommander-linux-mips-static-<version>.tar.gz` (big-endian: older Atheros and Qualcomm routers), statically linked and built for size, OpenWrt included; about 19 MB, 13 MB the compact one, so on a router it lives on a USB stick or in `/tmp`. Each has a `-compact-` twin for a router with little flash: English alone, without WebAssembly, pictures, the x86 disassembler, SQLite, dBase tables, e-books, shortcuts or the web terminal (`FCMD_COMPACT=1` makes `install.sh` take it) |
 | Linux (ARM 32-bit) | `FinalCommander-linux-armv7-static-<version>.tar.gz`, statically linked, for ARMv7 with hardware floating point: an older Raspberry Pi, a board or a router running a 32-bit Linux |
 | Android (ARM 64-bit) | `FinalCommander-android-aarch64-<version>.apk`, the app — a terminal in a web view with a row of the keys a phone lacks — or `FinalCommander-android-aarch64-<version>.tar.gz` for Termux. The app's signing key changes with each build: uninstall an earlier version first |
 | Android (ARM 32-bit) | `FinalCommander-android-armv7-<version>.apk` and `FinalCommander-android-armv7-<version>.tar.gz`, the same for the phones with a 32-bit ARM processor |
@@ -337,7 +337,8 @@ the next.
   backwards. A structure pane (`Shift+F11`) for binaries, with sections and symbols, and `F5` to read
   the bytes as instructions. A `.docx`, `.odt`, `.pptx` or `.odp` opens as its text, with its
   headings, lists, tables and footnotes laid out, and an e-book (`.epub`, `.fb2`) as its
-  chapters with its table of contents.
+  chapters with its table of contents. A Windows shortcut (`.lnk`) shows where it leads and
+  how it starts it, and `Enter` on one to a folder goes there.
 - **dBase tables**: a `.dbf` opens as a table — dBase, Clipper, FoxPro and Visual FoxPro, with
   memos and DOS code pages — where a cell is edited, a record added, deleted, recalled or
   packed, columns summed and rows exported to CSV or a new table. A dated backup is made before

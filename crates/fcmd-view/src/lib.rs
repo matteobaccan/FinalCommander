@@ -36,6 +36,8 @@ pub mod pixels;
 pub mod playlist;
 pub mod qr;
 pub mod search;
+#[cfg(feature = "shortcuts")]
+pub mod shortcut;
 pub mod source;
 pub mod strip;
 pub mod structure;
@@ -47,6 +49,20 @@ pub mod wasm;
 #[cfg(not(feature = "wasm"))]
 #[path = "wasm_none.rs"]
 pub mod wasm;
+
+/// Where a Windows shortcut leads, from its bytes; `None` for what is not one, and always
+/// in the compact build, which has no shortcuts.
+pub fn shortcut_target(bytes: &[u8]) -> Option<String> {
+    #[cfg(feature = "shortcuts")]
+    {
+        shortcut::target(bytes)
+    }
+    #[cfg(not(feature = "shortcuts"))]
+    {
+        let _ = bytes;
+        None
+    }
+}
 
 pub use asm::{assemble, AsmError, Assembled};
 pub use bindiff::BinDiff;

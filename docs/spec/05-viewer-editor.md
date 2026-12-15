@@ -806,6 +806,30 @@ dependencies; `fcmd-view/src/qr.rs` asks it for the modules and draws them. Its 
 version 1 symbol back — mask off, the zigzag, the byte segment — and check the finders, the
 timing lines and the format bits of larger ones.
 
+### 1.19 Windows shortcuts: what they say
+
+A `.lnk` is laid out as a table of what it says, by the means a playlist is (§1.17): Markdown
+made from it, the file put aside, `F2`/`Shift+F2` back to the bytes. Feature `shortcuts` of
+`fcmd-view`, which the compact build leaves out; `fcmd-view/src/shortcut.rs`, no crate.
+
+**What is read** (MS-SHLLINK): the header — its size `0x4C` and the class
+`00021401-0000-0000-C000-000000000046` are what make a file one, and a file that fails either
+stays bytes — with the flags, the target's attributes, size and last write, the icon index,
+the show command and the hot key; *LinkInfo*, the local base path (the Unicode one when
+present) joined to the common suffix, or the share's name joined to it, and the volume's kind,
+serial and label; the counted strings — comment, relative path, working directory,
+arguments, icon location — in UTF-16 or the ANSI page, which a shortcut does not name and is
+read as Windows-1252; and among the extra data the environment block, the target with its
+`%variables%` as written. With no *LinkInfo* the target is that block, or else the shell's
+item list read as far as it is a path: a drive item, then file entries by the long name of
+their `BEEF0004` block, or the short one when the long one cannot be told.
+
+**Limits.** The first 256 KiB are read; every offset is checked against them, and a file cut
+anywhere reads what it has.
+
+**`Enter`** on a local `.lnk` whose target is a folder that exists goes into it (Total
+Commander's behaviour); any other shortcut opens as before.
+
 ### 1.11 Table mode: the tabular formats
 
 A commander opens a `.csv`, a `.jsonl` and a `.dbf` every day, and all three read as what they

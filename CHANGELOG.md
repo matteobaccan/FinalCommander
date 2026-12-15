@@ -12,6 +12,9 @@ Notable changes, newest first. The format follows
   table of contents and its chapters in reading order; a FictionBook (`.fb2`, `.fb2.zip`,
   `.fbz`) with its title, authors, annotation, parts and chapters as headings, verses and its
   notes at the end, read in its own code page. Not in the compact build.
+- **Windows shortcuts are read**: `F3` on a `.lnk` shows its target, arguments, start folder,
+  comment, icon, window, shortcut key, volume and share, and the target's size and date;
+  `Enter` on one to a folder goes into the folder. Not in the compact build.
 
 ### Changed
 
