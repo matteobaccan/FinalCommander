@@ -202,7 +202,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 **0.52.0 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
-`install.sh` and `SHA256SUMS`. Rust is 1.100.0 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
+`install.sh` and `SHA256SUMS`. Rust is 1.100.1 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
 says where things stand.
 

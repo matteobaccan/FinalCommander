@@ -6,6 +6,10 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Rust 1.100.1**, the compiler's patch release, for every build (`rust-toolchain.toml`).
+
 ### Added
 
 - **E-books open as their text** in the viewer: an `.epub` with its title, authors, its own

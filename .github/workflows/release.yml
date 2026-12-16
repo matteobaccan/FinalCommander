@@ -69,7 +69,7 @@ jobs:
             zig: true
           # 32-bit MIPS, little-endian (mipsel): routers and boards on MediaTek MT7621 and
           # its kin, with soft floating point. Rust ships no standard library for it (a tier 3
-          # target), so it is compiled here from rust-src by the same 1.100.0
+          # target), so it is compiled here from rust-src by the same 1.100.1
           # (`-Zbuild-std`, allowed on a stable compiler by RUSTC_BOOTSTRAP), and optimised
           # for size: flash on a router is counted in megabytes.
           - name: linux-mipsel-static
