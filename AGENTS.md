@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.52.0 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.53.0 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.1 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,6 +208,13 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **0.53.0** — Wednesday release (16 December): e-books (`document/ebook.rs`: EPUB with its
+  nav or ncx contents, FictionBook with its own code page), Windows shortcuts (`shortcut.rs`,
+  MS-SHLLINK; `Enter` follows one to a folder), spreadsheets in table mode a sheet at a time
+  (`document/sheet.rs`, `Ctrl+PgDn`/`Ctrl+PgUp`), all three behind features the compact build
+  leaves out; the editor's `Shift+F8` reads the file again in another page
+  (`Editor::reload_in`); `Home`/`End` the panel's and `Ctrl+Home`/`Ctrl+End` the line's; the
+  Windows console's font set through `SetCurrentConsoleFontEx`. Rust 1.100.1.
 - **0.52.0** — brought forward (11 December): `F1` rebuilt the way FAR's help is (the
   whole screen, a topic per page, a tree of contents, `Backspace` back, `Ctrl+PgDn` on); the
   site's help became *Features*, a page per topic with a tree and nineteen more pictures;

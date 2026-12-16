@@ -6,9 +6,14 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
-### Changed
+## [0.53.0] — 2026-12-16
 
-- **Rust 1.100.1**, the compiler's patch release, for every build (`rust-toolchain.toml`).
+The viewer reads three more kinds of file: e-books (`.epub`, `.fb2`) as their chapters with
+their table of contents, Windows shortcuts as where they lead — with `Enter` following one to
+a folder —, and spreadsheets (`.xlsx`, `.ods`) as tables, a sheet at a time. The editor's
+`Shift+F8` reads a file again in another code page. `Home` and `End` stay the panel's with
+something on the command line, as in FAR, and `Ctrl++`/`Ctrl+-` really change the font in the
+Windows console. Built with Rust 1.100.1.
 
 ### Added
 
@@ -30,6 +35,7 @@ Notable changes, newest first. The format follows
 
 ### Changed
 
+- **Rust 1.100.1**, the compiler's patch release, for every build (`rust-toolchain.toml`).
 - **`Home` and `End` stay the panel's with something on the command line**, and the line's
   ends are `Ctrl+Home` and `Ctrl+End` (with `Shift` to mark), as in FAR. With the panels off
   (`Ctrl+O`) there is no list, and the plain keys reach the line as before.
