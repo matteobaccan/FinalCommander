@@ -283,6 +283,15 @@ impl<F: JobFs> JobFs for ObjectFs<F> {
         self.inner.copy_xattrs(src, dst)
     }
 
+    /// A bucket keeps no mark of the internet, so only a copy with neither end in one has
+    /// any to take along.
+    fn carry_mark(&self, src: &VPath, dst: &VPath) -> io::Result<()> {
+        if mine(src) || mine(dst) {
+            return Ok(());
+        }
+        self.inner.carry_mark(src, dst)
+    }
+
     /// There is nothing here to set. An object carries the time the service wrote it, and a
     /// bucket's access is its policy — not a mode, and not this program's to change — so a
     /// request to change either is refused rather than silently doing nothing.

@@ -104,7 +104,6 @@ running each one.
 | **The info panel shows what a command prints** | MC #3713 | S–M | A command of one's own (`df -h`, `git status`) run for the panel's folder |
 | **Copy that updates in place**: an overwrite rewrites only the blocks that differ | MC #5128 | M | For big files that change little (disk images, databases); not atomic, so a choice in the overwrite question, never the default |
 | **A `vi` keymap** (`hjkl`, `gg`/`G`, `/`) and a visual selection (`Shift+V`) | Captain's Deck | S + M | `keymaps/vi.toml` beside `far` and `mc`; feature 9.2 lists `vi` as missing |
-| **The Mark of the Web kept on Windows**: a file extracted from an archive, or copied from a file, that came from the internet keeps its `Zone.Identifier` stream, so Windows still warns before running it | muCommander #1546 (17 December 2026) | S | Wanted by the author. Nothing in the code reads or writes `Zone.Identifier` today, so an extracted file loses the mark; the stream is written by `fcmd-platform`, the archive readers only say which archive the file came from |
 | **Synchronised browsing**: entering a folder in one panel enters the one of the same name in the other | Captain's Deck, ForkLift | S–M | Feature 12.5 |
 | **Parquet in table mode** | R2 Commander | M | The `parquet` crate (Apache Arrow, Apache-2.0); its size in the binary to be measured before deciding, as for `wasmprinter` |
 
@@ -518,7 +517,8 @@ way", and the reason is here so it does not have to be found again.
   dependency, and what it would add is each language's own alphabet — `ö` after `z` in
   Swedish — which nobody has asked for.
 * **NTFS alternate data streams** — out of the core; a provider may expose them as entries if
-  it wants to.
+  it wants to. The one exception is `Zone.Identifier`, the Mark of the Web, which a copy and
+  an unpacked entry carry (SPEC 03 §3f).
 * **SUBST drives, VHD attach and detach, USB safe removal, CD eject, volume labels** — the
   drive list shows what the platform can tell us; the rest is a platform tool's job.
 * **An access-rights policy on copy (default / copy / inherit)** — Unix permissions and ACLs

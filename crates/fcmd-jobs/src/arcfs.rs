@@ -480,6 +480,22 @@ impl<F: JobFs> JobFs for ArcFs<F> {
         self.inner.copy_xattrs(src, dst)
     }
 
+    /// An entry came out of the archive, so it came from wherever the archive did: it gets
+    /// the mark of the archive's own file on this disk, the outermost one when archives are
+    /// nested, since that is the one a browser marked.
+    fn carry_mark(&self, src: &VPath, dst: &VPath) -> io::Result<()> {
+        if dst.in_container() {
+            return Ok(());
+        }
+        if src.in_container() {
+            if !src.is_local() || !dst.is_local() {
+                return Ok(());
+            }
+            return self.inner.carry_mark(&VPath::local(src.as_path()), dst);
+        }
+        self.inner.carry_mark(src, dst)
+    }
+
     /// An entry's permissions and times are the archive's, and writing them means writing the
     /// archive again for nothing: `fcmd_arc::Change` has no variant for metadata, and a dialog
     /// that offered it would have nothing to do. Outside a container this is the inner
@@ -765,6 +781,76 @@ mod tests {
         assert!(outcome.is_clean(), "{outcome:?}");
         assert_eq!((outcome.files, outcome.bytes), (1, 4));
         assert_eq!(std::fs::read(out.join("src/a.txt")).unwrap(), b"aaaa");
+    }
+
+    /// Mark a file as one from the internet, the way a browser does on this system.
+    #[cfg(any(windows, target_os = "macos"))]
+    fn mark(path: &std::path::Path, mark: &[u8]) -> bool {
+        #[cfg(windows)]
+        {
+            let mut stream = path.as_os_str().to_os_string();
+            stream.push(":Zone.Identifier");
+            std::fs::write(stream, mark).is_ok()
+        }
+        #[cfg(target_os = "macos")]
+        {
+            fcmd_platform::xattr::set(path, "com.apple.quarantine".as_ref(), mark).is_ok()
+        }
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
+    fn mark_of(path: &std::path::Path) -> Option<Vec<u8>> {
+        #[cfg(windows)]
+        {
+            let mut stream = path.as_os_str().to_os_string();
+            stream.push(":Zone.Identifier");
+            std::fs::read(stream).ok()
+        }
+        #[cfg(target_os = "macos")]
+        {
+            fcmd_platform::xattr::get(path, "com.apple.quarantine".as_ref()).ok()
+        }
+    }
+
+    /// A file out of a downloaded archive, or a copy of a downloaded file, is still a
+    /// download: Windows and macOS must go on warning before they run it (muCommander was
+    /// told it lost the mark, in its issue #1546).
+    #[cfg(any(windows, target_os = "macos"))]
+    #[test]
+    fn the_mark_of_the_internet_goes_with_what_is_made_of_a_marked_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let zip = dir.path().join("tree.zip");
+        zip_of(&zip);
+        let mark = b"[ZoneTransfer]\r\nZoneId=3\r\n";
+        if !self::mark(&zip, mark) {
+            return; // a filesystem that keeps no marks: nothing to carry
+        }
+        let plain = dir.path().join("plain.txt");
+        std::fs::write(&plain, b"mine").unwrap();
+        let out = dir.path().join("out");
+        std::fs::create_dir(&out).unwrap();
+
+        // Settings that carry no attributes still carry the mark.
+        let mut spec = JobSpec::new(
+            JobKind::Copy,
+            vec![
+                VPath::local(&zip).enter("/src"),
+                VPath::local(&zip),
+                VPath::local(&plain),
+            ],
+            Some(VPath::local(&out)),
+        );
+        spec.options.preserve.xattrs = false;
+        let fs = fs();
+        let cancel = CancelToken::new();
+        let plan = plan(&fs, &spec, &cancel).expect("the plan");
+        let outcome = execute(&fs, &spec, plan, &mut Quiet, &cancel);
+        assert!(outcome.is_clean(), "{outcome:?}");
+
+        assert_eq!(std::fs::read(out.join("src/a.txt")).unwrap(), b"aaaa");
+        assert_eq!(mark_of(&out.join("src/a.txt")).as_deref(), Some(&mark[..]));
+        assert_eq!(mark_of(&out.join("tree.zip")).as_deref(), Some(&mark[..]));
+        assert_eq!(mark_of(&out.join("plain.txt")), None, "nothing is invented");
     }
 
     #[test]

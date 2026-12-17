@@ -6,6 +6,15 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **The Mark of the Web goes with the file.** On Windows a copy of a downloaded file, and
+  every file unpacked from a downloaded archive — copied out, or opened or run from inside
+  it —, keeps the `Zone.Identifier` mark, so SmartScreen and Office still warn before
+  opening it; on macOS the quarantine goes the same way. It no longer depends on *Keep the
+  extended attributes*. A file that was not marked gets no mark. muCommander was told it lost
+  the mark (its issue #1546), and it was lost here too.
+
 ## [0.53.0] — 2026-12-16
 
 The viewer reads three more kinds of file: e-books (`.epub`, `.fb2`) as their chapters with

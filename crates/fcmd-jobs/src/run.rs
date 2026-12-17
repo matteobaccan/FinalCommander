@@ -556,6 +556,8 @@ fn attempt(
                         if spec.options.preserve.xattrs {
                             let _ = fs.copy_xattrs(&src, &dst);
                         }
+                        // Whatever the settings say: a file from the internet stays one.
+                        let _ = fs.carry_mark(&src, &dst);
                         if let Ok(facts) = fs.facts(&src) {
                             let _ = fs.apply_meta(&dst, &facts, spec.options.preserve);
                         }

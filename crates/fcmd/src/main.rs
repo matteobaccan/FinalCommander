@@ -5011,6 +5011,11 @@ fn fetch_entry(
     archive
         .extract(&inner, &local, &CancelToken::new(), &mut |_| {})
         .map_err(|e| e.to_string())?;
+    // Opened or run from here, the entry is still something that came from the internet if
+    // its archive did: the copy in the temporary folder gets the archive's mark.
+    if path.is_local() {
+        let _ = fcmd_platform::zone::carry(&path.os(), &local);
+    }
     Ok((
         local,
         RemoteStamp {

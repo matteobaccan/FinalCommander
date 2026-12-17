@@ -273,6 +273,15 @@ impl JobFs for RoutedFs {
         Ok(())
     }
 
+    /// Between two local files only: a server keeps no mark of the internet to give, and a
+    /// file sent to one cannot take it along.
+    fn carry_mark(&self, src: &VPath, dst: &VPath) -> io::Result<()> {
+        if src.is_local() && dst.is_local() {
+            return self.local.carry_mark(src, dst);
+        }
+        Ok(())
+    }
+
     /// A file on a server has a mode and a modification time, and SFTP can set both. There
     /// is nothing there for Windows' four bits, so those rows are not offered for a remote
     /// path; read-only is, because it is the write bits.

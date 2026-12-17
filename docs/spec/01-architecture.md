@@ -19,7 +19,8 @@ fcmd-platform    the only crate allowed `unsafe`: OS specifics. **Shipped**, wit
                panels ask for — free space, the device's size, its allocation unit, and how
                much memory the machine has (`statvfs`, `GetDiskFreeSpaceEx`, `/proc/meminfo`,
                `sysctl`, `GlobalMemoryStatusEx`) and extended attributes on Linux and macOS
-               (`xattr.rs`, SPEC 03 §3d). Still to come here: elevation,
+               (`xattr.rs`, SPEC 03 §3d), and the mark of the internet carried to a copy
+               (`zone.rs`, SPEC 03 §3f). Still to come here: elevation,
                the clipboard, drives and mounts
 fcmd-i18n        fluent catalogues, pluralisation, width-aware formatting
 fcmd           the binary: wiring, CLI, session, panic/crash handling

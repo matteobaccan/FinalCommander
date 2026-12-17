@@ -58,7 +58,15 @@ percorso, premi `Enter`, e niente sotto la prima riga si applica.
   cosa è permesso a un file sul sistema in cui si trovava, e restano lì, come con `cp`. Su
   macOS si copia tutto, come fa il Finder, compreso il segno che dice che un file viene da
   internet: un file scaricato resta un file scaricato anche dopo essere stato copiato.
-  Windows non ha niente del genere — i flussi di NTFS sono un'altra cosa, e non si copiano.
+  Windows non ha niente del genere — i flussi di NTFS sono un'altra cosa, e non si copiano,
+  tranne uno.
+
+  Quell'uno è il *Mark of the Web*, la nota che Windows tiene accanto a un file scaricato da
+  un browser per avvisare prima di eseguirlo. Va con il file qualunque cosa dica questa
+  casella, su Windows come su macOS: la copia di un file scaricato è segnata come l'originale,
+  e così ogni file estratto da un archivio scaricato — copiato fuori con `F5`, oppure aperto o
+  eseguito da dentro l'archivio — che è quello che fa anche Esplora risorse. Un file che non
+  era segnato non riceve nessun segno.
 
   Lo stato iniziale delle tre caselle *Conserva* è `operations.preserve` nella configurazione.
 * Una copia interrotta riprende da dove si era fermata. Un file viene scritto come

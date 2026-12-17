@@ -62,6 +62,17 @@ pub trait JobFs: Send + Sync {
         Ok(())
     }
 
+    /// Give `dst` the mark of the internet `src` has (`fcmd_platform::zone`): the Mark of the
+    /// Web on Windows, the quarantine on macOS. Unlike the attributes above this is not a
+    /// courtesy a setting can turn off — a file that came from the internet still came from
+    /// there after a copy — and it is asked for after every copy that makes a new file.
+    ///
+    /// The default carries nothing: a server or a bucket has no such mark to give.
+    fn carry_mark(&self, src: &VPath, dst: &VPath) -> io::Result<()> {
+        let _ = (src, dst);
+        Ok(())
+    }
+
     /// Change what the attributes dialog asked to change.
     ///
     /// This is [`JobFs::apply_meta`]'s other half, and the difference is who asked. A copy
@@ -489,6 +500,13 @@ impl JobFs for LocalFs {
     /// Every attribute worth carrying is tried, whatever happened to the one before, and the
     /// first refusal is what comes back — except a destination that keeps no attributes at
     /// all, which is asked once and not once per name.
+    fn carry_mark(&self, src: &VPath, dst: &VPath) -> io::Result<()> {
+        not_mine(src)?;
+        not_mine(dst)?;
+        let (src, dst) = (behind_link(&src.os()), behind_link(&dst.os()));
+        fcmd_platform::zone::carry(&src, &dst).map(|_| ())
+    }
+
     fn copy_xattrs(&self, src: &VPath, dst: &VPath) -> io::Result<()> {
         not_mine(src)?;
         not_mine(dst)?;

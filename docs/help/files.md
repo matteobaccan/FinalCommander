@@ -57,7 +57,14 @@ press `Enter`, and nothing below the first line applies:
   `cp`. On macOS everything is copied, as the Finder does it, and that includes the mark that
   says a file came from the internet: a downloaded file is still a downloaded file after it
   has been copied. Windows has nothing of this kind — NTFS streams are another thing, and are
-  not copied.
+  not copied, all but one.
+
+  That one is the *Mark of the Web*, the note Windows keeps beside a file a browser
+  downloaded so that it can warn before running it. It goes with the file whatever this box
+  says, on Windows and on macOS alike: a copy of a downloaded file is marked as the original
+  was, and so is every file unpacked out of a downloaded archive — copied out with `F5`, or
+  opened or run from inside it — which is what the Explorer does too. A file that was not
+  marked gets no mark.
 
   What the three *Keep* boxes start as is `operations.preserve` in the configuration.
 * A copy that was interrupted goes on where it stopped. A file is written under

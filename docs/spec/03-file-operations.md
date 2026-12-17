@@ -135,7 +135,32 @@ default that carries nothing, which is the answer of a server, a bucket and an a
 * **Through links.** With *Copy what a link points at* the attributes are the target's, since
   the bytes were. A link copied as a link carries none: Linux keeps no user attributes on one.
 * **Not Windows.** NTFS alternate data streams are another model and out of the core
-  (`docs/BACKLOG.md`, Settled).
+  (`docs/BACKLOG.md`, Settled) — save the one below.
+
+### 3f. The mark of the internet
+
+A file a browser downloaded is marked as one: on Windows with the `Zone.Identifier` stream
+(the *Mark of the Web*), on macOS with `com.apple.quarantine`. The system reads the mark and
+warns before it runs or opens the file (SmartScreen, Office's protected view, Gatekeeper).
+Whatever this program makes out of a marked file is marked the same way, word for word, so
+that nothing here is a way round that warning (asked of muCommander in its issue #1546).
+`fcmd_platform::zone::carry(from, to)` does it: on Windows it reads `from:Zone.Identifier` (at
+most 64 KiB, a mark is a few lines) and writes it to `to`; on macOS it copies the one
+attribute; on Linux, Android and the browser build there is no mark and it does nothing.
+
+* **A copy and a move to another disk.** `JobFs::carry_mark(src, dst)`, asked after every file
+  the engine writes, beside §3d but **not** behind `Preserve::xattrs`: the mark is not a
+  courtesy a setting turns off. The engine's own copy reads and writes bytes, which leaves
+  NTFS streams behind, so on Windows this is the only way the mark travels; on macOS the
+  attribute was already carried when the box is on. A rename keeps it with the file.
+* **A file out of an archive.** `ArcFs` gives an entry the mark of the archive's own file on
+  this disk — the outermost one when archives are nested, since that is the one the browser
+  marked — whether it was unpacked in process or by a program on the machine. So does the
+  temporary copy made to open, view or run an entry (`fetch_entry`).
+* **Nothing invented.** A file with no mark gives none, and a server or a bucket has none to
+  give: a download over SFTP or from S3 is not marked, as the Explorer does not mark one.
+* **Best effort.** A destination that keeps no streams (FAT, some shares) refuses, and the
+  copy stands.
 
 Not covered, and said so: the search-and-replace in files and the editor's save both write a
 new file and rename it over the old one, and the attributes of the old one are not carried
