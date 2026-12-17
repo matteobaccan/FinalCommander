@@ -134,7 +134,8 @@ commanders alone, from 55% (xplr, which is a scripting host first) to 83%.
 Read again on 11 December 2026, after 0.51.1: six editor rows have closed since (line
 numbers, the case of a block, a block through a command, the syntax chosen by hand, search as
 you type, a paragraph to a width), which brings the whole to about 73%; nothing the others
-shipped since November is a new kind of gap. `docs/02-features.md` §12, last part, has the
+shipped since November is a new kind of gap. Read again on 17 December 2026, after 0.53.0:
+no row closed or opened, still about 73%. `docs/02-features.md` §12, last part, has the
 detail.
 
 The quarter that is missing is mostly the same dozen things in program after program. Every

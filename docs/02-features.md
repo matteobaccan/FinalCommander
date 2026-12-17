@@ -545,3 +545,13 @@ sources this time):
 
 Nothing in those changes is a new kind of thing that no row above already names: the delta
 is the same list, a little shorter.
+
+**Read again on 17 December 2026, after 0.53.0.** The release closes no counted row: reading
+the file again in another page (6.6) was already FAR's and in, and e-books (`.epub`, `.fb2`),
+Windows shortcuts (`.lnk`, followed with `Enter`) and spreadsheets in table mode a sheet at a
+time (5.8) are things Total Commander does only through plugins, so they add to what the
+program does without moving the count, which stays at about 73%. The others' public news
+since the 11 December reading brings nothing new: Midnight Commander 4.8.34 is still in
+preparation, the newest Double Commander is in the 1.2 series, FAR Manager's last build is
+from the summer, and Total Commander's latest are bug-fix releases. Their issue trackers
+were not read this time.
