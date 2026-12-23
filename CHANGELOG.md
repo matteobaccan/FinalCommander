@@ -6,6 +6,12 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.53.1] — 2026-12-23
+
+A security fix: what is made out of a file that came from the internet — a copy of it, or a
+file unpacked from it — keeps the mark that makes Windows and macOS warn before opening it.
+Dependencies updated: `zip`, `notify`, `libc`, `sevenz-rust2` and `tokio`.
+
 ### Security
 
 - **The Mark of the Web goes with the file.** On Windows a copy of a downloaded file, and

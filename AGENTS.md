@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.53.0 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.53.1 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.1 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,6 +208,10 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **0.53.1** — Wednesday release (23 December), a security fix: the Mark of the Web
+  (`Zone.Identifier`) and the macOS quarantine go with a copy and with every file unpacked
+  from a marked archive, whatever *Keep the extended attributes* says (`fcmd_platform::zone`,
+  `JobFs::carry_mark`, SPEC 03 §3f); asked of muCommander in its issue #1546
 - **0.53.0** — Wednesday release (16 December): e-books (`document/ebook.rs`: EPUB with its
   nav or ncx contents, FictionBook with its own code page), Windows shortcuts (`shortcut.rs`,
   MS-SHLLINK; `Enter` follows one to a folder), spreadsheets in table mode a sheet at a time
