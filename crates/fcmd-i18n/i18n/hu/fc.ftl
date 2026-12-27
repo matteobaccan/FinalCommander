@@ -232,6 +232,7 @@ job-hint = Esc megszakít
 job-hint-queue = Esc megszakít · B háttérbe
 job-queued = { $kind } a sorban vár, előtte { $ahead } befejezetlen feladat · Alt+Shift+F5 listázza
 job-background = { $kind } a háttérben folytatódik · Alt+Shift+F5 listázza a feladatokat
+job-background-alone = { $kind } a háttérben folytatódik · az állapotsor jelzi, ha véget ért
 job-asks = { $kind } válaszra vár · Alt+Shift+F5
 job-paused = { $kind } szüneteltetve
 job-resumed = { $kind } folytatódik

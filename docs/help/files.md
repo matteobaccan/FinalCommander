@@ -512,7 +512,9 @@ work, so the two cannot disagree.
 # Archives
 
 `Shift+F1` packs what is selected — and can delete the originals once the archive is really
-written, which is a box in the dialog and never the default. `Shift+F2` unpacks the archive
+written, which is a box in the dialog and never the default. `B` in its box sends the packing
+to the background, as for a copy: it is not in the list of jobs, but it is counted in the top
+row and the status line says when it is done. `Shift+F2` unpacks the archive
 under the cursor into a directory of its own. `Shift+F3` is the archive menu: test it (every
 entry is decompressed and checked, nothing is written), extract it here, extract it
 elsewhere, delete it, or add files to a new one.

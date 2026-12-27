@@ -234,6 +234,7 @@ job-hint = Esc anuluje
 job-hint-queue = Esc anuluje · B w tle
 job-queued = { $kind } czeka w kolejce, nieukończonych zadań przed nim: { $ahead } · Alt+Shift+F5 pokazuje listę
 job-background = { $kind } trwa w tle · Alt+Shift+F5 pokazuje zadania
+job-background-alone = { $kind } trwa w tle · pasek stanu powie, kiedy się skończy
 job-asks = { $kind } czeka na odpowiedź · Alt+Shift+F5
 job-paused = { $kind }: wstrzymano
 job-resumed = { $kind }: wznowiono

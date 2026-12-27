@@ -234,6 +234,7 @@ job-hint = Esc ruší
 job-hint-queue = Esc ruší · B na pozadí
 job-queued = { $kind } čeká ve frontě, nedokončených úloh před ní: { $ahead } · Alt+Shift+F5 je vypíše
 job-background = { $kind } pokračuje na pozadí · Alt+Shift+F5 vypíše úlohy
+job-background-alone = { $kind } pokračuje na pozadí · stavový řádek řekne, až skončí
 job-asks = { $kind } čeká na odpověď · Alt+Shift+F5
 job-paused = { $kind }: pozastaveno
 job-resumed = { $kind }: pokračuje

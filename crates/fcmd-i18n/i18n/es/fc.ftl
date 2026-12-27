@@ -226,6 +226,7 @@ job-hint = Esc cancela
 job-hint-queue = Esc cancela · B segundo plano
 job-queued = { $kind } está en la cola, con otros { $ahead } trabajos sin terminar · Alt+Shift+F5 los lista
 job-background = { $kind } sigue en segundo plano · Alt+Shift+F5 lista los trabajos
+job-background-alone = { $kind } sigue en segundo plano · la línea de estado dirá cuándo termina
 job-asks = { $kind } espera una respuesta · Alt+Shift+F5
 job-paused = { $kind } en pausa
 job-resumed = { $kind } continúa

@@ -226,6 +226,7 @@ job-hint = Esc 取消
 job-hint-queue = Esc 取消 · B 后台
 job-queued = { $kind } 已排队，另有 { $ahead } 个未完成的任务 · Alt+Shift+F5 列出
 job-background = { $kind } 在后台继续 · Alt+Shift+F5 列出任务
+job-background-alone = { $kind } 在后台继续 · 结束时状态栏会提示
 job-asks = { $kind } 正在等待回答 · Alt+Shift+F5
 job-paused = { $kind } 已暂停
 job-resumed = { $kind } 继续

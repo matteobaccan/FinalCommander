@@ -236,6 +236,7 @@ job-hint = Esc atšaukia
 job-hint-queue = Esc atšaukia · B į foną
 job-queued = { $kind } laukia eilėje, nebaigtų užduočių prieš ją: { $ahead } · Alt+Shift+F5 jas parodo
 job-background = { $kind } tęsiama fone · Alt+Shift+F5 parodo užduotis
+job-background-alone = { $kind } tęsiama fone · būsenos eilutė pasakys, kai baigsis
 job-asks = { $kind } laukia atsakymo · Alt+Shift+F5
 job-paused = { $kind }: pristabdyta
 job-resumed = { $kind }: tęsiama

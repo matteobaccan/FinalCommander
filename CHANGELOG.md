@@ -13,6 +13,9 @@ Notable changes, newest first. The format follows
   2013 on (AVX and BMI), so on an older one — a 2007 laptop reported it — opening a SQLite
   database ended in `Illegal instruction`. The C is compiled for the x86-64 baseline again,
   like the Rust around it, and the release checks it (issue #108).
+- **`B` sends the packing of an archive to the background**, as the help said it did: the
+  box goes, the archive goes on being written, the top row counts it and the status line
+  says when it is done. Rewriting an archive goes the same way (issue #107).
 
 ## [0.53.1] — 2026-12-23
 

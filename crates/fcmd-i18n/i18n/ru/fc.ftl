@@ -226,6 +226,7 @@ job-hint = Esc — отмена
 job-hint-queue = Esc — отмена · B — в фон
 job-queued = { $kind }: в очереди, других незавершённых заданий: { $ahead } · Alt+Shift+F5 — список
 job-background = { $kind }: продолжается в фоне · Alt+Shift+F5 — список заданий
+job-background-alone = { $kind }: продолжается в фоне · строка состояния сообщит, когда закончится
 job-asks = { $kind }: ждёт ответа · Alt+Shift+F5
 job-paused = { $kind }: пауза
 job-resumed = { $kind }: продолжается

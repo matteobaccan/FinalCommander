@@ -226,6 +226,7 @@ job-hint = Esc bricht ab
 job-hint-queue = Esc bricht ab · B Hintergrund
 job-queued = { $kind } steht in der Warteschlange, mit { $ahead } weiteren unfertigen Jobs · Alt+Shift+F5 listet sie
 job-background = { $kind } läuft im Hintergrund weiter · Alt+Shift+F5 listet die Jobs
+job-background-alone = { $kind } läuft im Hintergrund weiter · die Statuszeile meldet das Ende
 job-asks = { $kind } wartet auf eine Antwort · Alt+Shift+F5
 job-paused = { $kind } angehalten
 job-resumed = { $kind } läuft weiter

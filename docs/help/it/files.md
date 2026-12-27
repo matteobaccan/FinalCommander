@@ -535,6 +535,8 @@ il lavoro, quindi i due non possono essere in disaccordo.
 
 `Shift+F1` comprime quello che è selezionato — e può cancellare gli originali una volta che
 l'archivio è davvero scritto, che è una casella nel dialogo e mai il comportamento per default.
+`B` nel suo riquadro manda la compressione in background, come per una copia: non è
+nell'elenco dei job, ma è contata nella riga in alto e la riga di stato dice quando ha finito.
 `Shift+F2` estrae l'archivio sotto il cursore in una cartella sua. `Shift+F3` è il menu degli
 archivi: verificarlo (ogni voce viene decompressa e controllata, niente viene scritto),
 estrarlo qui, estrarlo da un'altra parte, cancellarlo, o aggiungere file a uno nuovo.

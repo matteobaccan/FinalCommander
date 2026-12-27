@@ -658,9 +658,12 @@ fn draw_frame(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
         .filter(|j| j.state != crate::queue::JobState::Done)
         .filter(|j| !matches!(&app.mode, Mode::Job(v) if v.id == j.id))
         .collect();
-    if !unseen.is_empty() && right > 20 {
+    // An archive sent away from its box is not in the queue, but nobody is watching it
+    // either, so it counts the same.
+    let count = unseen.len() + app.aside.len();
+    if count > 0 && right > 20 {
         let asking = unseen.iter().any(|j| j.question.is_some());
-        let mark = format!(" ⧗{}{} ", unseen.len(), if asking { "?" } else { "" });
+        let mark = format!(" ⧗{}{} ", count, if asking { "?" } else { "" });
         let width = unicode_width::UnicodeWidthStr::width(mark.as_str()) as u16;
         buf.put_str(right - width, 0, &mark, corner, width);
     }
@@ -1552,12 +1555,20 @@ fn draw_job(app: &App, view: &crate::app::JobView, buf: &mut Buffer, screen: Rec
             total_percent: p.percent(),
             file_percent: p.file_percent(),
             show_file_bar: p.files_total > 1,
-            // A job of the queue can also go to the background, and the box says so.
-            hint: &app.i18n.t(if app.queue.get(view.id).is_some() {
-                "job-hint-queue"
-            } else {
-                "job-hint"
-            }),
+            // A job of the queue can also go to the background, and so can an archive being
+            // written, and the box says so.
+            hint: &app.i18n.t(
+                if app.queue.get(view.id).is_some()
+                    || matches!(
+                        view.kind,
+                        fcmd_jobs::JobKind::Pack | fcmd_jobs::JobKind::Rebuild
+                    )
+                {
+                    "job-hint-queue"
+                } else {
+                    "job-hint"
+                },
+            ),
         },
     );
 }
@@ -6562,6 +6573,13 @@ pub fn natural_cmp_bytes(a: &[u8], b: &[u8], case_sensitive: bool) -> Ordering {
         assert!(!top(&mut app).contains('⧗'));
         app.mode = Mode::Normal;
         assert!(top(&mut app).contains("⧗1"), "{}", top(&mut app));
+        // An archive sent away from its box is counted too, though not in the queue.
+        app.aside.push(crate::app::Aside {
+            id: 99,
+            cancel: fcmd_core::CancelToken::new(),
+            delete: None,
+        });
+        assert!(top(&mut app).contains("⧗2"), "{}", top(&mut app));
     }
 
     /// The colours of a hex row and of an instruction come from what each piece is.

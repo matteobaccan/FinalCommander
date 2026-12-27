@@ -336,8 +336,13 @@ attributes, links and the rest of what is a `JobSpec` — is a row of the queue 
 - **Quitting** with jobs running or waiting asks, naming them, and the answer is *stop them
   and quit* or *stay*: jobs are threads of this process.
 
-Outside the queue, shown as before and never in the background: the replacement's counting
-run (its result is a question), packing and rewriting an archive, archive tests, checksums.
+Outside the queue: the replacement's counting run (its result is a question), packing and
+rewriting an archive, archive tests, checksums. Of those, packing and rewriting an archive go
+to the background with `B` all the same (`App::aside`): they ask nothing on the way, so
+nobody needs to be in front of them. They have no row in the list; they are counted in the
+top row with the others, stopped with them on quitting, and end with a line on the status
+bar — and the originals the dialog asked to delete go in a job of the queue, unwatched too.
+The others stay on screen until they end (issue #107).
 
 **Still to come:**
 

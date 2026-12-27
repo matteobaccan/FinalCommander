@@ -226,6 +226,7 @@ job-hint = Esc annule
 job-hint-queue = Échap annule · B arrière-plan
 job-queued = { $kind } est en file, avec { $ahead } autres travaux non terminés · Alt+Shift+F5 les liste
 job-background = { $kind } continue en arrière-plan · Alt+Shift+F5 liste les travaux
+job-background-alone = { $kind } continue en arrière-plan · la ligne d'état dira quand c'est fini
 job-asks = { $kind } attend une réponse · Alt+Shift+F5
 job-paused = { $kind } en pause
 job-resumed = { $kind } reprend

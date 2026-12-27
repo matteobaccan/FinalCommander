@@ -232,6 +232,7 @@ job-hint = Esc cancels
 job-hint-queue = Esc cancels · B background
 job-queued = { $kind } is in the queue, with { $ahead } other jobs not finished · Alt+Shift+F5 lists them
 job-background = { $kind } goes on in the background · Alt+Shift+F5 lists the jobs
+job-background-alone = { $kind } goes on in the background · the status line says when it ends
 job-asks = { $kind } is waiting for an answer · Alt+Shift+F5
 job-paused = { $kind } paused
 job-resumed = { $kind } goes on

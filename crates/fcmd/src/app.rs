@@ -2784,6 +2784,18 @@ pub struct JobView {
     pub choice: usize,
 }
 
+/// A job outside the queue — an archive being written or rewritten — that `B` sent away from
+/// its box. It has no row in the queue to come back to, so it is kept here until it ends:
+/// counted in the top row with the others, stopped with them on the way out.
+#[derive(Debug)]
+pub struct Aside {
+    pub id: u64,
+    pub cancel: CancelToken,
+    /// The originals to delete once this archive is written: what `pack_delete` held for it
+    /// when it left the screen, taken along so the next archive's dialog cannot replace it.
+    pub delete: Option<Vec<VPath>>,
+}
+
 /// What to search for (SPEC 06 §1). Plain data on purpose: the engine lives in `fcmd-find`,
 /// and this is what the dialog produces and the worker turns into a query, so neither the
 /// dialog nor the screen depends on the engine's own types.
@@ -3978,6 +3990,8 @@ pub struct App {
     /// panels, or another file, are worked on (SPEC 02 §7). The panels are not in this list —
     /// they are what is underneath, always there, and never closed.
     pub background: Vec<Mode>,
+    /// The jobs outside the queue that were sent to the background (`B` in their box).
+    pub aside: Vec<Aside>,
     /// The last instruction assembled, so `F9` opens on it: patching is repetitive work.
     pub last_asm: Option<String>,
     /// The archive format the last pack used, so the next one opens on it.
@@ -4356,6 +4370,7 @@ impl App {
             record_key: None,
             playing: 0,
             background: Vec::new(),
+            aside: Vec::new(),
             last_asm: None,
             last_pack: fcmd_arc::Format::Zip,
             last_pack_level: fcmd_arc::Level::Normal,
@@ -7085,16 +7100,32 @@ impl App {
         };
         match &view.question {
             None => {
-                // No question pending: stop the job, or send it to the background, which
-                // only a job of the queue can go to — the others have nowhere to be listed.
-                if matches!(key.code, KeyCode::Char('b') | KeyCode::Char('B'))
-                    && self.queue.get(view.id).is_some()
+                // No question pending: stop the job, or send it to the background. A job of
+                // the queue keeps its row there; writing an archive is not in the queue, but
+                // it asks nothing on the way, so it can go on unwatched just the same. A
+                // replacement or an archive test cannot: each ends in a question or a report.
+                let queued = self.queue.get(view.id).is_some();
+                let alone = matches!(view.kind, JobKind::Pack | JobKind::Rebuild);
+                if matches!(key.code, KeyCode::Char('b') | KeyCode::Char('B')) && (queued || alone)
                 {
                     let kind = view.kind;
+                    if !queued {
+                        self.aside.push(Aside {
+                            id: view.id,
+                            cancel: view.cancel.clone(),
+                            delete: self.pack_delete.take(),
+                        });
+                    }
                     self.mode = Mode::Normal;
+                    // Only the queue's jobs are in the list `Alt+Shift+F5` opens.
+                    let key = if queued {
+                        "job-background"
+                    } else {
+                        "job-background-alone"
+                    };
                     let msg = self
                         .i18n
-                        .t_args("job-background", &[("kind", self.kind_label(kind).into())]);
+                        .t_args(key, &[("kind", self.kind_label(kind).into())]);
                     self.set_status(msg);
                     return;
                 }
@@ -10115,6 +10146,9 @@ impl App {
         if let Mode::Job(view) = &self.mode {
             view.cancel.cancel();
         }
+        for job in &self.aside {
+            job.cancel.cancel();
+        }
     }
 
     /// Pause a running job at its next step, or hold a waiting one back; the same key lets
@@ -12633,15 +12667,25 @@ impl App {
             )
         });
         let Some((carry, mut then, undo)) = from_queue else {
+            // One sent to the background with `B`: it ends where the user is now, which may
+            // be the editor, so the screen is left alone and the line says how it went.
+            if let Some(at) = self.aside.iter().position(|j| j.id == id) {
+                let job = self.aside.remove(at);
+                self.job_finished_alone(kind, outcome, job.delete, false);
+                return;
+            }
             // One of the jobs that are not in the queue — a pack, an archive test — which
-            // are only ever shown.
+            // are otherwise only ever shown.
             if let Mode::Job(view) = &self.mode {
                 if view.id != id {
                     return;
                 }
             }
             self.mode = Mode::Normal;
-            self.job_finished_alone(kind, outcome);
+            let delete = matches!(kind, JobKind::Pack | JobKind::Rebuild)
+                .then(|| self.pack_delete.take())
+                .flatten();
+            self.job_finished_alone(kind, outcome, delete, true);
             return;
         };
         if shown {
@@ -12802,7 +12846,13 @@ impl App {
     }
 
     /// The end of a job outside the queue: a replacement, a pack, a rebuild.
-    fn job_finished_alone(&mut self, kind: JobKind, outcome: Outcome) {
+    fn job_finished_alone(
+        &mut self,
+        kind: JobKind,
+        outcome: Outcome,
+        delete: Option<Vec<VPath>>,
+        shown: bool,
+    ) {
         // A replacement runs twice. The first run only counted, and `pending_replace` holds
         // the one that would write: so this is the count, and it asks rather than reports.
         if kind == JobKind::Replace && self.pending_replace.is_some() {
@@ -12828,14 +12878,15 @@ impl App {
             return;
         }
 
-        self.job_summary(kind, &outcome, true);
+        self.job_summary(kind, &outcome, shown);
 
         // The dialog asked for the originals to go once the archive was written. Written
-        // is the condition: nothing is deleted after a pack that failed or was stopped.
+        // is the condition: nothing is deleted after a pack that failed or was stopped. After
+        // one that ran in the background the delete goes on in the background too.
         if matches!(kind, JobKind::Pack | JobKind::Rebuild) {
-            if let Some(sources) = self.pack_delete.take() {
+            if let Some(sources) = delete {
                 if outcome.errors.is_empty() && !outcome.cancelled {
-                    self.start_job(JobSpec::new(JobKind::Delete, sources, None));
+                    self.enqueue(JobSpec::new(JobKind::Delete, sources, None), shown);
                     return;
                 }
             }
@@ -41672,6 +41723,95 @@ mod tests {
             run(false).is_none(),
             "a pack that failed must not delete the files it was given"
         );
+    }
+
+    /// `B` in the box of an archive being written sends it to the background, as the help
+    /// says, though it is not a job of the queue (issue #107): the box goes, the work goes
+    /// on, and when it ends the delete the dialog asked for runs without a box of its own.
+    #[test]
+    fn an_archive_being_packed_goes_to_the_background_with_b() {
+        let mut app = app();
+        app.panels[0].cursor = 2; // a.txt
+        app.run(Command::FilePack);
+        let Mode::Form(form) = &app.mode else {
+            panic!("no dialog: {:?}", app.mode)
+        };
+        let row = form
+            .fields
+            .iter()
+            .position(
+                |f| matches!(f, crate::form::Field::Toggle { key, .. } if *key == "pack.delete"),
+            )
+            .expect("the dialog has the row");
+        for _ in 0..row {
+            press(&mut app, "Down");
+        }
+        press(&mut app, "Space");
+        app.requests.clear();
+        press(&mut app, "F10");
+        let id = app
+            .requests
+            .iter()
+            .find_map(|r| match r {
+                Request::Pack { id, .. } => Some(*id),
+                _ => None,
+            })
+            .expect("a pack was started");
+        assert!(
+            matches!(&app.mode, Mode::Job(v) if v.id == id),
+            "{:?}",
+            app.mode
+        );
+
+        press(&mut app, "B");
+        assert!(
+            matches!(app.mode, Mode::Normal),
+            "the box stayed: {:?}",
+            app.mode
+        );
+        assert_eq!(app.aside.len(), 1);
+        assert!(app.status.contains("background"), "{}", app.status);
+
+        // Another pack asked for meanwhile, without the delete, must not take this one's.
+        app.pack_delete = None;
+        app.requests.clear();
+        app.handle_event(Event::JobDone {
+            id,
+            kind: JobKind::Pack,
+            outcome: Outcome {
+                files: 1,
+                bytes: 100,
+                ..Outcome::default()
+            },
+        });
+        assert!(app.aside.is_empty());
+        let deleted = app
+            .requests
+            .iter()
+            .any(|r| matches!(r, Request::Job { spec, .. } if spec.kind == JobKind::Delete));
+        assert!(deleted, "the originals did not go: {:?}", app.requests);
+        assert!(
+            matches!(app.mode, Mode::Normal),
+            "the delete came up in a box over what the user is doing: {:?}",
+            app.mode
+        );
+    }
+
+    /// Quitting stops an archive in the background with everything else.
+    #[test]
+    fn quitting_stops_an_archive_in_the_background() {
+        let mut app = app();
+        app.panels[0].cursor = 2; // a.txt
+        app.run(Command::FilePack);
+        press(&mut app, "F10");
+        let Mode::Job(view) = &app.mode else {
+            panic!("no box: {:?}", app.mode)
+        };
+        let cancel = view.cancel.clone();
+        press(&mut app, "B");
+        assert!(!cancel.is_cancelled());
+        app.stop_all_jobs();
+        assert!(cancel.is_cancelled());
     }
 
     /// `Alt+F1` is a table, not a list of paths: every row says what the thing is, and the
