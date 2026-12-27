@@ -6,6 +6,13 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.53.2] — 2026-12-27
+
+Two fixes for things reported over Christmas: the Linux x86-64 builds open a SQLite database
+on a processor older than 2013 again, instead of stopping with `Illegal instruction`, and `B`
+sends the packing of an archive to the background as the help said it did. Dependencies
+updated: `async-trait` and `yaxpeax-arch`.
+
 ### Fixed
 
 - **SQLite, zstd and the other C inside the Linux x86-64 builds run on any 64-bit PC

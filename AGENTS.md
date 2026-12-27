@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.53.1 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.53.2 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.1 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,6 +208,11 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **0.53.2** — a fix release (27 December) for two reports: the C inside the Linux x86-64
+  builds compiled for the baseline again (`CFLAGS_x86_64_unknown_linux_*` in `release.yml`,
+  which also checks `libsqlite3.a`), after GCC 15.2 on `ubuntu-latest` gave SQLite AVX and
+  BMI (issue #108); `B` sends a pack or an archive rewrite to the background (`App::aside`,
+  SPEC 03 §5, issue #107)
 - **0.53.1** — Wednesday release (23 December), a security fix: the Mark of the Web
   (`Zone.Identifier`) and the macOS quarantine go with a copy and with every file unpacked
   from a marked archive, whatever *Keep the extended attributes* says (`fcmd_platform::zone`,
