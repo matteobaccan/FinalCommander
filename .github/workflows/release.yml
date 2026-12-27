@@ -169,6 +169,13 @@ jobs:
           # `ring` compiles C, and the musl target needs its own compiler.
           CC_x86_64_unknown_linux_musl: musl-gcc
           CC_aarch64_unknown_linux_musl: musl-gcc
+          # The C inside (SQLite, zstd, ring's C) for any x86-64, as Rust already is. The GCC
+          # of `ubuntu-latest` (15.2) was found compiling it with AVX and BMI: 0.53.1 died
+          # with `Illegal instruction` opening a database on a 2007 laptop, in SQLite's
+          # `sqlite3BtreeOpen` on a `blsr` (issue #108). Reproduced under QEMU: everything
+          # before Haswell (2013) failed, Haswell and later worked.
+          CFLAGS_x86_64_unknown_linux_gnu: -march=x86-64 -mtune=generic
+          CFLAGS_x86_64_unknown_linux_musl: -march=x86-64 -mtune=generic
           # The static builds as plain static executables rather than static PIEs: an old
           # kernel (CentOS 6's 2.6.32) starts a static PIE straight into a segmentation
           # fault, and the same file linked at a fixed address runs. Reported and tried on
@@ -236,6 +243,26 @@ jobs:
           # came back as a DLL — `fcmd.exe` would not start on a fresh Windows.
           case "${{ matrix.name }}" in
             windows-*) python tools/pe-imports.py "$dir/fcmd.exe" --static ;;
+          esac
+          # And the C compiled into it must run on any x86-64 too. Rust's own code is built for
+          # the baseline and picks AVX2 at run time where a crate knows how; C compiled for a
+          # newer processor does not ask, it just stops with `Illegal instruction` (#108).
+          # SQLite is the canary: plain C, no run-time dispatch of its own, so any VEX or BMI
+          # instruction in it means the compiler was aimed above the baseline.
+          case "${{ matrix.name }}" in
+            linux-x86_64*)
+              lib="$(find "target/${{ matrix.target }}/release/build" -name libsqlite3.a | head -1)"
+              if [ -z "$lib" ]; then
+                echo "no libsqlite3.a under target/${{ matrix.target }}" >&2
+                exit 1
+              fi
+              newer="$(objdump -d --no-show-raw-insn "$lib" \
+                | grep -c -P '\t(v[a-z0-9]+|blsr|blsi|blsmsk|andn|bextr|shlx|shrx|sarx|rorx|tzcnt|lzcnt|popcnt|movbe)\s' || true)"
+              if [ "$newer" != 0 ]; then
+                echo "$lib has $newer instructions above the x86-64 baseline" >&2
+                exit 1
+              fi
+              ;;
           esac
           # A static build that asks for a shared library is not one: it would not start on
           # a distribution without that library, nor inside a Linux with no libraries at all.

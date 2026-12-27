@@ -6,6 +6,14 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **SQLite, zstd and the other C inside the Linux x86-64 builds run on any 64-bit PC
+  again.** The compiler of the build machines had started aiming the C at processors from
+  2013 on (AVX and BMI), so on an older one — a 2007 laptop reported it — opening a SQLite
+  database ended in `Illegal instruction`. The C is compiled for the x86-64 baseline again,
+  like the Rust around it, and the release checks it (issue #108).
+
 ## [0.53.1] — 2026-12-23
 
 A security fix: what is made out of a file that came from the internet — a copy of it, or a
