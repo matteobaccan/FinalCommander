@@ -6,6 +6,11 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.53.3] — 2026-12-28
+
+A `.db` file that is an SQLite database opens with `Enter` again, from whatever folder the
+program was started in.
+
 ### Fixed
 
 - **`Enter` on a `.db` that is SQLite opens it.** The name alone does not say a `.db` is a
