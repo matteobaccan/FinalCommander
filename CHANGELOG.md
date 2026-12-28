@@ -6,6 +6,13 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **`Enter` on a `.db` that is SQLite opens it.** The name alone does not say a `.db` is a
+  database (`Thumbs.db` is not), so its first bytes are read — but they were read from the
+  folder the program was started in rather than the panel's, and a `.db` anywhere else went
+  to the system's own program instead. Reported with issue #108.
+
 ## [0.53.2] — 2026-12-27
 
 Two fixes for things reported over Christmas: the Linux x86-64 builds open a SQLite database

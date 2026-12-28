@@ -32249,8 +32249,18 @@ impl App {
             return None;
         }
         let name = entry.name_str();
-        if fcmd_vfs::ArcVfs::looks_like_archive(std::path::Path::new(&*name)) {
-            return Some(panel.path_of(entry).enter("/"));
+        let path = panel.path_of(entry);
+        // A file on this disk is asked by its whole path: for a `.db` the answer is in its
+        // first bytes, and the bare name was read against the program's own folder instead
+        // of the panel's — so no `.db` ever opened as the database it is (issue #108).
+        let local = path.is_local() && !path.in_container();
+        let probe = if local {
+            path.os()
+        } else {
+            std::borrow::Cow::Owned(std::path::PathBuf::from(&*name))
+        };
+        if fcmd_vfs::ArcVfs::looks_like_archive(&probe) {
+            return Some(path.enter("/"));
         }
         // The one exception to the name deciding: an `.img` or a `.bin` is a disc image
         // or anything else, and nothing about its name says which. A file on this disk is
@@ -32259,9 +32269,7 @@ impl App {
         if !fcmd_arc::iso::could_be_image(&name) {
             return None;
         }
-        let path = panel.path_of(entry);
-        (path.is_local() && !path.in_container() && fcmd_arc::iso::is_disc_image(&path.os()))
-            .then(|| path.enter("/"))
+        (local && fcmd_arc::iso::is_disc_image(&path.os())).then(|| path.enter("/"))
     }
 
     /// The folder a `.lnk` on this disk leads to, when it leads to one that is there.
@@ -45903,6 +45911,36 @@ run = ["echo one", "echo two", "echo three"]
             app.archive_target().is_none(),
             "a floppy's image is not a disc to go into"
         );
+    }
+
+    /// `Enter` on a `.db` that is an SQLite database opens it, and one that is something
+    /// else is left to the program that owns it. The first bytes decide, read from the panel's
+    /// folder — not from wherever the program was started, as they were (issue #108).
+    #[cfg(feature = "full")]
+    #[test]
+    fn a_db_that_is_sqlite_opens_from_any_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut database = b"SQLite format 3\0".to_vec();
+        database.resize(512, 0);
+        std::fs::write(root.join("data.db"), &database).unwrap();
+        std::fs::write(root.join("Thumbs.db"), [0xd0, 0xcf, 0x11, 0xe0, 0, 0, 0, 0]).unwrap();
+        assert_ne!(std::env::current_dir().unwrap(), root);
+
+        let mut app = app_on_disk(root);
+        let mut on = |name: &str| {
+            let row = app.panels[app.active]
+                .listing
+                .row_of_name(name)
+                .unwrap_or_else(|| panic!("{name} is there"));
+            app.panels[app.active].cursor_to(row);
+            app.archive_target()
+        };
+        assert_eq!(
+            on("data.db"),
+            Some(VPath::local(root).join("data.db").enter("/"))
+        );
+        assert_eq!(on("Thumbs.db"), None);
     }
 
     /// An animated GIF is a picture to `Enter` and a folder of its frames to `Ctrl+PgDn`;
