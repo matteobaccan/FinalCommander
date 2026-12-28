@@ -6,6 +6,15 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A workbook whose sheet holds more than sixteen megabytes of XML opens as a table again
+  instead of as the bytes of its zip (issue #113). A sheet is now read 100 000 rows at a
+  time, as it is walked rather than held whole: moving past the end of the rows on screen
+  reads the next ones, `End` goes to the last and `Home` to the first, and the status line
+  says which rows of how many are shown. A workbook that cannot be read says so on the
+  status line.
+
 ## [0.53.3] — 2026-12-28
 
 A `.db` file that is an SQLite database opens with `Enter` again, from whatever folder the

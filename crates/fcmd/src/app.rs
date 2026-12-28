@@ -15004,8 +15004,13 @@ impl App {
                 // as the way back to the commas. Only a name that says it is tabular opens
                 // that way: the key itself is less fussy (a `.txt` of tab-separated columns
                 // is a table), but what a file opens as has to be predictable.
-                if self.cfg.ui.table && viewer.reads_table() {
-                    viewer.as_table();
+                // A workbook that cannot be read says why, rather than opening as the bytes
+                // of its zip with nothing to say that it was meant to be a table (#113).
+                if self.cfg.ui.table && viewer.reads_table() && !viewer.as_table() {
+                    if let Some(e) = viewer.sheet_error() {
+                        let m = self.i18n.t(sheet_error(e));
+                        self.set_error(m);
+                    }
                 }
                 // A film opens as what it is underneath, and turns to its frame when
                 // `ffmpeg` has one to give (SPEC 05 §1.15).
@@ -32106,7 +32111,8 @@ impl App {
                     if viewer.mode == fcmd_view::Mode::Table {
                         viewer.set_mode(fcmd_view::Mode::Text);
                     } else if !viewer.as_table() {
-                        error = Some("viewer-not-table".into());
+                        let why = viewer.sheet_error().map_or("viewer-not-table", sheet_error);
+                        error = Some(why.into());
                     }
                 }
                 // Decoding is the one view that *replaces* the file rather than drawing it
@@ -36476,6 +36482,14 @@ fn document_error(e: fcmd_view::DocumentError) -> &'static str {
     match e {
         fcmd_view::DocumentError::TooLarge => "viewer-document-too-large",
         fcmd_view::DocumentError::Unreadable => "viewer-document-unreadable",
+    }
+}
+
+/// The message for a workbook that table mode could not read.
+fn sheet_error(e: fcmd_view::DocumentError) -> &'static str {
+    match e {
+        fcmd_view::DocumentError::TooLarge => "viewer-sheet-too-large",
+        fcmd_view::DocumentError::Unreadable => "viewer-sheet-unreadable",
     }
 }
 

@@ -271,7 +271,10 @@ program showed: the text, a date as `2026-12-15` (and a time with it when the fo
 a percentage with its sign, any other number the way *General* writes it, and for a formula
 the value saved with it — nothing is worked out here. Whether the first row is the heading is
 guessed as for a `.csv`, and `Ctrl+H` turns the guess round; a column with no heading is
-called by its letter. A sheet is read up to 100 000 rows and 1 024 columns. The compact build
+called by its letter. A long sheet is shown 100 000 rows at a time: moving past the end of
+the rows on screen reads the next 100 000, `End` goes to the last of them and `Home` back to
+the first, and the status line says which rows of how many these are. Up to 1 024 columns
+are read. A workbook that cannot be read says so on the status line. The compact build
 leaves spreadsheets out.
 
 `Shift+F3` is not limited to those names: it makes a table of **any** file that reads as one,

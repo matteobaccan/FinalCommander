@@ -125,17 +125,9 @@ pub(crate) enum Part {
 /// inflates to gigabytes is the oldest trick there is, so the inflater is stopped by a count
 /// of its own and never trusted to stop by itself.
 pub(crate) fn part(src: &mut dyn Bytes, e: &Entry, len: u64, limit: usize) -> Part {
-    let head = src.at(e.local, 30);
-    if le32(&head, 0) != Some(0x0403_4B50) {
-        return Part::Unreadable;
-    }
-    let (Some(name), Some(extra)) = (le16(&head, 26), le16(&head, 28)) else {
+    let Some(start) = data_start(src, e, len) else {
         return Part::Unreadable;
     };
-    let start = e.local + 30 + name as u64 + extra as u64;
-    if start >= len {
-        return Part::Unreadable;
-    }
     // No more of the entry is read than may come out of it, and a byte: an entry whose
     // packed bytes alone are past the limit is over it without being inflated at all.
     let held = e.compressed.min(len - start);
@@ -162,6 +154,141 @@ pub(crate) fn part(src: &mut dyn Bytes, e: &Entry, len: u64, limit: usize) -> Pa
         return Part::Cut(bytes);
     }
     Part::Read(bytes)
+}
+
+/// Where an entry's packed bytes begin: past its local header, whose name and extra field
+/// need not be the lengths the central directory gave. `None` when the header is not there.
+pub(crate) fn data_start(src: &mut dyn Bytes, e: &Entry, len: u64) -> Option<u64> {
+    let head = src.at(e.local, 30);
+    if le32(&head, 0) != Some(0x0403_4B50) {
+        return None;
+    }
+    let start = e.local + 30 + le16(&head, 26)? as u64 + le16(&head, 28)? as u64;
+    (start < len).then_some(start)
+}
+
+#[cfg(feature = "sheets")]
+/// How much of an entry is inflated at a time when it is read in pieces.
+const PIECE: usize = 4 << 20;
+
+#[cfg(feature = "sheets")]
+/// An entry's bytes, read where they are a block at a time: what the inflater pulls from.
+struct Window<'a> {
+    src: &'a mut dyn Bytes,
+    at: u64,
+    end: u64,
+}
+
+#[cfg(feature = "sheets")]
+impl std::io::Read for Window<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let want = (self.end - self.at).min(buf.len().min(1 << 20) as u64) as usize;
+        if want == 0 {
+            return Ok(0);
+        }
+        let bytes = self.src.at(self.at, want);
+        buf[..bytes.len()].copy_from_slice(&bytes);
+        self.at += bytes.len() as u64;
+        Ok(bytes.len())
+    }
+}
+
+#[cfg(feature = "sheets")]
+/// An entry's XML a piece at a time, each piece ending where a tag begins, so that a tag
+/// is never split between two and every piece walks on its own. For a part too large to
+/// hold — a worksheet of a million rows is hundreds of megabytes of XML — read from the
+/// start for as far as it is wanted.
+pub(crate) struct Pieces<'a> {
+    inner: Box<dyn Read + 'a>,
+    pending: Vec<u8>,
+    done: bool,
+    out: u64,
+    limit: u64,
+    /// The entry inflated past the limit, and the rest of it was not read.
+    pub(crate) cut: bool,
+}
+
+#[cfg(feature = "sheets")]
+/// The pieces of an entry, up to `limit` bytes of what comes out of it: past that it is not
+/// a worksheet any more but a zip bomb, and the reading stops. `None` when the entry is
+/// neither stored nor deflated, or its header is not where the directory says.
+pub(crate) fn pieces<'a>(
+    src: &'a mut dyn Bytes,
+    e: &Entry,
+    len: u64,
+    limit: u64,
+) -> Option<Pieces<'a>> {
+    let start = data_start(src, e, len)?;
+    let end = start + e.compressed.min(len - start);
+    let window = Window {
+        src,
+        at: start,
+        end,
+    };
+    let inner: Box<dyn Read + 'a> = match e.method {
+        0 => Box::new(window),
+        8 => Box::new(flate2::read::DeflateDecoder::new(window)),
+        _ => return None,
+    };
+    Some(Pieces {
+        inner,
+        pending: Vec::new(),
+        done: false,
+        out: 0,
+        limit,
+        cut: false,
+    })
+}
+
+#[cfg(feature = "sheets")]
+impl Iterator for Pieces<'_> {
+    type Item = String;
+
+    fn next(&mut self) -> Option<String> {
+        loop {
+            if self.done {
+                if self.pending.is_empty() {
+                    return None;
+                }
+                let rest = std::mem::take(&mut self.pending);
+                return Some(String::from_utf8_lossy(&rest).into_owned());
+            }
+            let mut buf = vec![0u8; PIECE];
+            let mut filled = 0;
+            while filled < PIECE {
+                match self.inner.read(&mut buf[filled..]) {
+                    // A stream that breaks off is kept as far as it went, as a part is.
+                    Ok(0) | Err(_) => {
+                        self.done = true;
+                        break;
+                    }
+                    Ok(n) => filled += n,
+                }
+            }
+            self.out += filled as u64;
+            if self.out > self.limit {
+                filled -= (self.out - self.limit) as usize;
+                self.done = true;
+                self.cut = true;
+            }
+            self.pending.extend_from_slice(&buf[..filled]);
+            if self.done {
+                continue;
+            }
+            // `<` is one byte in UTF-8 and never part of another character, so cutting in
+            // front of it cuts between characters as well as between tags.
+            if let Some(at) = self
+                .pending
+                .iter()
+                .rposition(|&b| b == b'<')
+                .filter(|&at| at > 0)
+            {
+                let rest = self.pending.split_off(at);
+                let piece = std::mem::replace(&mut self.pending, rest);
+                return Some(String::from_utf8_lossy(&piece).into_owned());
+            }
+        }
+    }
 }
 
 /// The text of the first element called `tag` (with its namespace prefix), entities read.

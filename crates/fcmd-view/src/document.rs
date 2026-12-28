@@ -29,12 +29,17 @@ mod sheet;
 pub use sheet::Sheet;
 
 use crate::office::{central_directory, part, Entry, Part};
+#[cfg(feature = "sheets")]
+use crate::office::{pieces, Pieces};
 use crate::structure::Bytes;
 
 /// How much XML one document may inflate to, all its parts together. A novel is about two
 /// megabytes of `document.xml`; sixteen is the table limit, and a part that goes past it is
 /// either not prose or not honest.
 pub const XML_LIMIT: usize = 16 * 1024 * 1024;
+
+/// The rows of one page of a sheet (SPEC 05 §1.11): what is held of a workbook at a time.
+pub const SHEET_ROWS: usize = 100_000;
 
 /// How long the text may come out: what the Markdown view lays out whole.
 pub const TEXT_LIMIT: usize = 4 * 1024 * 1024;
@@ -83,10 +88,12 @@ pub fn is_sheet(name: &str) -> bool {
 }
 
 /// Sheet `index` of an `.xlsx` or an `.ods`, or the last one when there are fewer.
+///
+/// A sheet is read a page of [`sheet::ROWS`] rows at a time: `page` is which, from zero.
 #[cfg(feature = "sheets")]
-pub fn sheet(src: &mut dyn Bytes, index: usize) -> Result<Sheet, DocumentError> {
+pub fn sheet(src: &mut dyn Bytes, index: usize, page: usize) -> Result<Sheet, DocumentError> {
     let mut zip = Zip::open(src).ok_or(DocumentError::Unreadable)?;
-    sheet::read(&mut zip, index)
+    sheet::read(&mut zip, index, page)
 }
 
 /// EPUB and FictionBook, which the compact build leaves out.
@@ -168,6 +175,19 @@ impl<'a> Zip<'a> {
             Part::Cut(_) => Err(DocumentError::TooLarge),
             Part::Unreadable => Err(DocumentError::Unreadable),
         }
+    }
+
+    /// A part read a piece at a time rather than whole, up to `limit` bytes of XML — what
+    /// a worksheet is read as, because it can be far larger than the allowance. `None` when
+    /// the document has no such part.
+    #[cfg(feature = "sheets")]
+    fn pieces(&mut self, name: &str, limit: u64) -> Result<Option<Pieces<'_>>, DocumentError> {
+        let Some(entry) = self.dir.iter().find(|e| e.name == name) else {
+            return Ok(None);
+        };
+        pieces(&mut *self.src, entry, self.len, limit)
+            .map(Some)
+            .ok_or(DocumentError::Unreadable)
     }
 
     /// A part the document reads better with and reads without: the styles, the numbering,

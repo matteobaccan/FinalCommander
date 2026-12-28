@@ -292,8 +292,11 @@ mostrava il programma: il testo, una data come `2026-12-15` (con l'ora quando il
 l'ha), una percentuale col suo segno, ogni altro numero come lo scrive *Generale*, e per una
 formula il valore salvato con essa — qui non si calcola niente. Se la prima riga sia
 l'intestazione si indovina come per un `.csv`, e `Ctrl+H` rovescia l'ipotesi; una colonna
-senza intestazione si chiama con la sua lettera. Un foglio si legge fino a 100 000 righe e
-1 024 colonne. La build compatta lascia fuori i fogli di calcolo.
+senza intestazione si chiama con la sua lettera. Un foglio lungo si mostra 100 000 righe
+alla volta: andando oltre l'ultima riga si leggono le 100 000 successive, `End` porta
+all'ultima pagina e `Home` alla prima, e la riga di stato dice quali righe sono e su
+quante. Si leggono fino a 1 024 colonne. Una cartella di lavoro che non si riesce a leggere
+lo dice sulla riga di stato. La build compatta lascia fuori i fogli di calcolo.
 
 `Shift+F3` non è legato a quei nomi: fa una tabella di **qualunque** file che si legga come
 tale, quindi un `.txt` di colonne separate da tabulazione o un log incolonnato si aprono come

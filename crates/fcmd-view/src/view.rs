@@ -449,6 +449,22 @@ pub struct Viewer {
     /// The sheet of a workbook table mode shows, and the names of them all (`Ctrl+PgDn`).
     sheet: usize,
     sheet_names: Vec<String>,
+    /// Which page of the sheet's rows is the table, from zero (issue #113): a sheet is read
+    /// [`crate::document::SHEET_ROWS`] rows at a time, and moving past either end of the
+    /// page reads the next one or the one before.
+    sheet_page: usize,
+    /// What the page read said about the rest: rows after it, the height the sheet gives
+    /// itself, columns or XML left out, and how many rows of the sheet the page holds.
+    sheet_more: bool,
+    sheet_total: Option<usize>,
+    sheet_cut: bool,
+    sheet_page_rows: usize,
+    /// The heading of the sheet's first page, put over every page after it, so that the
+    /// columns keep their names however far down the sheet one goes.
+    sheet_heading: Option<Vec<String>>,
+    /// Why the workbook on screen could not be read as a table, so that the reader is told
+    /// rather than shown the bytes of its zip without a word.
+    sheet_error: Option<crate::document::DocumentError>,
     /// The table under a memo that is being read whole, to go back to.
     parked: Option<Parked>,
     /// The code page a dBase table that names none was told it is in. Kept here and not
@@ -570,6 +586,13 @@ impl Viewer {
             table_header: None,
             sheet: 0,
             sheet_names: Vec::new(),
+            sheet_page: 0,
+            sheet_more: false,
+            sheet_total: None,
+            sheet_cut: false,
+            sheet_page_rows: 0,
+            sheet_heading: None,
+            sheet_error: None,
             parked: None,
             #[cfg(feature = "dbf")]
             dbf_page: None,
@@ -1388,6 +1411,11 @@ impl Viewer {
 
     pub fn to_start(&mut self) {
         self.history.push((self.top, self.top_sub));
+        // The start of a sheet is its first page.
+        #[cfg(feature = "sheets")]
+        if self.mode == Mode::Table && self.sheet_page > 0 {
+            self.sheet_turn(0, Some(0));
+        }
         self.top = 0;
         self.top_sub = 0;
         self.col = 0;
@@ -1404,6 +1432,20 @@ impl Viewer {
         // the record count rather than from an offset, which in a table means nothing.
         if self.mode == Mode::Table {
             self.parse_table();
+            // The end of a sheet is its last page: where the sheet says it ends, or found by
+            // reading on a page at a time when it does not say.
+            #[cfg(feature = "sheets")]
+            if self.sheet_more {
+                match self.sheet_total {
+                    Some(total) if total > 0 => {
+                        self.sheet_turn((total - 1) / crate::document::SHEET_ROWS, None);
+                    }
+                    _ => {}
+                }
+                while self.sheet_more {
+                    self.sheet_turn(self.sheet_page + 1, None);
+                }
+            }
             let rows = self.table.as_ref().map(|t| t.len()).unwrap_or(0);
             // Two of the window's rows are the heading and its rule.
             let body = (height as usize).saturating_sub(2).max(1);
@@ -1613,21 +1655,46 @@ impl Viewer {
         // read is a table of nothing, which `as_table` refuses.
         #[cfg(feature = "sheets")]
         if crate::document::is_sheet(&name) {
-            let header = self.table_header;
-            let table =
-                match crate::document::sheet(&mut SourceBytes(self.source.as_mut()), self.sheet) {
-                    Ok(sheet) => {
-                        self.sheet = sheet.index;
-                        self.sheet_names = sheet.names;
-                        let mut table = crate::table::Table::grid(sheet.format, sheet.rows, header);
-                        table.cut = sheet.cut;
-                        table
+            let read = crate::document::sheet(
+                &mut SourceBytes(self.source.as_mut()),
+                self.sheet,
+                self.sheet_page,
+            );
+            self.sheet_error = None;
+            let table = match read {
+                Ok(sheet) => {
+                    self.sheet = sheet.index;
+                    self.sheet_names = sheet.names;
+                    self.sheet_more = sheet.more;
+                    self.sheet_total = sheet.total;
+                    self.sheet_cut = sheet.cut;
+                    self.sheet_page_rows = sheet.rows.len();
+                    let mut rows = sheet.rows;
+                    // The first page decides the heading, as a CSV's first line does; the
+                    // pages after it are all data, under that heading if there was one.
+                    let header = if sheet.page == 0 {
+                        self.table_header
+                    } else if let Some(heading) = self.sheet_heading.clone() {
+                        rows.insert(0, heading);
+                        Some(true)
+                    } else {
+                        Some(false)
+                    };
+                    let first = (sheet.page == 0).then(|| rows.first().cloned()).flatten();
+                    let mut table = crate::table::Table::grid(sheet.format, rows, header);
+                    if sheet.page == 0 {
+                        self.sheet_heading = first.filter(|_| table.headed);
                     }
-                    Err(_) => {
-                        self.sheet_names.clear();
-                        crate::table::Table::grid("XLSX", Vec::new(), Some(true))
-                    }
-                };
+                    // Whatever is said about "all the rows" has to know these are a page.
+                    table.cut = sheet.cut || sheet.more || sheet.page > 0;
+                    table
+                }
+                Err(e) => {
+                    self.sheet_names.clear();
+                    self.sheet_error = Some(e);
+                    crate::table::Table::grid("XLSX", Vec::new(), Some(true))
+                }
+            };
             self.table = Some(table);
             return;
         }
@@ -1673,7 +1740,30 @@ impl Viewer {
         }
         let last = table.len() as i64 - 1;
         let page = self.table_page.max(1);
-        let cursor = (self.table_cursor as i64 + delta).clamp(0, last) as usize;
+        let wanted = self.table_cursor as i64 + delta;
+        // Past the end of a page of a sheet: the next page, or the one before, with the
+        // cursor as far into it as it went past.
+        #[cfg(feature = "sheets")]
+        if wanted > last && self.sheet_more {
+            self.sheet_turn(self.sheet_page + 1, Some((wanted - last - 1) as usize));
+            return;
+        }
+        #[cfg(feature = "sheets")]
+        if wanted < 0 && self.sheet_page > 0 {
+            let back = (-wanted - 1) as usize;
+            self.sheet_turn(self.sheet_page - 1, None);
+            let len = self.table.as_ref().map(|t| t.len()).unwrap_or(0);
+            let cursor = len.saturating_sub(1 + back);
+            self.table_cursor = cursor;
+            self.table_row = (cursor + 1).saturating_sub(page);
+            self.top = self
+                .table
+                .as_ref()
+                .map(|t| t.offset(self.table_row))
+                .unwrap_or(0);
+            return;
+        }
+        let cursor = wanted.clamp(0, last) as usize;
         self.table_cursor = cursor;
         if cursor < self.table_row {
             self.table_row = cursor;
@@ -1681,6 +1771,22 @@ impl Viewer {
             self.table_row = cursor + 1 - page;
         }
         self.top = table.offset(self.table_row);
+    }
+
+    /// Read page `page` of the sheet on screen in place of this one, the cursor on row `at`
+    /// of it and that row at the top. Marks, a sort and a filter are of the page they were
+    /// made on, and go with it.
+    #[cfg(feature = "sheets")]
+    fn sheet_turn(&mut self, page: usize, at: Option<usize>) {
+        self.sheet_page = page;
+        self.table = None;
+        self.table_marked.clear();
+        self.parse_table();
+        let len = self.table.as_ref().map(|t| t.len()).unwrap_or(0);
+        let cursor = at.unwrap_or(0).min(len.saturating_sub(1));
+        self.table_cursor = cursor;
+        self.table_row = cursor;
+        self.top = self.table.as_ref().map(|t| t.offset(cursor)).unwrap_or(0);
     }
 
     /// `Ins`, `Shift+↑` and `Shift+↓` in a table: mark the row under the cursor, or take the
@@ -2056,6 +2162,8 @@ impl Viewer {
         // Each sheet is a table of its own, its heading guessed afresh.
         self.table = None;
         self.table_header = None;
+        self.sheet_page = 0;
+        self.sheet_heading = None;
         self.table_marked.clear();
         self.table_row = 0;
         self.table_cursor = 0;
@@ -2085,6 +2193,9 @@ impl Viewer {
         let headed = !table.headed;
         self.table_header = Some(headed);
         self.table = None;
+        // The heading is the first page's first row: deciding it is done there.
+        self.sheet_page = 0;
+        self.sheet_heading = None;
         self.table_marked.clear();
         self.table_row = 0;
         self.table_cursor = 0;
@@ -2168,9 +2279,10 @@ impl Viewer {
             return false;
         }
         // The size limit is about reading a file whole, which a dBase table is not: it is
-        // read a window at a time however large it is.
+        // read a window at a time however large it is. Nor is a workbook, which is read a
+        // page of rows at a time (issue #113).
         crate::table::dbase_name(&name)
-            || (crate::document::is_sheet(&name) && self.source.len() <= DOCUMENT_LIMIT)
+            || crate::document::is_sheet(&name)
             || self.source.len() <= TABLE_LIMIT
     }
 
@@ -2215,6 +2327,12 @@ impl Viewer {
         true
     }
 
+    /// Why the last workbook table mode tried could not be read: what `as_table` saying
+    /// no for a `.xlsx` or an `.ods` means, which the caller says out loud.
+    pub fn sheet_error(&self) -> Option<crate::document::DocumentError> {
+        self.sheet_error
+    }
+
     /// What the status line says about the table: the format, the delimiter that was guessed,
     /// how many rows there are, and what was left out. `None` outside table mode.
     pub fn table_note(&mut self) -> Option<String> {
@@ -2232,6 +2350,18 @@ impl Viewer {
             note.push_str(&format!(" `{shown}`"));
         }
         note.push_str(&format!(" · {} × {}", table.len(), table.fields()));
+        // A page of a sheet says which rows of it these are.
+        let paged = self.sheet_page > 0 || self.sheet_more;
+        if paged {
+            let first = self.sheet_page * crate::document::SHEET_ROWS + 1;
+            let end = first + self.sheet_page_rows.saturating_sub(1);
+            note.push_str(&format!(" · rows {first}–{end}"));
+            match self.sheet_total {
+                Some(total) => note.push_str(&format!(" of {total}")),
+                None if self.sheet_more => note.push_str(" of more"),
+                None => {}
+            }
+        }
         if self.sheet_names.len() > 1 {
             let name = self
                 .sheet_names
@@ -2276,7 +2406,8 @@ impl Viewer {
         if table.skipped > 0 {
             note.push_str(&format!(" · {} skipped", table.skipped));
         }
-        if table.cut {
+        // A page of a sheet is not cut, it is a page; what a sheet leaves out says so.
+        if table.cut && (!paged || self.sheet_cut) {
             note.push_str(" · cut");
         }
         Some(note)
@@ -4136,6 +4267,100 @@ mod tests {
 
     fn para(text: &str) -> String {
         format!("<w:p><w:r><w:t>{text}</w:t></w:r></w:p>")
+    }
+
+    /// An `.xlsx` of one sheet whose cells are these rows of `<sheetData>`.
+    #[cfg(feature = "sheets")]
+    fn workbook_viewer(rows: &str) -> Viewer {
+        use std::io::Write;
+        let sheet = format!("<worksheet><sheetData>{rows}</sheetData></worksheet>");
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (part, text) in [
+            (
+                "xl/workbook.xml",
+                r#"<workbook xmlns:r="r"><sheets><sheet name="Big" sheetId="1" r:id="rId1"/></sheets></workbook>"#,
+            ),
+            (
+                "xl/_rels/workbook.xml.rels",
+                r#"<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml" Type="x"/></Relationships>"#,
+            ),
+            ("xl/worksheets/sheet1.xml", sheet.as_str()),
+        ] {
+            zip.start_file(part, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
+        }
+        let bytes = zip.finish().unwrap().into_inner();
+        Viewer::new(
+            Box::new(BytesSource::new(bytes)),
+            VPath::local(std::env::temp_dir().join("big.xlsx")),
+        )
+    }
+
+    /// A sheet longer than a page opens on its first page, `End` goes to its last one, and
+    /// moving past the top of a page goes on into the page before it, under the heading of
+    /// the first (issue #113).
+    #[cfg(feature = "sheets")]
+    #[test]
+    fn a_long_sheet_is_shown_a_page_at_a_time() {
+        let page = crate::document::SHEET_ROWS;
+        let rows: String = std::iter::once(
+            r#"<row r="1"><c r="A1" t="inlineStr"><is><t>Id</t></is></c><c r="B1" t="inlineStr"><is><t>Name</t></is></c></row>"#.to_string(),
+        )
+        .chain((2..=page + 10).map(|r| {
+            format!(r#"<row r="{r}"><c r="A{r}"><v>{}</v></c><c r="B{r}" t="inlineStr"><is><t>n{r}</t></is></c></row>"#, r - 1)
+        }))
+        .collect();
+        let mut v = workbook_viewer(&rows);
+        assert!(v.reads_table());
+        assert!(v.as_table());
+        let note = v.table_note().unwrap();
+        assert!(note.contains(&format!("rows 1–{page} of more")), "{note}");
+        assert!(!note.contains("cut"), "{note}");
+        v.to_end(80, 12);
+        let note = v.table_note().unwrap();
+        assert!(
+            note.ends_with(&format!("rows {}–{}", page + 1, page + 10)),
+            "{note}"
+        );
+        let shown = texts(&mut v, 80, 12);
+        assert!(
+            shown[0].contains("Id") && shown[0].contains("Name"),
+            "{shown:?}"
+        );
+        assert!(
+            shown.iter().any(|l| l.contains(&format!("n{}", page + 10))),
+            "{shown:?}"
+        );
+        // Up past the first row of the last page: the page before, on its last row.
+        v.to_start();
+        v.to_end(80, 12);
+        v.scroll_table(-10);
+        let note = v.table_note().unwrap();
+        assert!(note.contains(&format!("rows 1–{page}")), "{note}");
+        let here = v
+            .table
+            .as_ref()
+            .unwrap()
+            .cells(&mut *v.source, None, v.table_cursor);
+        assert_eq!(here[1], format!("n{page}"));
+        v.to_start();
+        assert!(v.table_note().unwrap().contains("rows 1–"));
+    }
+
+    /// A workbook that cannot be read says why rather than being nothing.
+    #[cfg(feature = "sheets")]
+    #[test]
+    fn a_workbook_that_cannot_be_read_says_why() {
+        let mut v = Viewer::new(
+            Box::new(BytesSource::new(b"PK not really".to_vec())),
+            VPath::local(std::env::temp_dir().join("broken.xlsx")),
+        );
+        assert!(!v.as_table());
+        assert_eq!(
+            v.sheet_error(),
+            Some(crate::document::DocumentError::Unreadable)
+        );
     }
 
     #[test]

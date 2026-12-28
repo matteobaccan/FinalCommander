@@ -12,15 +12,19 @@
 //! the way Excel's *General* writes it, fifteen digits at most.
 //!
 //! A sheet can say it has a million empty rows (ODS repeats them to the end of the sheet), so
-//! empty runs are counted and written only when something comes after them, and a sheet is
-//! read up to [`ROWS`] rows and [`COLS`] columns.
+//! empty runs are counted and written only when something comes after them. A sheet is read
+//! a page of [`ROWS`] rows at a time, up to [`COLS`] columns: its XML is walked a piece at a
+//! time from the start, the rows before the page passed over and the walk stopped at the first
+//! row after it, so a workbook of any size opens on its first rows and only one page is ever
+//! held (issue #113: a sheet of more than the documents' sixteen megabytes of XML used to
+//! fail whole, and the viewer fell back to the zip's bytes).
 
 use std::collections::HashMap;
 
 use super::{attr, attr_number, unescape, DocumentError, Tok, Xml, Zip};
 
-/// The most rows and columns a sheet is read to.
-pub const ROWS: usize = 100_000;
+/// The rows of one page of a sheet, and the most columns a sheet is read to.
+pub const ROWS: usize = super::SHEET_ROWS;
 pub const COLS: usize = 1024;
 
 /// One sheet of a workbook.
@@ -34,9 +38,23 @@ pub struct Sheet {
     pub format: &'static str,
     /// The cells, row by row; the rows end at their last cell with something in it.
     pub rows: Vec<Vec<String>>,
-    /// The sheet had more than [`ROWS`] rows or [`COLS`] columns.
+    /// The sheet had more than [`COLS`] columns, or more XML than [`SHEET_XML`].
     pub cut: bool,
+    /// Which page of rows this is, from zero: rows `page * ROWS` on.
+    pub page: usize,
+    /// There are rows after this page.
+    pub more: bool,
+    /// How many rows the sheet says it has, when it says (an `.xlsx`'s `<dimension>`).
+    pub total: Option<usize>,
 }
+
+/// How much of a worksheet's XML is walked at most: a million rows of a dozen columns is
+/// well under it, and what goes past it is a zip bomb rather than a sheet.
+pub const SHEET_XML: u64 = 4 << 30;
+
+/// The allowance for the rest of a workbook — the shared strings above all, which have to be
+/// held whole because any cell may point at any of them.
+const PARTS: usize = 128 << 20;
 
 /// Does this name say "a workbook"?
 pub(super) fn is_sheet(name: &str) -> bool {
@@ -47,33 +65,60 @@ pub(super) fn is_sheet(name: &str) -> bool {
 }
 
 /// Sheet `index` of the workbook, or the last one when there are fewer.
-pub(super) fn read(zip: &mut Zip, index: usize) -> Result<Sheet, DocumentError> {
+pub(super) fn read(zip: &mut Zip, index: usize, page: usize) -> Result<Sheet, DocumentError> {
+    zip.left = PARTS;
     if zip.has("xl/workbook.xml") {
-        xlsx(zip, index)
+        xlsx(zip, index, page)
     } else if zip.has("content.xml") {
-        ods(zip, index)
+        ods(zip, index, page)
     } else {
         Err(DocumentError::Unreadable)
     }
 }
 
-/// The rows being gathered, with the empty runs held back until something follows them.
-#[derive(Debug, Default)]
+/// The rows of one page being gathered, with the empty runs held back until something
+/// follows them.
+#[derive(Debug)]
 struct Grid {
     rows: Vec<Vec<String>>,
     cut: bool,
+    /// The first row of the page, and how many rows a page has.
+    start: usize,
+    size: usize,
+    /// A cell was seen past the end of the page.
+    more: bool,
 }
 
 impl Grid {
+    fn page(page: usize, size: usize) -> Grid {
+        Grid {
+            rows: Vec::new(),
+            cut: false,
+            start: page.saturating_mul(size),
+            size,
+            more: false,
+        }
+    }
+
+    /// Is row `row` on this page? A cell of a row before it is not worth working out.
+    fn wants(&self, row: usize) -> bool {
+        row >= self.start && row - self.start < self.size
+    }
+
     /// Put cell `col` of row `row` (both from zero) in place.
     fn set(&mut self, row: usize, col: usize, value: String) {
-        if value.is_empty() {
+        if value.is_empty() || row < self.start {
             return;
         }
-        if row >= ROWS || col >= COLS {
+        if row - self.start >= self.size {
+            self.more = true;
+            return;
+        }
+        if col >= COLS {
             self.cut = true;
             return;
         }
+        let row = row - self.start;
         if self.rows.len() <= row {
             self.rows.resize(row + 1, Vec::new());
         }
@@ -84,18 +129,18 @@ impl Grid {
         cells[col] = value;
     }
 
-    fn finish(mut self) -> (Vec<Vec<String>>, bool) {
+    fn finish(mut self) -> Grid {
         // Rows that are empty at the end are nothing anybody wrote.
         while self.rows.last().is_some_and(Vec::is_empty) {
             self.rows.pop();
         }
-        (self.rows, self.cut)
+        self
     }
 }
 
 // ── Excel ──────────────────────────────────────────────────────────────────────────────────
 
-fn xlsx(zip: &mut Zip, index: usize) -> Result<Sheet, DocumentError> {
+fn xlsx(zip: &mut Zip, index: usize, page: usize) -> Result<Sheet, DocumentError> {
     let workbook = zip.text("xl/workbook.xml")?.unwrap_or_default();
     let rels = zip.extra("xl/_rels/workbook.xml.rels")?;
     let mut targets: HashMap<String, String> = HashMap::new();
@@ -137,16 +182,25 @@ fn xlsx(zip: &mut Zip, index: usize) -> Result<Sheet, DocumentError> {
     let index = index.min(sheets.len() - 1);
     let strings = shared_strings(&zip.extra("xl/sharedStrings.xml")?);
     let styles = Styles::read(&zip.extra("xl/styles.xml")?);
-    let xml = zip
-        .text(&sheets[index].1)?
+    let mut pieces = zip
+        .pieces(&sheets[index].1, SHEET_XML)?
         .ok_or(DocumentError::Unreadable)?;
-    let (rows, cut) = xlsx_cells(&xml, &strings, &styles, date1904);
+    let (grid, total) = xlsx_cells(
+        &mut pieces,
+        &strings,
+        &styles,
+        date1904,
+        Grid::page(page, ROWS),
+    );
     Ok(Sheet {
         names: sheets.into_iter().map(|(name, _)| name).collect(),
         index,
         format: "XLSX",
-        rows,
-        cut,
+        rows: grid.rows,
+        cut: grid.cut || pieces.cut,
+        page,
+        more: grid.more,
+        total,
     })
 }
 
@@ -291,14 +345,15 @@ fn look_of(id: usize, code: Option<&str>) -> Look {
     }
 }
 
-/// The cells of a worksheet.
+/// The cells of one page of a worksheet, and how many rows it says it has.
 fn xlsx_cells(
-    xml: &str,
+    pieces: &mut dyn Iterator<Item = String>,
     strings: &[String],
     styles: &Styles,
     date1904: bool,
-) -> (Vec<Vec<String>>, bool) {
-    let mut grid = Grid::default();
+    mut grid: Grid,
+) -> (Grid, Option<usize>) {
+    let mut total = None;
     let mut row = 0usize;
     let mut next_col = 0usize;
     // The cell being read: where, its type, its style, and what is in it.
@@ -307,81 +362,97 @@ fn xlsx_cells(
     let mut inline = String::new();
     let mut in_value = false;
     let mut in_inline = false;
-    for tok in Xml::new(xml) {
-        match tok {
-            Tok::Open { name, attrs, empty } => match local(name) {
-                "row" => {
-                    row = attr_number(attrs, "r")
-                        .map(|r| r.saturating_sub(1))
-                        .unwrap_or(row);
-                    next_col = 0;
-                    if empty {
-                        row += 1;
+    'pieces: for xml in pieces {
+        for tok in Xml::new(&xml) {
+            match tok {
+                Tok::Open { name, attrs, empty } => match local(name) {
+                    // `A1:F120000`: the last row is the sheet's height.
+                    "dimension" => {
+                        total = attr(attrs, "ref")
+                            .and_then(|r| r.rsplit(':').next().map(str::to_string))
+                            .and_then(|corner| {
+                                corner
+                                    .trim_start_matches(|c: char| c.is_ascii_alphabetic())
+                                    .parse::<usize>()
+                                    .ok()
+                            });
+                    }
+                    "row" => {
+                        row = attr_number(attrs, "r")
+                            .map(|r| r.saturating_sub(1))
+                            .unwrap_or(row);
+                        next_col = 0;
+                        if empty {
+                            row += 1;
+                        }
+                    }
+                    "c" => {
+                        let col = attr(attrs, "r")
+                            .and_then(|r| column_of(&r))
+                            .unwrap_or(next_col);
+                        next_col = col + 1;
+                        let kind = attr(attrs, "t").unwrap_or_default();
+                        let style = attr_number(attrs, "s").unwrap_or(0);
+                        // A cell of a row before the page is passed over unread.
+                        if !empty && grid.wants(row) {
+                            cell = Some((col, kind, style));
+                            value.clear();
+                            inline.clear();
+                        } else if !grid.wants(row) && row >= grid.start {
+                            grid.more = true;
+                        }
+                    }
+                    "v" if !empty => in_value = true,
+                    "is" if !empty => in_inline = true,
+                    _ => {}
+                },
+                Tok::Close(name) => match local(name) {
+                    "v" => in_value = false,
+                    "is" => in_inline = false,
+                    "c" => {
+                        if let Some((col, kind, style)) = cell.take() {
+                            let shown = match kind.as_str() {
+                                "s" => value
+                                    .trim()
+                                    .parse::<usize>()
+                                    .ok()
+                                    .and_then(|i| strings.get(i).cloned())
+                                    .unwrap_or_default(),
+                                "inlineStr" => inline.clone(),
+                                "b" => match value.trim() {
+                                    "1" => "TRUE".into(),
+                                    _ => "FALSE".into(),
+                                },
+                                "str" | "e" => value.clone(),
+                                _ => number(&value, styles.look(style), date1904),
+                            };
+                            grid.set(row, col, shown);
+                        }
+                    }
+                    "row" => row += 1,
+                    _ => {}
+                },
+                Tok::Text(t) => {
+                    if in_value {
+                        value.push_str(&unescape(t));
+                    } else if in_inline {
+                        inline.push_str(&unescape(t));
                     }
                 }
-                "c" => {
-                    let col = attr(attrs, "r")
-                        .and_then(|r| column_of(&r))
-                        .unwrap_or(next_col);
-                    next_col = col + 1;
-                    let kind = attr(attrs, "t").unwrap_or_default();
-                    let style = attr_number(attrs, "s").unwrap_or(0);
-                    if !empty {
-                        cell = Some((col, kind, style));
-                        value.clear();
-                        inline.clear();
+                Tok::Raw(t) => {
+                    if in_value {
+                        value.push_str(t);
+                    } else if in_inline {
+                        inline.push_str(t);
                     }
-                }
-                "v" if !empty => in_value = true,
-                "is" if !empty => in_inline = true,
-                _ => {}
-            },
-            Tok::Close(name) => match local(name) {
-                "v" => in_value = false,
-                "is" => in_inline = false,
-                "c" => {
-                    if let Some((col, kind, style)) = cell.take() {
-                        let shown = match kind.as_str() {
-                            "s" => value
-                                .trim()
-                                .parse::<usize>()
-                                .ok()
-                                .and_then(|i| strings.get(i).cloned())
-                                .unwrap_or_default(),
-                            "inlineStr" => inline.clone(),
-                            "b" => match value.trim() {
-                                "1" => "TRUE".into(),
-                                _ => "FALSE".into(),
-                            },
-                            "str" | "e" => value.clone(),
-                            _ => number(&value, styles.look(style), date1904),
-                        };
-                        grid.set(row, col, shown);
-                    }
-                }
-                "row" => row += 1,
-                _ => {}
-            },
-            Tok::Text(t) => {
-                if in_value {
-                    value.push_str(&unescape(t));
-                } else if in_inline {
-                    inline.push_str(&unescape(t));
                 }
             }
-            Tok::Raw(t) => {
-                if in_value {
-                    value.push_str(t);
-                } else if in_inline {
-                    inline.push_str(t);
-                }
+            if grid.more {
+                break 'pieces;
             }
-        }
-        if grid.cut && row >= ROWS {
-            break;
         }
     }
-    grid.finish()
+    (grid.finish(), total)
 }
 
 /// `B12` → column 1 (from zero).
@@ -482,41 +553,49 @@ fn civil(days: i64) -> String {
 
 // ── OpenDocument ───────────────────────────────────────────────────────────────────────────
 
-fn ods(zip: &mut Zip, index: usize) -> Result<Sheet, DocumentError> {
-    let content = zip.text("content.xml")?.unwrap_or_default();
-    if !content.contains("<office:spreadsheet") {
-        return Err(DocumentError::Unreadable);
+fn ods(zip: &mut Zip, index: usize, page: usize) -> Result<Sheet, DocumentError> {
+    // The names first, so the index can be held to the sheets there are: one walk through
+    // the whole content for them, and one more for the cells.
+    let mut spreadsheet = false;
+    let mut names: Vec<String> = Vec::new();
+    for xml in zip
+        .pieces("content.xml", SHEET_XML)?
+        .ok_or(DocumentError::Unreadable)?
+    {
+        for tok in Xml::new(&xml) {
+            if let Tok::Open { name, attrs, .. } = tok {
+                match name {
+                    "office:spreadsheet" => spreadsheet = true,
+                    "table:table" => names.push(attr(attrs, "table:name").unwrap_or_default()),
+                    _ => {}
+                }
+            }
+        }
     }
-    // The names first, so the index can be held to the sheets there are.
-    let names: Vec<String> = Xml::new(&content)
-        .filter_map(|tok| match tok {
-            Tok::Open {
-                name: "table:table",
-                attrs,
-                ..
-            } => Some(attr(attrs, "table:name").unwrap_or_default()),
-            _ => None,
-        })
-        .collect();
-    if names.is_empty() {
+    if !spreadsheet || names.is_empty() {
         return Err(DocumentError::Unreadable);
     }
     let index = index.min(names.len() - 1);
-    let (rows, cut) = ods_cells(&content, index);
+    let mut pieces = zip
+        .pieces("content.xml", SHEET_XML)?
+        .ok_or(DocumentError::Unreadable)?;
+    let grid = ods_cells(&mut pieces, index, Grid::page(page, ROWS));
     Ok(Sheet {
         names,
         index,
         format: "ODS",
-        rows,
-        cut,
+        rows: grid.rows,
+        cut: grid.cut || pieces.cut,
+        page,
+        more: grid.more,
+        total: None,
     })
 }
 
 /// The cells of table `index` of an ODS content part. A repeated row or cell is written as
 /// many times as it says only when it has something in it; an empty run is counted, and it
 /// moves what follows it along without writing anything.
-fn ods_cells(xml: &str, index: usize) -> (Vec<Vec<String>>, bool) {
-    let mut grid = Grid::default();
+fn ods_cells(pieces: &mut dyn Iterator<Item = String>, index: usize, mut grid: Grid) -> Grid {
     let mut tables = 0usize;
     let mut inside = false;
     let mut depth = 0usize;
@@ -528,132 +607,139 @@ fn ods_cells(xml: &str, index: usize) -> (Vec<Vec<String>>, bool) {
     let mut paras = 0usize;
     // The row being read, so a repeated row can be copied.
     let mut cells: Vec<(usize, String)> = Vec::new();
-    for tok in Xml::new(xml) {
-        match tok {
-            Tok::Open { name, attrs, empty } => {
-                if name == "table:table" && !empty {
-                    if tables == index {
-                        inside = true;
-                    }
-                    tables += 1;
-                    if inside {
-                        depth += 1;
-                    }
-                    continue;
-                }
-                if !inside {
-                    continue;
-                }
-                match name {
-                    // A table inside a cell is a drawing's, not the sheet's.
-                    "table:table" => depth += 1,
-                    "table:table-row" if depth == 1 => {
-                        row_repeat = attr_number(attrs, "table:number-rows-repeated")
-                            .unwrap_or(1)
-                            .max(1);
-                        col = 0;
-                        cells.clear();
-                        if empty {
-                            row = row.saturating_add(row_repeat);
+    'pieces: for xml in pieces {
+        for tok in Xml::new(&xml) {
+            match tok {
+                Tok::Open { name, attrs, empty } => {
+                    if name == "table:table" && !empty {
+                        if tables == index {
+                            inside = true;
                         }
-                    }
-                    "table:table-cell" | "table:covered-table-cell" if depth == 1 => {
-                        let repeat = attr_number(attrs, "table:number-columns-repeated")
-                            .unwrap_or(1)
-                            .max(1);
-                        if empty {
-                            col = col.saturating_add(repeat);
-                        } else {
-                            cell = Some((repeat, String::new()));
-                            paras = 0;
+                        tables += 1;
+                        if inside {
+                            depth += 1;
                         }
+                        continue;
                     }
-                    "text:p" if depth == 1 && cell.is_some() && !empty => {
-                        if let Some((_, text)) = cell.as_mut() {
-                            if paras > 0 {
+                    if !inside {
+                        continue;
+                    }
+                    match name {
+                        // A table inside a cell is a drawing's, not the sheet's.
+                        "table:table" => depth += 1,
+                        "table:table-row" if depth == 1 => {
+                            row_repeat = attr_number(attrs, "table:number-rows-repeated")
+                                .unwrap_or(1)
+                                .max(1);
+                            col = 0;
+                            cells.clear();
+                            if empty {
+                                row = row.saturating_add(row_repeat);
+                            }
+                        }
+                        "table:table-cell" | "table:covered-table-cell" if depth == 1 => {
+                            let repeat = attr_number(attrs, "table:number-columns-repeated")
+                                .unwrap_or(1)
+                                .max(1);
+                            if empty {
+                                col = col.saturating_add(repeat);
+                            } else {
+                                cell = Some((repeat, String::new()));
+                                paras = 0;
+                            }
+                        }
+                        "text:p" if depth == 1 && cell.is_some() && !empty => {
+                            if let Some((_, text)) = cell.as_mut() {
+                                if paras > 0 {
+                                    text.push(' ');
+                                }
+                            }
+                            paras += 1;
+                        }
+                        "text:s" if depth == 1 => {
+                            if let Some((_, text)) = cell.as_mut() {
+                                let n = attr_number(attrs, "text:c").unwrap_or(1).clamp(1, 16);
+                                text.push_str(&" ".repeat(n));
+                            }
+                        }
+                        "text:tab" if depth == 1 => {
+                            if let Some((_, text)) = cell.as_mut() {
                                 text.push(' ');
                             }
                         }
-                        paras += 1;
-                    }
-                    "text:s" if depth == 1 => {
-                        if let Some((_, text)) = cell.as_mut() {
-                            let n = attr_number(attrs, "text:c").unwrap_or(1).clamp(1, 16);
-                            text.push_str(&" ".repeat(n));
-                        }
-                    }
-                    "text:tab" if depth == 1 => {
-                        if let Some((_, text)) = cell.as_mut() {
-                            text.push(' ');
-                        }
-                    }
-                    "text:line-break" if depth == 1 => {
-                        if let Some((_, text)) = cell.as_mut() {
-                            text.push(' ');
-                        }
-                    }
-                    // A comment on a cell is not what the cell shows: while one is open the
-                    // depth is out of reach of everything above, and comes back at its end.
-                    "office:annotation" if !empty => depth += 100,
-                    _ => {}
-                }
-            }
-            Tok::Close(name) => {
-                if !inside {
-                    continue;
-                }
-                match name {
-                    "office:annotation" if depth > 100 => depth -= 100,
-                    "table:table" => {
-                        depth -= 1;
-                        if depth == 0 {
-                            break;
-                        }
-                    }
-                    "table:table-cell" | "table:covered-table-cell" if depth == 1 => {
-                        if let Some((repeat, text)) = cell.take() {
-                            let text = text.trim().to_string();
-                            if !text.is_empty() {
-                                for i in 0..repeat.min(COLS) {
-                                    cells.push((col + i, text.clone()));
-                                }
-                            }
-                            col = col.saturating_add(repeat);
-                        }
-                    }
-                    "table:table-row" if depth == 1 => {
-                        if cells.is_empty() {
-                            row = row.saturating_add(row_repeat);
-                        } else {
-                            for _ in 0..row_repeat.min(ROWS) {
-                                for (c, text) in &cells {
-                                    grid.set(row, *c, text.clone());
-                                }
-                                row += 1;
-                                if row >= ROWS {
-                                    break;
-                                }
+                        "text:line-break" if depth == 1 => {
+                            if let Some((_, text)) = cell.as_mut() {
+                                text.push(' ');
                             }
                         }
-                        // Empty rows past the end are nothing; a cell past it said it was cut.
-                        if grid.cut {
-                            break;
-                        }
+                        // A comment on a cell is not what the cell shows: while one is open the
+                        // depth is out of reach of everything above, and comes back at its end.
+                        "office:annotation" if !empty => depth += 100,
+                        _ => {}
                     }
-                    _ => {}
                 }
-            }
-            Tok::Text(t) if inside && depth == 1 && paras > 0 => {
-                if let Some((_, text)) = cell.as_mut() {
-                    text.push_str(&unescape(t));
+                Tok::Close(name) => {
+                    if !inside {
+                        continue;
+                    }
+                    match name {
+                        "office:annotation" if depth > 100 => depth -= 100,
+                        "table:table" => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break 'pieces;
+                            }
+                        }
+                        "table:table-cell" | "table:covered-table-cell" if depth == 1 => {
+                            if let Some((repeat, text)) = cell.take() {
+                                let text = text.trim().to_string();
+                                if !text.is_empty() {
+                                    for i in 0..repeat.min(COLS) {
+                                        cells.push((col + i, text.clone()));
+                                    }
+                                }
+                                col = col.saturating_add(repeat);
+                            }
+                        }
+                        "table:table-row" if depth == 1 => {
+                            if cells.is_empty() {
+                                row = row.saturating_add(row_repeat);
+                            } else {
+                                // A repeat that ends before the page is a count; one that reaches
+                                // into it is written as far as the page goes.
+                                let skip = grid.start.saturating_sub(row).min(row_repeat);
+                                row += skip;
+                                for _ in skip..row_repeat {
+                                    if !grid.wants(row) {
+                                        grid.more = true;
+                                        break;
+                                    }
+                                    for (c, text) in &cells {
+                                        grid.set(row, *c, text.clone());
+                                    }
+                                    row += 1;
+                                }
+                            }
+                            // Empty rows past the end are nothing; a cell past it means a page more.
+                            if grid.more {
+                                break 'pieces;
+                            }
+                        }
+                        _ => {}
+                    }
                 }
-            }
-            Tok::Raw(t) if inside && depth == 1 && paras > 0 => {
-                if let Some((_, text)) = cell.as_mut() {
-                    text.push_str(t);
+                Tok::Text(t) if inside && depth == 1 && paras > 0 => {
+                    if let Some((_, text)) = cell.as_mut() {
+                        text.push_str(&unescape(t));
+                    }
                 }
+                Tok::Raw(t) if inside && depth == 1 && paras > 0 => {
+                    if let Some((_, text)) = cell.as_mut() {
+                        text.push_str(t);
+                    }
+                }
+                _ => {}
             }
-            _ => {}
         }
     }
     grid.finish()
@@ -709,7 +795,7 @@ mod tests {
     #[test]
     fn an_xlsx_sheet_reads_as_the_cells_the_program_shows() {
         let bytes = xlsx_bytes();
-        let s = sheet(&mut &bytes[..], 0).expect("a workbook");
+        let s = sheet(&mut &bytes[..], 0, 0).expect("a workbook");
         assert_eq!(s.names, ["Sales", "Notes & more"]);
         assert_eq!(s.format, "XLSX");
         assert_eq!(s.rows[0], ["Item", "When", "", "Share"]);
@@ -719,11 +805,11 @@ mod tests {
             s.rows[3],
             ["inline", "2026-12-15 10:30:00", "TRUE", "7", "Item"]
         );
-        let second = sheet(&mut &bytes[..], 1).expect("the second sheet");
+        let second = sheet(&mut &bytes[..], 1, 0).expect("the second sheet");
         assert_eq!(second.index, 1);
         assert_eq!(second.rows, [vec![String::new(), "second".to_string()]]);
         // Past the last sheet is the last sheet.
-        assert_eq!(sheet(&mut &bytes[..], 9).unwrap().index, 1);
+        assert_eq!(sheet(&mut &bytes[..], 9, 0).unwrap().index, 1);
     }
 
     const ODS: &str = r#"<office:document-content><office:body><office:spreadsheet>
@@ -749,17 +835,26 @@ mod tests {
     #[test]
     fn an_ods_sheet_reads_as_its_displayed_text_with_repeats_counted() {
         let bytes = zip(&[("content.xml", ODS)]);
-        let s = sheet(&mut &bytes[..], 0).expect("a workbook");
+        let s = sheet(&mut &bytes[..], 0, 0).expect("a workbook");
         assert_eq!(s.names, ["First", "Second"]);
         assert_eq!(s.format, "ODS");
         assert_eq!(s.rows[0], ["Name", "Born"]);
         assert_eq!(s.rows[1], ["1,00", "1,00"]);
         assert_eq!(s.rows[2], ["1,00", "1,00"]);
-        // A million empty rows are a count, not a million rows; what follows them is past
-        // the end of what is read, and the sheet says it was cut.
-        assert!(s.cut);
+        // A million empty rows are a count, not a million rows; what follows them is on a
+        // page of its own further down, which the first page says is there.
+        assert!(s.more);
+        assert!(!s.cut);
         assert!(s.rows.len() <= ROWS);
-        let second = sheet(&mut &bytes[..], 1).unwrap();
+        let far = 6 + 1_048_570;
+        let page = sheet(&mut &bytes[..], 0, far / ROWS).unwrap();
+        assert_eq!(page.page, far / ROWS);
+        assert!(
+            page.rows.iter().flatten().any(|c| !c.is_empty()),
+            "{:?}",
+            page.rows.len()
+        );
+        let second = sheet(&mut &bytes[..], 1, 0).unwrap();
         assert_eq!(second.rows, [vec!["x".to_string()]]);
     }
 
@@ -770,17 +865,81 @@ mod tests {
             r#"table:number-rows-repeated="3""#,
         );
         let bytes = zip(&[("content.xml", &ods)]);
-        let s = sheet(&mut &bytes[..], 0).unwrap();
+        let s = sheet(&mut &bytes[..], 0, 0).unwrap();
         assert!(!s.cut);
         assert_eq!(s.rows[6], ["two lines", "a  b & c"]);
+    }
+
+    /// A sheet is read a page at a time: the rows before the page are passed over, the
+    /// walk stops at the first row after it, and the page says there is more. The XML comes
+    /// in pieces cut in front of a tag, as a large part does.
+    #[test]
+    fn a_sheet_is_read_a_page_at_a_time() {
+        let rows: String = (1..=7)
+            .map(|r| {
+                format!(
+                    r#"<row r="{r}"><c r="A{r}" t="inlineStr"><is><t>row {r}</t></is></c></row>"#
+                )
+            })
+            .collect();
+        let xml = format!(
+            r#"<worksheet><dimension ref="A1:A7"/><sheetData>{rows}</sheetData></worksheet>"#
+        );
+        let cut = xml.find("<row r=\"4\"").unwrap();
+        let read = |page: usize| {
+            let mut pieces = vec![xml[..cut].to_string(), xml[cut..].to_string()].into_iter();
+            xlsx_cells(
+                &mut pieces,
+                &[],
+                &Styles::default(),
+                false,
+                Grid::page(page, 3),
+            )
+        };
+        let (first, total) = read(0);
+        assert_eq!(total, Some(7));
+        assert_eq!(first.rows, [["row 1"], ["row 2"], ["row 3"]]);
+        assert!(first.more);
+        let (second, _) = read(1);
+        assert_eq!(second.rows, [["row 4"], ["row 5"], ["row 6"]]);
+        assert!(second.more);
+        let (last, _) = read(2);
+        assert_eq!(last.rows, [["row 7"]]);
+        assert!(!last.more);
+    }
+
+    /// A sheet with more XML than a document may have is still read: the sheet is walked a
+    /// piece at a time and never held whole (issue #113, where such a workbook fell back to
+    /// the bytes of its zip).
+    #[test]
+    fn a_sheet_with_more_xml_than_a_document_reads() {
+        let long = "x".repeat(super::super::XML_LIMIT / 4);
+        let rows: String = (1..=5)
+            .map(|r| {
+                format!(
+                    r#"<row r="{r}"><c r="A{r}" t="inlineStr"><is><t>{r}{long}</t></is></c></row>"#
+                )
+            })
+            .collect();
+        let big = format!("<worksheet><sheetData>{rows}</sheetData></worksheet>");
+        assert!(big.len() > super::super::XML_LIMIT);
+        let bytes = zip(&[
+            ("xl/workbook.xml", WORKBOOK),
+            ("xl/_rels/workbook.xml.rels", RELS),
+            ("xl/worksheets/sheet1.xml", &big),
+        ]);
+        let s = sheet(&mut &bytes[..], 0, 0).expect("a workbook");
+        assert_eq!(s.rows.len(), 5);
+        assert!(s.rows[4][0].starts_with("5x"));
+        assert!(!s.cut && !s.more);
     }
 
     #[test]
     fn what_is_not_a_workbook_is_said_so() {
         let bytes = zip(&[("word/document.xml", "<w:document/>")]);
-        assert_eq!(sheet(&mut &bytes[..], 0), Err(DocumentError::Unreadable));
+        assert_eq!(sheet(&mut &bytes[..], 0, 0), Err(DocumentError::Unreadable));
         assert_eq!(
-            sheet(&mut &b"not a zip"[..], 0),
+            sheet(&mut &b"not a zip"[..], 0, 0),
             Err(DocumentError::Unreadable)
         );
     }

@@ -856,11 +856,21 @@ honoured and Lotus's 29 February 1900 counted; every other number as *General*, 
 significant digits. A formula's saved value is the cell; nothing is evaluated. ODS: the
 `table:table` of `content.xml`, each cell its `text:p` text as displayed, a comment left out;
 `number-rows-repeated` and `number-columns-repeated` are written out only when the run has
-something in it, so the million empty rows an ODS ends with are a count. Up to 100 000 rows
-and 1 024 columns, the rest cut and said. The heading is guessed as for delimited text and
+something in it, so the million empty rows an ODS ends with are a count. A sheet is read a
+**page** of 100 000 rows at a time (`document::SHEET_ROWS`, issue #113): its XML is inflated
+and walked a piece at a time from the start — never held whole, so the 16 MiB `XML_LIMIT`
+of the other parts does not apply to it, only a 4 GiB bound against a zip bomb — the rows
+before the page passed over and the walk stopped at the first row after it. Moving past
+either end of a page reads the next one or the one before, `End` the last (the height an
+`.xlsx` gives in `<dimension ref>` takes it there in one read), `Home` the first; the pages
+after the first are drawn under the first page's heading, and a mark, a sort or a filter is
+of the page it was made on. The status line says `rows 100001–200000 of 250000`. The shared
+strings and the styles are read whole within 128 MiB, because any cell may point at any of
+them. Up to 1 024 columns, the rest cut and said. The heading is guessed as for delimited text and
 `Ctrl+H` turns it round; a column with no heading is called by its letter; a column whose
-cells all read as numbers is right-aligned. A workbook that cannot be read, or an empty sheet,
-is refused like a file with no table in it.
+cells all read as numbers is right-aligned. A workbook that cannot be read says so on the
+status line (`viewer-sheet-too-large`, `viewer-sheet-unreadable`) and stays the view it was;
+an empty sheet is refused like a file with no table in it.
 
 **Shipped in 0.6.0: the mode, CSV/TSV and JSONL. In 0.7.0: DBF, read a window at a time.** `Shift+F3` in the viewer, and a file whose
 name says it is tabular opens that way (`ui.table`, on by default, with the same key as the way
