@@ -200,7 +200,7 @@ Nothing needed to continue lives outside the repository; this section is the mem
 
 ## Where the work is right now
 
-**0.53.3 is the version in `main`**, tagged and released with eleven archives — four of them
+**0.53.4 is the version in `main`**, tagged and released with eleven archives — four of them
 for MIPS routers —, the Android app and its Termux archive for 64-bit and 32-bit ARM,
 `install.sh` and `SHA256SUMS`. Rust is 1.100.1 exactly, from `rust-toolchain.toml`. A push to `main` that touches `CHANGELOG.md` or `Cargo.toml`
 is what makes `tag.yml` fire. The site is published with each release, from its tag. `CHANGELOG.md` is the history, release by release; this section only
@@ -208,6 +208,10 @@ says where things stand.
 
 What the last few were about, newest first:
 
+- **0.53.4** — a fix release (28 December): a sheet's XML is inflated and walked a piece
+  at a time (`office::Pieces`) rather than held within `XML_LIMIT`, and table mode shows it
+  a page of `document::SHEET_ROWS` rows at a time, moving between pages at either end;
+  a workbook that cannot be read says so (issue #113)
 - **0.53.3** — a fix release (28 December): `App::archive_target` asks
   `ArcVfs::looks_like_archive` with the file's whole path, so a `.db` is read from the
   panel's folder and opens when it is SQLite (found answering issue #108)

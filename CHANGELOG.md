@@ -6,6 +6,11 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.53.4] — 2026-12-28
+
+A large workbook opens as a table again, a page of 100 000 rows at a time, instead of as
+the bytes of its zip.
+
 ### Fixed
 
 - A workbook whose sheet holds more than sixteen megabytes of XML opens as a table again
